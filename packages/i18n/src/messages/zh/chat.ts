@@ -546,7 +546,7 @@ export const messages = {
   "chat.send.failed": "发送失败",
   "chat.send.unconfirmed": "未确认。请先查看对话，再决定是否重新发送。",
   "chat.send.edit": "修改",
-  "chat.send.dismiss": "忽略",
+  "chat.send.dismiss": "移回消息框",
   "chat.send.waitingForFailed": "正在等待未发送的消息",
   "chat.history.olderFailed": "无法加载更早的消息。",
   "chat.messageUnavailable": "此消息已不可用。",

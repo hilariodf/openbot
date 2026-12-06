@@ -32,6 +32,7 @@ import { claimDictatedSend, forgetDictatedMessage } from "../../speech/speech-re
 import { rememberAttachmentKinds } from "../attachment-analytics";
 import { type PastedComposerCopy, rememberComposerFile } from "../composer-clipboard";
 import {
+  appendRestoredDraft,
   copyComposerDraft,
   draftAfterEndedEdit,
   EMPTY_DRAFT,
@@ -929,25 +930,21 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     if (target) deps.pendingSends.retry(target, clientMessageId);
   }
 
-  function editPendingSend(clientMessageId: string): void {
+  function restorePendingSend(clientMessageId: string): void {
     const target = deps.currentTarget();
     if (!target || deps.currentEditingDeliveryId()) return;
-    const current = deps.currentDraft();
-    if (current.text.trim() || current.attachments.length > 0) return;
+    const failed = deps.pendingSends.list(target).find((send) => send.clientMessageId === clientMessageId);
+    if (!failed) return;
+    if (appendRestoredDraft(deps.currentDraft(), failed.draft).attachments.length > INPUT_LIMITS.attachments) {
+      deps.setComposerError(t("composer.error.attachmentLimit", { limit: INPUT_LIMITS.attachments }), target);
+      return;
+    }
     const removed = deps.pendingSends.remove(target, clientMessageId);
     if (!removed) return;
     discardVoiceRecording(removed, target.serverId);
-    deps.setDrafts((drafts) => ({ ...drafts, [composerDraftKey(target)]: removed.draft }));
+    const key = composerDraftKey(target);
+    deps.setDrafts((drafts) => ({ ...drafts, [key]: appendRestoredDraft(drafts[key] ?? EMPTY_DRAFT, removed.draft) }));
     deps.setComposerFocusRequest((value) => value + 1);
-  }
-
-  function dismissPendingSend(clientMessageId: string): void {
-    const target = deps.currentTarget();
-    if (!target) return;
-    const removed = deps.pendingSends.remove(target, clientMessageId);
-    for (const attachment of removed?.draft.attachments ?? [])
-      discardDraft(conversationRuntime(deps.props).agent, attachment.id, target.serverId);
-    if (removed) discardVoiceRecording(removed, target.serverId);
   }
 
   function discardVoiceRecording(send: PendingSend, serverId: string): void {
@@ -1115,7 +1112,6 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     sendCardReplyNow,
     sendCardFile,
     retryPendingSend,
-    editPendingSend,
-    dismissPendingSend,
+    restorePendingSend,
   };
 }

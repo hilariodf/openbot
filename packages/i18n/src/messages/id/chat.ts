@@ -537,7 +537,7 @@ export const messages = {
   "chat.send.failed": "Tidak terkirim",
   "chat.send.unconfirmed": "Belum dikonfirmasi. Periksa obrolan sebelum mengirim lagi.",
   "chat.send.edit": "Edit",
-  "chat.send.dismiss": "Tutup",
+  "chat.send.dismiss": "Pindahkan ke kotak pesan",
   "chat.send.waitingForFailed": "Menunggu pesan yang tidak terkirim",
   "chat.history.olderFailed": "Gagal memuat pesan lama.",
   "chat.messageUnavailable": "Pesan ini tidak lagi tersedia.",

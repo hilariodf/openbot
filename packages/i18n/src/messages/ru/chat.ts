@@ -638,7 +638,7 @@ export const messages = {
   "chat.send.failed": "Отправка не удалась",
   "chat.send.unconfirmed": "Не подтверждено. Прежде чем отправлять снова, проверьте чат.",
   "chat.send.edit": "Изменить",
-  "chat.send.dismiss": "Убрать",
+  "chat.send.dismiss": "Вернуть в поле сообщения",
   "chat.send.waitingForFailed": "Ожидает неотправленное сообщение",
   "chat.history.olderFailed": "Не удалось загрузить более старые сообщения.",
   "chat.messageUnavailable": "Этого сообщения больше нет.",
