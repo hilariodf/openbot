@@ -2764,7 +2764,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         servesModel: (model, provider, configRevision) => this.#endpoints.servesClient(model, provider, configRevision),
         requeueChannelDelivery: (deliveryId, continueWork, backupWait) =>
           this.channels.requeueForLimit(deliveryId, continueWork, backupWait),
-        blockedBackups: (agentId) => this.#blockedBackups(agentId),
+        blockedBackups: (agentId) => this.#retryBlockedBackups(agentId),
         mayFailOver: (agentId) => this.#mayFailOver(agentId),
         turnEndState: (turnId) =>
           this.#turn.isCompleting(turnId) ? "completing" : this.#turn.hasEnded(turnId) ? "ended" : null,
@@ -3015,7 +3015,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         runsOnBackup: (agentId, model) => this.#runsOnBackup(agentId, model),
         automaticBackupReady: (agentId) => this.#automaticBackupReady(agentId),
         backupReadyAt: (agentId) => this.#backupReadyAt(agentId),
-        blockedBackups: (agentId) => this.#blockedBackups(agentId),
+        blockedBackups: (agentId) => this.#retryBlockedBackups(agentId),
         poolHasOtherAccount: (agentId) => this.#poolHasOtherAccount(agentId),
         poolMovesOffAccount: (agentId) => this.#poolMovesOffAccount(agentId),
         mayContinueOnBackup: (agentId) => this.#mayContinueStoppedWork(agentId),
@@ -6452,6 +6452,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return backups.some(workspaceOnly) ? "workspace-only" : "at-limit";
   }
 
+  #retryBlockedBackups(agentId: string): BlockedBackups | null {
+    const blocked = this.#blockedBackups(agentId);
+    if (blocked === "provider-paused") this.#startPausedBackups([agentId]);
+    return blocked;
+  }
+
   #startPausedBackups(agentIds: readonly string[]): void {
     for (const agentId of agentIds) {
       const agent = this.#store.get(agentId);
@@ -6459,18 +6465,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const current = agentModelChoice(agent);
       for (const choice of agent.backupModels.order) {
         const provider = choice.provider;
-        const limit = usageLimitOf(choice);
         if (
           sameAgentModelChoice(choice, current) ||
           this.#startingPausedBackups.has(provider) ||
           !this.#providers.startPausedAfterFailures(provider) ||
-          this.#usageLimits.isLimited(limit) ||
-          this.#usageLimits.isFailed(limit) ||
+          this.#usageLimitHolds(choice, agentId) ||
           (workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(provider))
         )
           continue;
         this.#startingPausedBackups.add(provider);
-        logger.info("An agent waits at a usage limit, so OpenBot starts its paused backup provider again.", {
+        logger.info("No backup model of an agent is ready, so OpenBot starts its paused backup provider again.", {
           agentId,
           provider,
         });

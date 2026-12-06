@@ -223,6 +223,8 @@ export const messages = {
     "Belum ada model cadangan yang dapat mengambil alih. Semua model telah mencapai batas penggunaan atau baru saja gagal. Beberapa model dalam satu akun dapat berbagi batas yang sama. Untuk langsung melanjutkan, tambahkan model cadangan dari penyedia atau akun lain, atau tunggu hingga batas direset.",
   "error.agent.backupModelsWorkspaceOnly":
     "Belum ada model cadangan yang dapat mengambil alih. Di Windows dan Linux, model cadangan agen ini tidak berfungsi dengan izin Hanya ruang kerja. Untuk langsung melanjutkan, ubah Izin menjadi Akses penuh di pengaturan agen, tambahkan model cadangan dari Claude atau ChatGPT, atau tunggu hingga batas direset.",
+  "error.agent.backupModelsProviderPaused":
+    "Belum ada model cadangan yang dapat mengambil alih: penyedia model cadangan gagal dimulai beberapa kali berturut-turut. OpenBot mencoba memulainya lagi. Setelah dimulai, kirim ulang pesan Anda. Jika gagal, segarkan daftar penyedia atau tunggu hingga batas direset.",
   "error.agent.taskLimitLocalOnly": "Batas tugas hanya dapat diatur di komputer yang menjalankan agen.",
   "error.agent.localScriptsOff": "Agen ini tidak mengizinkan skrip lokal.",
   "error.agent.localScriptsRateLimited":
