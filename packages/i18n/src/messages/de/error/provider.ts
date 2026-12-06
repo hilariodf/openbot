@@ -213,6 +213,8 @@ export const messages = {
     "{provider} hat nicht rechtzeitig geantwortet. Der Computer ist möglicherweise ausgelastet. Aktualisiere die Anbieter, um es erneut zu versuchen.",
   "error.provider.stoppedBeforeStart":
     "{provider} wurde beendet, bevor diese Nachricht gestartet ist. Sende die Nachricht erneut.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} war nicht bereit, daher ist diese Nachricht nicht gestartet. Warte einen Moment und sende die Nachricht dann erneut.",
   "error.provider.taskStartFailed":
     "{provider} konnte diese Aufgabe nicht starten. Versuche es erneut oder starte {provider} unter Anbieter neu.",
   "error.provider.taskTurnEnded": "{provider} wurde beendet, bevor diese Aufgabe fertig war. Versuche es erneut.",

@@ -189,6 +189,8 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "لم يستجب {provider} في الوقت المحدد. قد يكون الحاسوب مشغولًا. حدّث المزوّدين لإعادة المحاولة.",
   "error.provider.stoppedBeforeStart": "توقف {provider} قبل أن تبدأ هذه الرسالة. أرسل الرسالة مرة أخرى.",
+  "error.provider.acpNotReadyBeforeStart":
+    "لم يكن {provider} جاهزًا، لذلك لم تبدأ هذه الرسالة. انتظر قليلًا، ثم أرسل الرسالة مرة أخرى.",
   "error.provider.taskStartFailed":
     "تعذّر على {provider} بدء هذه المهمة. حاول مرة أخرى، أو أعد تشغيل {provider} في المزوّدون.",
   "error.provider.taskTurnEnded": "توقف {provider} قبل أن ينهي هذه المهمة. حاول مرة أخرى.",

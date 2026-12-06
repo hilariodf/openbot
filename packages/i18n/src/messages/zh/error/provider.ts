@@ -179,6 +179,7 @@ export const messages = {
   "error.provider.cliTimedOut": "{provider} 未能及时响应。电脑可能正忙。OpenBot 会再试一次。",
   "error.provider.cliTimedOutRefresh": "{provider} 未能及时响应。电脑可能正忙。请刷新服务商后重试。",
   "error.provider.stoppedBeforeStart": "{provider} 在此消息开始前停止了。请重新发送此消息。",
+  "error.provider.acpNotReadyBeforeStart": "{provider} 尚未就绪，因此此消息没有开始。请稍等片刻，然后重新发送此消息。",
   "error.provider.taskStartFailed": "{provider} 无法开始此任务。请重试，或在服务商中重启 {provider}。",
   "error.provider.taskTurnEnded": "{provider} 在完成此任务前停止了。请重试。",
   "error.provider.sessionStartTimedOut":

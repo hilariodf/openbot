@@ -210,6 +210,8 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "{provider} não respondeu a tempo. O computador pode estar ocupado. Atualize os provedores para tentar de novo.",
   "error.provider.stoppedBeforeStart": "{provider} parou antes de esta mensagem começar. Envie a mensagem de novo.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} não estava pronto, então esta mensagem não começou. Aguarde um momento e envie a mensagem de novo.",
   "error.provider.taskStartFailed":
     "{provider} não conseguiu iniciar esta tarefa. Tente de novo ou reinicie {provider} em Provedores.",
   "error.provider.taskTurnEnded": "{provider} parou antes de terminar esta tarefa. Tente de novo.",

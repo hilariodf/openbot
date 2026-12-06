@@ -211,6 +211,8 @@ export const messages = {
     "{provider} no respondió a tiempo. El equipo puede estar ocupado. Actualiza los proveedores para intentarlo de nuevo.",
   "error.provider.stoppedBeforeStart":
     "{provider} se detuvo antes de que empezara este mensaje. Envía el mensaje de nuevo.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} no estaba listo, así que este mensaje no empezó. Espera un momento y envía el mensaje de nuevo.",
   "error.provider.taskStartFailed":
     "{provider} no pudo empezar esta tarea. Vuelve a intentarlo o reinicia {provider} en Proveedores.",
   "error.provider.taskTurnEnded": "{provider} se detuvo antes de terminar esta tarea. Vuelve a intentarlo.",

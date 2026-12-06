@@ -218,6 +218,8 @@ export const messages = {
     "{provider} non ha risposto entro il tempo previsto. Forse il computer è sotto carico. Per ritentare, aggiorna i provider.",
   "error.provider.stoppedBeforeStart":
     "{provider} si è fermato prima che questo messaggio iniziasse. Invia di nuovo il messaggio.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} non era pronto, quindi questo messaggio non è iniziato. Attendi un momento, poi invia di nuovo il messaggio.",
   "error.provider.taskStartFailed":
     "{provider} non è riuscito ad avviare questa attività. Riprova o riavvia {provider} in Provider.",
   "error.provider.taskTurnEnded": "{provider} si è fermato prima di finire questa attività. Riprova.",

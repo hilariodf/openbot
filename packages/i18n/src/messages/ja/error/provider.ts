@@ -215,6 +215,8 @@ export const messages = {
     "{provider} が時間内に応答しませんでした。コンピューターの負荷が高い可能性があります。プロバイダーを更新して再試行してください。",
   "error.provider.stoppedBeforeStart":
     "このメッセージが始まる前に {provider} が停止しました。メッセージをもう一度送信してください。",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} の準備ができていなかったため、このメッセージは始まりませんでした。少し待ってから、メッセージをもう一度送信してください。",
   "error.provider.taskStartFailed":
     "{provider} がこのタスクを開始できませんでした。もう一度試すか、プロバイダーで {provider} を再起動してください。",
   "error.provider.taskTurnEnded": "{provider} はこのタスクを終える前に停止しました。もう一度お試しください。",

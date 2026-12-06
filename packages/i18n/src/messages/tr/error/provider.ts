@@ -205,6 +205,8 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "{provider} süresi içinde yanıt vermedi. Bilgisayar yoğun olabilir. Yeniden denemek için sağlayıcıları yenileyin.",
   "error.provider.stoppedBeforeStart": "{provider}, bu mesaj başlamadan önce durdu. Mesajı yeniden gönderin.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} hazır değildi, bu yüzden bu mesaj başlamadı. Biraz bekleyin, sonra mesajı yeniden gönderin.",
   "error.provider.taskStartFailed":
     "{provider} bu görevi başlatamadı. Tekrar deneyin veya Sağlayıcılar bölümünde {provider} öğesini yeniden başlatın.",
   "error.provider.taskTurnEnded": "{provider} bu görevi bitirmeden durdu. Tekrar deneyin.",

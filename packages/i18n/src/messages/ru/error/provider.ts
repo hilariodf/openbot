@@ -203,6 +203,8 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "{provider} не успел ответить. Возможно, компьютер перегружен. Чтобы попробовать снова, обновите список провайдеров.",
   "error.provider.stoppedBeforeStart": "{provider} остановился до начала этого сообщения. Отправьте сообщение ещё раз.",
+  "error.provider.acpNotReadyBeforeStart":
+    "{provider} не был готов, поэтому это сообщение не началось. Подождите немного, затем отправьте сообщение ещё раз.",
   "error.provider.taskStartFailed":
     "{provider} не смог начать эту задачу. Попробуйте ещё раз или перезапустите {provider} в разделе «Провайдеры».",
   "error.provider.taskTurnEnded": "{provider} остановился, не закончив эту задачу. Попробуйте ещё раз.",
