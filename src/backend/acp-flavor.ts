@@ -624,7 +624,7 @@ function hermesOpenWaitEnded(error: unknown): boolean {
   return error instanceof RequestError && error.code === -32603 && isRecord(error.data) && error.data.details === "";
 }
 
-const HERMES_GATEWAY_NOT_READY = /^Gateway (?:[a-z_]+:|could not start\b|disconnected before the request was sent\b)/u;
+const HERMES_GATEWAY_NOT_READY = /^Gateway (?:starting:|draining:|disconnected before the request was sent\b)/u;
 
 const HERMES_TIMED_OUT = /^timed out\b/iu;
 
