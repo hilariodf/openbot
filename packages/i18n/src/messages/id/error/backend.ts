@@ -673,6 +673,12 @@ export const messages = {
     "Tangkapan layar tidak dapat menampilkan seluruh viewport yang diemulasikan, karena ukuran tampilan browser berubah selama pengambilan. Ambil tangkapan layar lagi.",
   "error.backend.browserTypingSubmitSkipped":
     "Teks sudah ada di kolom, tetapi halaman memindahkan fokus sehingga Enter tidak dikirim. Jangan ketik ulang teks. Ambil snapshot baru.",
+  "error.backend.browserTypingTargetHidden":
+    "Kolom ini tersembunyi, jadi tidak ada yang diketik. Klik kontrol yang menampilkannya, misalnya baris atau tombol di sekitarnya, ambil snapshot baru, lalu ketik lagi.",
+  "error.backend.browserTypingTargetNotFocusable":
+    "Kolom ini tidak dapat menerima fokus sekarang, jadi tidak ada yang diketik. Kolom mungkin nonaktif atau berada di belakang dialog yang terbuka. Ambil snapshot baru.",
+  "error.backend.browserTargetNoMatch":
+    "Tidak ada elemen yang cocok dengan {target}. Jika elemen tersembunyi, klik dulu kontrol yang menampilkannya.",
   "error.backend.mcpServerHttpCredentials":
     "Server merespons dengan status {status}. Periksa kunci API atau kredensial lain.",
   "error.backend.mcpServerHttpUrl":
