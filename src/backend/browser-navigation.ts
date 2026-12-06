@@ -8,6 +8,7 @@ const NAVIGATION_TIMED_OUT = "Navigation timed out.";
 const TAB_CLOSED = "Browser tab was closed during navigation.";
 const ERR_ABORTED = -3;
 const SUCCESSOR_TIMEOUT_MS = 10_000;
+export const NAVIGATION_TIMEOUT_MS = 10_000;
 
 class NavigationTimeoutError extends Error {
   constructor(
@@ -49,7 +50,7 @@ export type NavigationEnd = "load" | "ready";
 export function navigateAndWait(
   contents: WebContents,
   initiate: () => boolean | Promise<unknown>,
-  timeoutMs: number | null = 10_000,
+  timeoutMs: number | null = NAVIGATION_TIMEOUT_MS,
   committedPage: CommittedPageAtDeadline = "stop",
   end: NavigationEnd = "load",
 ): Effect.Effect<void, BrowserOperationError> {
@@ -65,6 +66,29 @@ export function waitForLoading(
     contents.isLoading()
       ? watchNavigation(contents, undefined, timeoutMs, documentCommitted ? "keep" : "stop", "load", documentCommitted)
       : Effect.void,
+  );
+}
+
+export function waitForPageLoad(contents: WebContents, timeoutMs: number): Effect.Effect<void> {
+  return Effect.suspend(() =>
+    contents.isDestroyed() || !contents.isLoading()
+      ? Effect.void
+      : Effect.callback<void>((resume) => {
+          const timer = setTimeout(() => done(), timeoutMs);
+          timer.unref();
+          const cleanup = () => {
+            clearTimeout(timer);
+            contents.off("did-stop-loading", done);
+            contents.off("destroyed", done);
+          };
+          const done = () => {
+            cleanup();
+            resume(Effect.void);
+          };
+          contents.on("did-stop-loading", done);
+          contents.once("destroyed", done);
+          return Effect.sync(cleanup);
+        }),
   );
 }
 
