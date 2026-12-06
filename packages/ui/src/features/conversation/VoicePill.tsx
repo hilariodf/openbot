@@ -127,7 +127,8 @@ export function VoicePill(props: VoicePillProps) {
   }
   function waveform(mode: VoiceTalkMode) {
     if (props.talkMode !== mode) return null;
-    const hearing = !props.muted && props.phase === "listening";
+    const micOpen = props.phase === "listening" || (mode === "open" && props.phase === "thinking");
+    const hearing = !props.muted && micOpen;
     if (!hearing && props.phase !== "speaking") return null;
     return props.levels.slice(-PILL_LEVELS);
   }
