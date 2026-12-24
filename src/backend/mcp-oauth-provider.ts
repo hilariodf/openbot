@@ -182,7 +182,7 @@ export const mcpOAuthRecordSchema = z.object({
 
 export type McpOAuthRecord = z.infer<typeof mcpOAuthRecordSchema>;
 type McpOAuthApp = NonNullable<McpOAuthRecord["app"]>;
-type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "unusable" | "unreached" | "pending";
+type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "limited" | "unusable" | "unreached" | "pending";
 const KEPT: McpRefreshOutcome = "kept";
 const UNREACHED: McpRefreshOutcome = "unreached";
 const PENDING: McpRefreshOutcome = "pending";
@@ -212,6 +212,7 @@ export interface McpOAuthOptions {
   deepLinkRedirectUrl?: () => string | undefined;
   signInTimeoutMs?: number;
   refreshTimeoutMs?: number;
+  renewalRepeatDelaysMs?: readonly number[];
   revocationTimeoutMs?: number;
   logger?: Pick<Logger, "warn">;
   lookup?: AddressLookup;
@@ -222,6 +223,8 @@ export interface McpOAuthOptions {
 export const MCP_TOKEN_TIMEOUT_MS = 10_000;
 
 const MCP_TOKEN_RENEWAL_TIMEOUT_MS = 45_000;
+
+const UNANSWERED_RENEWAL_REPEAT_DELAYS_MS: readonly number[] = [1_000, 5_000, 20_000, 30_000];
 
 const TOKEN_REFRESH_MARGIN_MS = 60_000;
 
@@ -299,6 +302,7 @@ export class McpOAuth implements McpOAuthAuthority {
     string,
     { exchange: Fiber.Fiber<McpRefreshOutcome>; refreshToken: string | undefined }
   >();
+  readonly #repeating = new Map<string, string>();
   readonly #generations = new Map<string, number>();
   readonly googleMcpUsage: GoogleMcpUsage | undefined;
 
@@ -434,8 +438,51 @@ export class McpOAuth implements McpOAuthAuthority {
 
   readonly #refresh = Effect.fn("McpOAuth.refresh")(function* (this: McpOAuth, key: string) {
     const refreshToken = yield* mcpSync(() => this.#options.storage.read(key)?.tokens?.refresh_token);
+    const exchange = yield* this.#startRefresh(key, refreshToken);
+    if (refreshToken !== undefined && this.#repeating.get(key) !== refreshToken)
+      yield* Effect.forkIn(this.#repeatUnanswered(key, refreshToken, exchange), this.#scope, {
+        startImmediately: true,
+      });
+    return yield* this.#awaitRefresh(exchange);
+  });
+
+  #repeatUnanswered(key: string, refreshToken: string, first: Fiber.Fiber<McpRefreshOutcome>) {
+    const generation = this.#generations.get(key) ?? 0;
+    const accessToken = this.#options.storage.read(key)?.tokens?.access_token;
+    this.#repeating.set(key, refreshToken);
+    return Effect.gen({ self: this }, function* () {
+      let outcome = yield* Fiber.join(first);
+      for (const delay of this.#options.renewalRepeatDelaysMs ?? UNANSWERED_RENEWAL_REPEAT_DELAYS_MS) {
+        if (outcome !== "kept" && outcome !== "unreached") return;
+        yield* Effect.sleep(delay);
+        const current = yield* mcpSync(() => this.#options.storage.read(key)?.tokens);
+        if (current?.refresh_token !== refreshToken || current.access_token !== accessToken) return;
+        if ((this.#generations.get(key) ?? 0) !== generation) return;
+        outcome = yield* Fiber.join(yield* this.#startRefresh(key, refreshToken));
+      }
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() =>
+          this.#options.logger?.warn("An unanswered MCP token renewal was not repeated.", {
+            status: errorKind(error),
+          }),
+        ),
+      ),
+      Effect.ensuring(
+        Effect.sync(() => {
+          if (this.#repeating.get(key) === refreshToken) this.#repeating.delete(key);
+        }),
+      ),
+    );
+  }
+
+  readonly #startRefresh = Effect.fn("McpOAuth.startRefresh")(function* (
+    this: McpOAuth,
+    key: string,
+    refreshToken: string | undefined,
+  ) {
     const running = this.#refreshing.get(key);
-    if (running && running.refreshToken === refreshToken) return yield* this.#awaitRefresh(running.exchange);
+    if (running && running.refreshToken === refreshToken) return running.exchange;
     const controller = new AbortController();
     const operation = this.#provider(key, null)
       .refresh(failsFastWhenUnreached(this.#fetch(key, controller.signal)))
@@ -449,7 +496,7 @@ export class McpOAuth implements McpOAuthAuthority {
     exchange.addObserver(() => {
       if (this.#refreshing.get(key)?.exchange === exchange) this.#refreshing.delete(key);
     });
-    return yield* this.#awaitRefresh(exchange);
+    return exchange;
   });
 
   #fetch(key: string, signal: AbortSignal): FetchLike {
@@ -1573,6 +1620,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     }
     const cause = result.failure.cause;
     const clientRefused = cause instanceof InvalidClientError || cause instanceof UnauthorizedClientError;
+    if (cause instanceof TooManyRequestsError) return "limited";
     if (!clientRefused && !(cause instanceof InvalidGrantError))
       return signInServerUnreached(cause) ? "unreached" : refreshCanPass(cause) ? "kept" : "unusable";
     const current = this.#record();

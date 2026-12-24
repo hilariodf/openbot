@@ -45,13 +45,23 @@ import { NO_PROVIDER_CREDENTIALS } from "../src/backend/provider-drivers";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/mcp-oauth-e2e");
 const REDIRECT_URL = "http://127.0.0.1:28417/mcp-auth";
 const DEADLINE_MS = 10_000;
+const REPLAY_GRACE_MS = 3_000;
+const QUICK_REPEATS_MS = [50, 50, 50];
 const EMPTY_REPLIES_PATH = "/empty-replies";
 const MB = 1024 * 1024;
 const PROXY_MAX_BODY_MB = 64;
 const RESOURCE_MAX_BODY_MB = 48;
 const heldCalls: { open: () => void; gate: Promise<void> } = { open: () => {}, gate: Promise.resolve() };
 
-type TokenMode = "rotate" | "invalid_grant" | "invalid_client" | "unsupported_grant_type" | "server_error" | "drop";
+type TokenMode =
+  | "rotate"
+  | "invalid_grant"
+  | "invalid_client"
+  | "unsupported_grant_type"
+  | "server_error"
+  | "limited"
+  | "drop"
+  | "lose_answer";
 
 interface Hit {
   method: string;
@@ -65,6 +75,7 @@ async function startAuthorizationServer() {
   let tokenMode: TokenMode = "rotate";
   let revokeStatus = 200;
   let dropMetadata = 0;
+  let answerLostAt: number | null = null;
   let beforeToken: () => void = () => undefined;
   let tokenGate: Promise<void> = Promise.resolve();
   const server = createServer(async (request, response) => {
@@ -111,6 +122,14 @@ async function startAuthorizationServer() {
     if (path === "/token" && request.method === "POST") {
       beforeToken();
       if (tokenMode === "drop") return request.socket.destroy();
+      if (tokenMode === "lose_answer") {
+        if (answerLostAt === null) {
+          answerLostAt = Date.now();
+          return request.socket.destroy();
+        }
+        if (Date.now() - answerLostAt > REPLAY_GRACE_MS) return json(response, 400, { error: "invalid_grant" });
+      }
+      if (tokenMode === "limited") return json(response, 429, { error: "too_many_requests" });
       if (tokenMode === "invalid_grant") return json(response, 400, { error: "invalid_grant" });
       if (tokenMode === "invalid_client") return json(response, 401, { error: "invalid_client" });
       if (tokenMode === "unsupported_grant_type") return json(response, 400, { error: "unsupported_grant_type" });
@@ -133,6 +152,7 @@ async function startAuthorizationServer() {
     hits,
     setTokenMode: (mode: TokenMode) => {
       tokenMode = mode;
+      answerLostAt = null;
     },
     dropNextMetadata: (count: number) => {
       dropMetadata = count;
@@ -286,11 +306,13 @@ async function main() {
       written: (done: () => boolean) => Promise<void>,
     ) => Promise<T>,
     refreshTimeoutMs?: number,
+    renewalRepeatDelaysMs?: readonly number[],
   ) {
     const { records, written, storage } = memoryStorage();
     records.set(mcpUrl, record);
     const oauth = new McpOAuth({
       ...(refreshTimeoutMs === undefined ? {} : { refreshTimeoutMs }),
+      ...(renewalRepeatDelaysMs === undefined ? {} : { renewalRepeatDelaysMs }),
       storage,
       openExternal: async () => {
         throw new Error("A silent path opened the browser.");
@@ -531,6 +553,109 @@ async function main() {
     return { renewedAfterReset: true };
   });
 
+  const tokenRequests = () => auth.hits.filter((hit) => hit.path === "/token").length;
+  auth.setTokenMode("lose_answer");
+  const lostAnswer = await withOAuth(
+    { ...expiredRecord(auth.base), obtainedAt: Date.now() - 30_000 },
+    async (oauth, records, written) => {
+      const saved = written(() => records.get(mcpUrl)?.tokens?.refresh_token === "refresh-rotated");
+      assert.equal(await runCauseEffect(oauth.accessToken(mcpUrl)), "access-on-file");
+      await saved;
+      assert.equal(records.get(mcpUrl)?.lostAt, undefined);
+      assert.equal(oauth.needsSignIn(mcpUrl), false);
+      assert.equal(tokenRequests(), 2);
+      return { tokenAtOnce: "access-on-file", renewedWithoutUse: true, tokenRequests: 2 };
+    },
+  );
+
+  auth.setTokenMode("server_error");
+  const repeatAfterServerError = await withOAuth(
+    expiredRecord(auth.base),
+    async (oauth, records, written) => {
+      assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
+      assert.equal(oauth.needsSignIn(mcpUrl), true);
+      const saved = written(() => records.get(mcpUrl)?.tokens?.access_token === "access-rotated");
+      auth.setTokenMode("rotate");
+      await saved;
+      assert.equal(records.get(mcpUrl)?.renewalFailedAt, undefined);
+      assert.equal(oauth.needsSignIn(mcpUrl), false);
+      return { needsSignInAfterRepeat: false };
+    },
+    undefined,
+    [200],
+  );
+
+  const settled = () => new Promise<void>((done) => setTimeout(done, 400));
+  auth.setTokenMode("server_error");
+  const renewedElsewhere = await withOAuth(
+    expiredRecord(auth.base),
+    async (oauth, records) => {
+      assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
+      const fresh = signedInAgain(auth.base);
+      assert.ok(fresh.tokens);
+      records.set(mcpUrl, { ...fresh, tokens: { ...fresh.tokens, refresh_token: "refresh-on-file" } });
+      await settled();
+      assert.equal(tokenRequests(), 1, "A renewed sign-in was renewed again.");
+      return { tokenRequests: 1 };
+    },
+    undefined,
+    [200],
+  );
+
+  const repeatLimits: Record<string, number> = {};
+  for (const [mode, expected] of [
+    ["server_error", 1 + QUICK_REPEATS_MS.length],
+    ["invalid_grant", 1],
+    ["invalid_client", 1],
+    ["unsupported_grant_type", 1],
+    ["limited", 1],
+  ] as const) {
+    auth.setTokenMode(mode);
+    repeatLimits[mode] = await withOAuth(
+      expiredRecord(auth.base),
+      async (oauth) => {
+        await Promise.all(
+          Array.from({ length: 5 }, () => runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file"))),
+        );
+        await settled();
+        assert.equal(tokenRequests(), expected, `${mode} sent ${tokenRequests()} token requests.`);
+        return tokenRequests();
+      },
+      undefined,
+      QUICK_REPEATS_MS,
+    );
+  }
+
+  auth.setTokenMode("server_error");
+  const signOutDuringRepeats = await withOAuth(
+    expiredRecord(auth.base),
+    async (oauth, records) => {
+      assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
+      await runCauseEffect(oauth.signOut(mcpUrl));
+      auth.setTokenMode("rotate");
+      await settled();
+      assert.equal(tokenRequests(), 1);
+      assert.equal(records.get(mcpUrl), undefined, "A repeated renewal brought back the signed-out tokens.");
+      return { tokenRequests: 1, tokensAfterSignOut: false };
+    },
+    undefined,
+    [200],
+  );
+
+  auth.setTokenMode("server_error");
+  const closeDuringRepeats = await withOAuth(
+    expiredRecord(auth.base),
+    async (oauth) => {
+      assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
+      await runCauseEffect(oauth.close());
+      await settled();
+      assert.equal(tokenRequests(), 1);
+      return { tokenRequests: 1 };
+    },
+    undefined,
+    [200],
+  );
+
   const timeoutBase = "https://slow-sign-in.example";
   const fetchBeforeTimeout = globalThis.fetch;
   const timedOut: string[] = [];
@@ -648,6 +773,12 @@ async function main() {
     lateRefusal,
     signOutDuringLateRefusal,
     unreached,
+    lostAnswer,
+    repeatAfterServerError,
+    renewedElsewhere,
+    repeatLimits,
+    signOutDuringRepeats,
+    closeDuringRepeats,
     connectTimeout,
     discoveryReset,
     signInDuringSlowRenewal,
