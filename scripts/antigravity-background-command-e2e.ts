@@ -258,6 +258,16 @@ async function reportAfterFailedTurn(): Promise<Seen[]> {
   return own.seen;
 }
 
+async function quotaDuringCommand(): Promise<Seen[]> {
+  const own = await openHeld("quota");
+  await own.turns(1);
+  await startTurn(own.client, own.thread, true, "quota");
+  await own.turns(2);
+  assert.equal(own.seen.findLast((entry) => entry.method === "turn/completed")?.status, "failed");
+  assert.equal(await waits(own.client, own.thread), false, "A cancelled session must not keep the wait.");
+  return own.seen;
+}
+
 async function processExitDuringCommand(): Promise<Seen[]> {
   const own = await openHeld("process-exit");
   await own.turns(1);
@@ -347,6 +357,7 @@ try {
     messageAfterFailedTurn,
     reportAfterFailedTurn,
     processExitDuringCommand,
+    quotaDuringCommand,
     failedFollowUp,
     commandsOfTwoTurns,
     teammateTurn: teammateTurnDuringCommand,

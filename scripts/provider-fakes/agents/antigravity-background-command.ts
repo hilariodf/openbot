@@ -12,7 +12,7 @@ const sessions = new Map<string, { cwd: string; updatedAt: number; commandAt: nu
 let opened = 0;
 let replies = 0;
 const heldPrompts = new Map<string, AcpRequest>();
-const followedSessions = new Set<string>();
+const followedSessions = new Map<string, AcpPeer>();
 
 function promptText(request: AcpRequest): string {
   return (request.params.prompt ?? [])
@@ -129,6 +129,10 @@ function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, 
   if (held) answerPrompt(peer, held);
   if (followedSessions.has(sessionId)) {
     if (word === "slowly") return;
+    if (word === "quota") {
+      peer.say(sessionId, "\n\u26A0 Usage Limit Reached\n\nYou have reached your current quota for this period.");
+      return;
+    }
     if (word === "break") {
       heldPrompts.delete(sessionId);
       peer.say(sessionId, "Agent execution error: the model failed.");
@@ -140,80 +144,96 @@ function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, 
     endResponse(peer, sessionId);
     return;
   }
-  followedSessions.add(sessionId);
+  followedSessions.set(sessionId, peer);
   startCommand(peer, sessionId, COMMAND);
   peer.say(sessionId, "The report is ready.");
   endResponse(peer, sessionId);
   followHeldCommand(peer, sessionId);
 }
 
-serveFakeAcpAgent({
-  initialize: (request, peer) =>
-    peer.reply(request, {
-      protocolVersion: 1,
-      agentInfo: { name: "Antigravity ACP Server", version: process.env.FAKE_VERSION ?? "1.5.14" },
-      agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {}, list: {} } },
-      authMethods: [],
-    }),
-  "session/new": (request, peer) => {
-    opened += 1;
-    const sessionId = `agy-${process.pid}-${opened}`;
-    sessions.set(sessionId, { cwd: request.params.cwd ?? "", updatedAt: Date.now(), commandAt: null, finished: false });
-    peer.reply(request, { sessionId, models: MODELS });
-  },
-  "session/resume": (request, peer) => {
-    const sessionId = request.params.sessionId ?? "";
-    if (!sessions.has(sessionId))
+serveFakeAcpAgent(
+  {
+    initialize: (request, peer) =>
+      peer.reply(request, {
+        protocolVersion: 1,
+        agentInfo: { name: "Antigravity ACP Server", version: process.env.FAKE_VERSION ?? "1.5.14" },
+        agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {}, list: {} } },
+        authMethods: [],
+      }),
+    "session/new": (request, peer) => {
+      opened += 1;
+      const sessionId = `agy-${process.pid}-${opened}`;
       sessions.set(sessionId, {
         cwd: request.params.cwd ?? "",
         updatedAt: Date.now(),
         commandAt: null,
         finished: false,
       });
-    peer.reply(request, { models: MODELS });
+      peer.reply(request, { sessionId, models: MODELS });
+    },
+    "session/resume": (request, peer) => {
+      const sessionId = request.params.sessionId ?? "";
+      if (!sessions.has(sessionId))
+        sessions.set(sessionId, {
+          cwd: request.params.cwd ?? "",
+          updatedAt: Date.now(),
+          commandAt: null,
+          finished: false,
+        });
+      peer.reply(request, { models: MODELS });
+    },
+    "session/list": (request, peer) => {
+      const listed = [...sessions.entries()]
+        .filter(([sessionId, session]) => {
+          finishedCommand(sessionId, peer);
+          return session.cwd === request.params.cwd;
+        })
+        .map(([sessionId, session]) => ({
+          sessionId,
+          cwd: session.cwd,
+          updatedAt: new Date(session.updatedAt).toISOString(),
+        }));
+      logEntry({ event: "list" });
+      peer.reply(request, { sessions: listed });
+    },
+    "session/prompt": (request, peer) => {
+      const sessionId = request.params.sessionId ?? "";
+      const text = promptText(request);
+      logEntry({ event: "prompt", sessionId, text });
+      if (holdsPrompt) return promptWhileHeld(request, peer, sessionId, text);
+      const session = sessions.get(sessionId);
+      if (text.endsWith("linger") && session) {
+        session.commandAt = Date.now();
+        session.finished = false;
+        peer.update(sessionId, {
+          sessionUpdate: "tool_call",
+          toolCallId: COMMAND,
+          title: "ffprobe -",
+          kind: "execute",
+          status: "in_progress",
+          rawInput: { CommandLine: "ffprobe -" },
+        });
+        peer.say(sessionId, "The report is ready.");
+        peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
+      } else if (text.includes("<openbot_background_wake>") && finishedCommand(sessionId)) {
+        peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
+        if (!silentWake) peer.say(sessionId, "The command finished.");
+      } else if (text.endsWith("status") && session?.commandAt) {
+        session.commandAt = null;
+        session.finished = true;
+        peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
+        peer.say(sessionId, "The command already finished.");
+      } else peer.say(sessionId, "ok");
+      answerPrompt(peer, request);
+    },
   },
-  "session/list": (request, peer) => {
-    const listed = [...sessions.entries()]
-      .filter(([sessionId, session]) => {
-        finishedCommand(sessionId, peer);
-        return session.cwd === request.params.cwd;
-      })
-      .map(([sessionId, session]) => ({
-        sessionId,
-        cwd: session.cwd,
-        updatedAt: new Date(session.updatedAt).toISOString(),
-      }));
-    logEntry({ event: "list" });
-    peer.reply(request, { sessions: listed });
+  {
+    onNotification: (method, params) => {
+      const sessionId = params.sessionId ?? "";
+      const held = heldPrompts.get(sessionId);
+      if (method !== "session/cancel" || !held) return;
+      heldPrompts.delete(sessionId);
+      followedSessions.get(sessionId)?.reply(held, { stopReason: "cancelled" });
+    },
   },
-  "session/prompt": (request, peer) => {
-    const sessionId = request.params.sessionId ?? "";
-    const text = promptText(request);
-    logEntry({ event: "prompt", sessionId, text });
-    if (holdsPrompt) return promptWhileHeld(request, peer, sessionId, text);
-    const session = sessions.get(sessionId);
-    if (text.endsWith("linger") && session) {
-      session.commandAt = Date.now();
-      session.finished = false;
-      peer.update(sessionId, {
-        sessionUpdate: "tool_call",
-        toolCallId: COMMAND,
-        title: "ffprobe -",
-        kind: "execute",
-        status: "in_progress",
-        rawInput: { CommandLine: "ffprobe -" },
-      });
-      peer.say(sessionId, "The report is ready.");
-      peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
-    } else if (text.includes("<openbot_background_wake>") && finishedCommand(sessionId)) {
-      peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
-      if (!silentWake) peer.say(sessionId, "The command finished.");
-    } else if (text.endsWith("status") && session?.commandAt) {
-      session.commandAt = null;
-      session.finished = true;
-      peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
-      peer.say(sessionId, "The command already finished.");
-    } else peer.say(sessionId, "ok");
-    answerPrompt(peer, request);
-  },
-});
+);
