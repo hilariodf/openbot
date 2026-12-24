@@ -29,6 +29,7 @@ import {
   type SidePanelPane,
   type SidePanelPaneBadge,
   type SidePanelPaneDrag,
+  type SidePanelPaneLabels,
   SidePanelToggle,
 } from "@openbot/ui/features/conversation/SidePanel";
 import { SideQuestionPanel } from "@openbot/ui/features/conversation/SideQuestionPanel";
@@ -68,6 +69,7 @@ import { speechPort } from "../speech/speech-port";
 import { cycleSpeechSpeed, speechSpeed } from "../speech/speech-speed";
 import { openedAttachmentUrl } from "./attachment-preview";
 import { ConversationSideThread } from "./ConversationSideThread";
+import { ConversationTeammateThread } from "./ConversationTeammateThread";
 import { isChatVisualAppShortcut } from "./chat-visual-shortcuts";
 import { htmlAttachmentPageUrl, htmlFilePageHtml } from "./chat-visual-url";
 import { useConversationController } from "./conversation-controller-context";
@@ -340,6 +342,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     mcpServers,
     voiceConversationOpen,
     panelSubagentId,
+    panelTeammateThread,
     shownPanelThreadId,
     openPanelThread,
     closePanelThread,
@@ -574,6 +577,14 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
         if (found) return found;
       }
     return undefined;
+  });
+  const teammateThreadTitle = () => {
+    const target = panelTeammateThread();
+    return target ? props.teammateThreads?.task(target.agentId, target.taskId)?.title : undefined;
+  };
+  const paneLabels = (): SidePanelPaneLabels => ({
+    settings: channel ? t("channel.settings.title") : undefined,
+    teammate: teammateThreadTitle(),
   });
   const sidePanelMaxWidth = () => settingsPanelMaxWidth(conversationPanelElement());
   const agentFiles = (server: ServerSummary | undefined, agentId: string): AgentFilesOptions | undefined => {
@@ -850,6 +861,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
           onClosePanel={() => closeSidePanelPane("question")}
           resizer={paneResizer(split, "side-question-panel")}
           onOpenLink={(url) => void openExternalMessageUrl(url)}
+          mailLinks
           macWindowControls={props.platform === "darwin"}
           remoteContent={remoteChatContent.enabled(props.server?.id ?? LOCAL_SERVER_ID)}
         />
@@ -1012,6 +1024,11 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
       onClosePanel={() => closeSidePanelPane("subagent")}
       resizer={paneResizer(split, "subagent-panel")}
     />
+  );
+  const teammatePane = (split: boolean) => (
+    <Show when={panelTeammateThread()} keyed>
+      {(target) => <ConversationTeammateThread {...target} resizer={paneResizer(split, "teammate-thread-panel")} />}
+    </Show>
   );
   const terminalPane = (split: boolean) => (
     <Show when={terminalAvailable() && props.agent?.id} keyed>
@@ -1240,6 +1257,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     if (pane === "threads") return threadsPane(true);
     if (pane === "transcript") return transcriptPane(true);
     if (pane === "subagent") return subagentPane(true);
+    if (pane === "teammate") return teammatePane(true);
     if (pane === "terminal") return terminalPane(true);
     if (pane === "settings") return settingsPane(true);
     return <Show when={browserSidebarOpen()}>{browserPane(true)}</Show>;
@@ -1255,7 +1273,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
             available={mainPanes()}
             badges={sidePanelBadges()}
             maximized={sidePanel().maximized}
-            settingsLabel={channel ? t("channel.settings.title") : undefined}
+            labels={paneLabels()}
             onSelect={openSidePanelPane}
             onClose={closeSidePanelPane}
             threads={{
@@ -1310,7 +1328,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
           <SidePanelLauncher
             available={mainPanes()}
             badges={sidePanelBadges()}
-            settingsLabel={channel ? t("channel.settings.title") : undefined}
+            labels={paneLabels()}
             onOpen={openSidePanelPane}
           />
         </aside>
@@ -1493,6 +1511,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
 
       <Show when={activeRightPanel() === "transcript"}>{transcriptPane(false)}</Show>
       <Show when={activeRightPanel() === "subagent"}>{subagentPane(false)}</Show>
+      <Show when={activeRightPanel() === "teammate"}>{teammatePane(false)}</Show>
 
       <Show when={activeRightPanel() === "terminal"}>{terminalPane(false)}</Show>
 
@@ -1565,7 +1584,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
                     available={sidePanelPanes()}
                     badges={sidePanelBadges()}
                     maximized={false}
-                    settingsLabel={channel ? t("channel.settings.title") : undefined}
+                    labels={paneLabels()}
                     onSelect={(pane) =>
                       group().panes.includes(pane) ? openSidePanelPane(pane) : moveSidePanelPane(pane, { group: index })
                     }

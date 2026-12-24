@@ -148,6 +148,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "Configurações do agente",
   "conversation.sidePanel.pane.question": "Pergunta à parte",
   "conversation.sidePanel.pane.subagent": "Subagente",
+  "conversation.sidePanel.pane.teammate": "Tópico do colega",
   "conversation.sideQuestion.emptyTitle": "Pergunte sobre este chat",
   "conversation.sideQuestion.emptyBody":
     "{name} lê este chat para responder. Nada daqui volta para o chat. Estas perguntas e respostas são temporárias, e o OpenBot não as salva. Para manter uma resposta, faça a pergunta em um tópico.",

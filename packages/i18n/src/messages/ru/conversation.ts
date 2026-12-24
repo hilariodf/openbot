@@ -161,6 +161,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "Настройки агента",
   "conversation.sidePanel.pane.question": "Побочный вопрос",
   "conversation.sidePanel.pane.subagent": "Субагент",
+  "conversation.sidePanel.pane.teammate": "Ветка коллеги",
   "conversation.sideQuestion.emptyTitle": "Спросите об этом чате",
   "conversation.sideQuestion.emptyBody":
     "{name} читает этот чат, чтобы ответить. Ничего отсюда не попадает в чат. Эти вопросы и ответы временные, OpenBot их не сохраняет. Чтобы сохранить ответ, задайте вопрос в ветке.",

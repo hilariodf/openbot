@@ -122,6 +122,7 @@ export interface VaultItems {
     cards: VaultCardForAgent[];
     contacts: VaultContactForAgent[];
   };
+  hiddenFromAgent(agentId: string): number;
   cardSecret(cardId: string, agentId: string): VaultCardSecret | null;
   chargeCard(charge: VaultCardCharge): Effect.Effect<boolean, PasswordVaultError>;
   holdCardPayment(payment: VaultCardPayment): () => void;

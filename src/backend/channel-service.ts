@@ -945,24 +945,45 @@ export class ChannelService {
         const open = allTasks.filter((candidate) => !terminal(candidate));
         const eligible = this.eligibleMembers(current).filter((agentId) => !unusableBy(actor, agentId));
         const recipients = this.#recipients(eligible, text, command.recipientAgentId);
-        const runningRequest = open.length === 1 && open[0]?.state === "running" ? open[0].requestMessageId : null;
-        const runningRequestMessage = runningRequest
-          ? yield* channelSync(() => this.store.message(current.id, runningRequest))
-          : null;
-        const ownRequest =
-          runningRequestMessage?.author.kind === "member" && runningRequestMessage.author.id === actor.id;
-        const running = ownRequest ? (open[0]?.ownerAgentId ?? null) : null;
-        const addressed =
-          running !== null &&
-          (recipients.length
-            ? recipients.every((agentId) => agentId === running)
-            : current.leadAgentId === running || eligible.every((agentId) => agentId === running));
+        const addressed = (agentId: string) =>
+          recipients.length
+            ? recipients.every((recipient) => recipient === agentId)
+            : current.leadAgentId === agentId || eligible.every((member) => member === agentId);
+        const ownOpen: ChannelTask[] = [];
+        for (const task of open) {
+          if (task.state !== "running" && !(task.state === "queued" && task.parentTaskId === null)) continue;
+          const request = yield* channelSync(() => this.store.message(current.id, task.requestMessageId));
+          if (request?.author.kind === "member" && request.author.id === actor.id) ownOpen.push(task);
+        }
+        const [steerCandidate, ...otherCandidates] = ownOpen.filter(
+          (task) =>
+            task.state === "running" &&
+            task.ownerAgentId !== null &&
+            (task.parentTaskId === null || open.length === 1) &&
+            !open.some((child) => child.parentTaskId === task.id) &&
+            addressed(task.ownerAgentId),
+        );
+        const ownQueued = ownOpen.some(
+          (task) =>
+            task.state === "queued" &&
+            (task.ownerAgentId === null || task.ownerAgentId === steerCandidate?.ownerAgentId),
+        );
+        const sharedRequest =
+          steerCandidate !== undefined &&
+          !recipients.length &&
+          open.some((task) => task.id !== steerCandidate.id && sameRequest(task, steerCandidate));
+        const steerTarget =
+          !referenced &&
+          !committed &&
+          steerCandidate?.ownerAgentId &&
+          !otherCandidates.length &&
+          !ownQueued &&
+          !sharedRequest &&
+          this.hooks.steersWhenBusy?.(steerCandidate.ownerAgentId) === true
+            ? steerCandidate
+            : undefined;
         const continues =
-          (!referenced &&
-            !committed &&
-            addressed &&
-            running !== null &&
-            this.hooks.steersWhenBusy?.(running) === true) ||
+          steerTarget !== undefined ||
           /^(?:also|instead|actually|please change|change that|correction|continue|resume|go on|keep going|yes|no|use that|make it)\b/iu.test(
             text.trim(),
           );
@@ -1006,14 +1027,16 @@ export class ChannelService {
                   ? recipients[0]
                     ? [recipientStopped ?? newestStopped]
                     : stoppedRequest
-                  : open.length === 1
-                    ? open
-                    : !referenced &&
-                        roots.length > 1 &&
-                        roots.every((task) => roots[0] && sameRequest(task, roots[0])) &&
-                        open.every((task) => roots.some((root) => root.id === task.rootTaskId))
-                      ? openRoots
-                      : [];
+                  : steerTarget
+                    ? [steerTarget]
+                    : open.length === 1
+                      ? open
+                      : !referenced &&
+                          roots.length > 1 &&
+                          roots.every((task) => roots[0] && sameRequest(task, roots[0])) &&
+                          open.every((task) => roots.some((root) => root.id === task.rootTaskId))
+                        ? openRoots
+                        : [];
         const addressedWork = candidates.flatMap((item) =>
           this.#waitsForRetry(item) ? [item] : workForRecipient(allTasks, item, recipients[0]),
         );

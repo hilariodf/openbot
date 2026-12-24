@@ -129,6 +129,11 @@ import {
   type SyncClientMessage,
 } from "@openbot/contracts/team-protocol/sync-v1";
 import {
+  addRecipientThreads,
+  TEAMMATE_THREADS_CAPABILITY,
+  withRecipientThreads,
+} from "@openbot/contracts/team-protocol/teammate-threads-v1";
+import {
   addUiBlockAdminActions,
   TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
   withUiBlockAdminActions,
@@ -1386,6 +1391,7 @@ export class TeamWebRtcHostPeer {
           frame = withPromptCloseReasons(frame, event);
         if (this.#peerCapabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY))
           frame = withPromptAnsweringAgents(frame, event);
+        if (this.#peerCapabilities.has(TEAMMATE_THREADS_CAPABILITY)) frame = withRecipientThreads(frame, event);
         if (this.#peerCapabilities.has(VOICE_MESSAGE_AUDIO_CAPABILITY)) frame = withVoiceRecordings(frame, event);
         if (this.#peerCapabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY))
           frame = withAttachmentDimensions(frame, event);
@@ -1848,6 +1854,7 @@ function withBlockExtensions(
   if (capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)) addPromptQuestionDetails(encoded, source);
   if (capabilities.has(TEAM_PROMPT_CLOSE_REASON_CAPABILITY)) addPromptCloseReasons(encoded, source);
   if (capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)) addPromptAnsweringAgents(encoded, source);
+  if (capabilities.has(TEAMMATE_THREADS_CAPABILITY)) addRecipientThreads(encoded, source);
   if (capabilities.has(VOICE_MESSAGE_AUDIO_CAPABILITY)) addVoiceRecordings(encoded, source);
   if (capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)) addAttachmentDimensions(encoded, source);
   return encoded;

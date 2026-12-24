@@ -144,6 +144,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "助手设置",
   "conversation.sidePanel.pane.question": "旁路提问",
   "conversation.sidePanel.pane.subagent": "子助手",
+  "conversation.sidePanel.pane.teammate": "队友的话题",
   "conversation.sideQuestion.emptyTitle": "询问有关这段对话的问题",
   "conversation.sideQuestion.emptyBody":
     "{name} 会读取这段对话来回答。这里的内容不会回到对话中。这些问题和回答是临时的，OpenBot 不会保存。要保留回答，请在话题中提问。",

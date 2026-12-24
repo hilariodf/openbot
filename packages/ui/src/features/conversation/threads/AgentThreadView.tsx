@@ -228,7 +228,7 @@ export interface AgentThreadQueue {
   editBusy: boolean;
   onSteer?: ((deliveryId: string) => void) | undefined;
   onCancel: (deliveryId: string) => void;
-  onEdit: (delivery: QueueDelivery) => void;
+  onEdit?: ((delivery: QueueDelivery) => void) | undefined;
   onCancelEdit: () => void;
   onReorder: (deliveryIds: string[]) => void;
 }
@@ -277,6 +277,7 @@ export interface AgentThreadViewProps {
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
   onOpenLink: (url: string) => void;
+  mailLinks?: boolean | undefined;
   onOpenFile?:
     | ((
         kind: "shared" | "workspace",
@@ -357,6 +358,9 @@ export interface AgentThreadSelectionActions {
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage, sourceText } = useText();
   const canSend = () => !props.readOnly;
+  const starterName = () =>
+    props.agents.find((agent) => agent.id === props.task?.startedByAgentId)?.name ??
+    (props.task?.startedByAgentId ? t("chat.marker.unavailableAgent") : props.agent.name);
   const attention = children(() => !props.readOnly && props.attention);
   const [sending, setSending] = createSignal(false);
   const [addMenuOpen, setAddMenuOpen] = createSignal(false);
@@ -744,10 +748,10 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       avatarSeed: senderId,
     };
   };
-  const [openAgentMessages, setOpenAgentMessages] = createSignal<ReadonlySet<string>>(new Set());
+  const [toggledAgentMessages, setToggledAgentMessages] = createSignal<ReadonlySet<string>>(new Set());
   const toggleAgentMessage = (messageId: string) =>
-    setOpenAgentMessages((open) => {
-      const next = new Set(open);
+    setToggledAgentMessages((toggled) => {
+      const next = new Set(toggled);
       if (!next.delete(messageId)) next.add(messageId);
       return next;
     });
@@ -755,7 +759,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const marker = message.actionMarker;
     if (marker?.kind !== "agent-message" || !props.onSelectAgent) return undefined;
     if (message.body.trim() === "") return marker;
-    return { ...marker, expanded: openAgentMessages().has(marker.messageId) };
+    return { ...marker, expanded: toggledAgentMessages().has(marker.messageId) !== (marker.expanded === true) };
   };
   const changeMarker = (message: AgentMessage) => {
     const marker = message.actionMarker;
@@ -799,6 +803,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }
             onOpenTag={props.onOpenTag}
             onOpenLink={props.onOpenLink}
+            mailLinks={props.mailLinks}
             onPreview={props.onPreview}
             onAttachmentAction={props.onAttachmentAction}
             onOpenSharedFile={sharedFileOpener(current().exchange?.senderAgentId)}
@@ -1156,9 +1161,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               !sourceTextValues(props.task.title, "status.agent.meetThreadTitle")
             }
           >
-            <p class="agent-thread-origin">
-              {t("conversation.threads.view.startedByAgent", { name: props.agent.name })}
-            </p>
+            <p class="agent-thread-origin">{t("conversation.threads.view.startedByAgent", { name: starterName() })}</p>
           </Show>
           <For each={shownRows()} keyed={(message) => message.id}>
             {(message, index) => {
@@ -1261,7 +1264,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           onToggleAgentMessage={toggleAgentMessage}
                           agentMessageText={agentMessageText}
                         />
-                        <Show when={marker().direction === "incoming" && (message().attachments?.length ?? 0) > 0}>
+                        <Show when={(message().attachments?.length ?? 0) > 0}>
                           <div class="chat-action-attachments">
                             <AttachmentCards
                               attachments={message().attachments ?? []}
@@ -1320,6 +1323,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           onSelectAgent={() => undefined}
                           onOpenTag={props.onOpenTag}
                           onOpenLink={props.onOpenLink}
+                          mailLinks={props.mailLinks}
                           onPreview={props.onPreview}
                           onAttachmentAction={props.onAttachmentAction}
                           onOpenSharedFile={sharedFileOpener(props.agent.id)}
@@ -1493,7 +1497,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           canSteer={Boolean(props.task?.activeTurnId)}
                           onSteer={queue().onSteer}
                           onCancel={(deliveryId) => queue().onCancel(deliveryId)}
-                          onEdit={(delivery) => queue().onEdit(delivery)}
+                          onEdit={queue().onEdit}
                           onReorder={(deliveryIds) => queue().onReorder(deliveryIds)}
                         />
                       )}

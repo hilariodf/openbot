@@ -114,6 +114,8 @@ export function ConversationComposer() {
     retryUpload,
     awaitingReplies,
     dismissAwaitingReplies,
+    shownTeammateThread,
+    toggleTeammateThread,
     stopAwaitingReply,
     openWaitingAgent,
     composerFocusRequest,
@@ -740,6 +742,9 @@ export function ConversationComposer() {
                 onDismiss={dismissAwaitingReplies}
                 onOpenAgent={openWaitingAgent}
                 onOpenChannel={channel ? undefined : props.onOpenChannel}
+                onOpenThread={channel ? undefined : props.onSelectAgent}
+                onShowThread={channel || !props.teammateThreads ? undefined : toggleTeammateThread}
+                shownThreadId={shownTeammateThread()?.taskId}
                 onSteer={
                   props.activeTurnId && !channel && steers() && !steerRefused() ? props.onSteerQueuedMessage : undefined
                 }
