@@ -108,6 +108,7 @@ import {
   type VaultTypedLogin,
   vaultClosedText,
 } from "../vault-items";
+import { type ActionPolicyEvaluator, classifyShellCommandCategory } from "./action-policy-engine";
 import { type ApprovalAutomationPolicy, NO_APPROVAL_AUTOMATION, shouldAutoApprove } from "./approval-automation";
 import type { ConversationRuntime } from "./conversation-runtime";
 import { FileChangeTargets, legacyFileChangeTarget } from "./file-change-targets";
@@ -857,6 +858,7 @@ export interface AttentionRegistryOptions {
   hostedSites: HostedSiteApprovals;
   routines: RoutineAttention;
   approvalAutomation?: ApprovalAutomationPolicy | undefined;
+  actionPolicy?: ActionPolicyEvaluator | undefined;
   workspaceSandboxed?(agentId: string): boolean;
   confinedWritesAllowed?(agentId: string, paths: readonly string[]): boolean;
   beforeFileChangeAccepted?(
@@ -919,6 +921,7 @@ export class AttentionRegistry {
   readonly #hostedSites: HostedSiteApprovals;
   readonly #routines: RoutineAttention;
   readonly #approvalAutomation: ApprovalAutomationPolicy;
+  readonly #actionPolicy: ActionPolicyEvaluator | undefined;
   readonly #workspaceSandboxed: (agentId: string) => boolean;
   readonly #confinedWritesAllowed: (agentId: string, paths: readonly string[]) => boolean;
   readonly #beforeFileChangeAccepted: NonNullable<AttentionRegistryOptions["beforeFileChangeAccepted"]>;
@@ -970,6 +973,7 @@ export class AttentionRegistry {
     this.#hostedSites = options.hostedSites;
     this.#routines = options.routines;
     this.#approvalAutomation = options.approvalAutomation ?? NO_APPROVAL_AUTOMATION;
+    this.#actionPolicy = options.actionPolicy;
     this.#workspaceSandboxed = options.workspaceSandboxed ?? (() => false);
     this.#confinedWritesAllowed = options.confinedWritesAllowed ?? (() => false);
     this.#beforeFileChangeAccepted = options.beforeFileChangeAccepted ?? (() => Effect.void);
@@ -1888,6 +1892,22 @@ export class AttentionRegistry {
     approval: AgentApproval,
     appTool: string | undefined,
   ): boolean {
+    if (this.#actionPolicy) {
+      const category =
+        approval.kind === "command"
+          ? classifyShellCommandCategory(approval.command ?? "")
+          : approval.kind === "file-change"
+            ? "workspace_write"
+            : "external_write";
+      const subject =
+        approval.kind === "command" ? (approval.command ?? "") : (approval.grantRoot ?? approval.cwd ?? approval.kind);
+      const evaluation = this.#actionPolicy.evaluateSync({ agentId: approval.agentId, category, subject });
+      if (evaluation.decision === "deny") {
+        client.respond(request.id, approvalReply(request.method, request.params, "decline", evaluation.reason));
+        return true;
+      }
+      if (evaluation.decision === "ask" || evaluation.requireReviewStage) return false;
+    }
     if (
       !this.#answersForAgent(approval.agentId) &&
       !this.#confinedWrite(request, approval) &&
@@ -3359,7 +3379,21 @@ export class AttentionRegistry {
   }
 
   #answersMcpToolConsent(params: unknown, agentId: string): boolean {
-    return mcpToolCallConsent(params) && this.#answersForAgent(agentId);
+    if (!mcpToolCallConsent(params)) return false;
+    if (this.#actionPolicy) {
+      const meta = getRecord(params, "_meta");
+      const mcpServerId = getString(params, "serverName") ?? getString(meta, "server_name") ?? undefined;
+      const mcpToolName = getString(params, "toolName") ?? getString(meta, "tool_name") ?? undefined;
+      const evaluation = this.#actionPolicy.evaluateSync({
+        agentId,
+        category: "mcp_tool",
+        subject: mcpServerId && mcpToolName ? `${mcpServerId}:${mcpToolName}` : (mcpToolName ?? mcpServerId ?? "mcp"),
+        ...(mcpServerId ? { mcpServerId } : {}),
+        ...(mcpToolName ? { mcpToolName } : {}),
+      });
+      if (evaluation.decision !== "allow" || evaluation.quarantined || evaluation.requireReviewStage) return false;
+    }
+    return this.#answersForAgent(agentId);
   }
 
   #requestOwner(params: unknown): { agentId: string; publicThreadId: string; turnId: string; params: unknown } | null {

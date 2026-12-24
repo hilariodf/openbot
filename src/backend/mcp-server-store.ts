@@ -62,14 +62,33 @@ function isCatalogNpxRow(row: DynamicRecord, name: string, args: readonly string
   return row.name === name && row.transport === "stdio" && row.command === "npx" && isStringList(row.args_json, args);
 }
 
+export interface McpToolCatalogReconciler {
+  reconcileSync?(
+    serverId: string,
+    tools: readonly { readonly name: string; readonly description?: string; readonly inputSchema?: unknown }[],
+  ): void;
+}
+
 export class McpServerStore {
   private readonly reported = new Set<string>();
   private kept: KeptServers | null = null;
+  private catalogReconciler: McpToolCatalogReconciler | null = null;
 
   constructor(
     private readonly database: OpenBotDatabase,
     private readonly logger: Pick<Logger, "warn"> = createOpenBotLogger("mcp-server-store"),
   ) {}
+
+  setToolCatalogReconciler(reconciler: McpToolCatalogReconciler | null): void {
+    this.catalogReconciler = reconciler;
+  }
+
+  reconcileToolCatalog(
+    serverId: string,
+    tools: readonly { readonly name: string; readonly description?: string; readonly inputSchema?: unknown }[],
+  ): void {
+    this.catalogReconciler?.reconcileSync?.(serverId, tools);
+  }
 
   list(): McpServerConfig[] {
     return databaseRows(
