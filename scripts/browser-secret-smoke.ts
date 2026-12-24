@@ -872,6 +872,77 @@ async function runRecordingScenario(browser: BrowserHost, downloadsRoot: string)
   if (!passed) throw new Error(`A recording before a password was wrong: ${JSON.stringify(results)}`);
 }
 
+const TRANSLATED_CODE_FIELDS = [
+  ["pt", "Código de verificação", "Introduza o código da sua app de autenticação.", true],
+  ["pt-short", "Insira o código", "Abra o aplicativo de autenticação.", true],
+  ["pt-spotify", "Insira o código do app de autenticação", "", true],
+  ["es", "Introduzca su código", "Abre tu aplicación de autenticación.", true],
+  ["fr", "Saisir le code", "Ouvrez votre application d’authentification.", true],
+  ["it", "Inserisci il codice", "Apri l’app di autenticazione.", true],
+  ["de", "Bestätigungscode", "Öffnen Sie Ihre Authentifizierungs-App.", true],
+  ["de-tan", "TAN", "Öffnen Sie Ihre Authenticator-App.", true],
+  ["nl", "Verificatiecode", "Open je authenticatie-app.", true],
+  ["pl", "Wpisz kod", "Otwórz aplikację uwierzytelniającą.", true],
+  ["tr", "Kodu girin", "Kimlik doğrulama uygulamasını açın.", true],
+  ["id", "Masukkan kode", "Buka aplikasi autentikasi.", true],
+  ["ru", "Введите код", "Откройте приложение для аутентификации.", true],
+  ["ar", "أدخل الرمز", "افتح تطبيق المصادقة.", true],
+  ["he", "הזן קוד", "פתח את אפליקציית האימות.", true],
+  ["th", "รหัส", "เปิดแอปยืนยันตัวตน", true],
+  ["ja", "コードを入力", "認証アプリを開いてください。", true],
+  ["ko", "코드 입력", "Google OTP 앱을 여세요.", true],
+  ["zh", "请输入 6 位验证码", "请输入谷歌验证器中的 6 位验证码", true],
+  ["zh-hant", "輸入驗證碼", "開啟驗證器應用程式。", true],
+  ["pt-no-app", "Código de verificação", "Digite o código.", false],
+  ["pt-email", "Código", "Enviamos um e-mail. Ou use o app de autenticação.", false],
+  ["pt-sms", "Código", "Enviamos uma mensagem de texto. Ou use o app de autenticação.", false],
+  ["es-email", "Código", "Revisa tu correo. O usa tu aplicación de autenticación.", false],
+  ["zh-sms", "验证码", "短信已发送。或使用身份验证器。", false],
+  ["ko-email", "코드 입력", "이메일을 확인하세요. 또는 인증 앱을 사용하세요.", false],
+  ["pt-recovery", "Código de recuperação", "Sem o app de autenticação?", false],
+  ["de-recovery", "Wiederherstellung: Sicherheitscode", "Ohne Authentifizierungs-App?", false],
+  ["ja-backup", "バックアップコード", "認証アプリを使えない場合", false],
+  ["pt-comment", "Comentário", "Abra o aplicativo de autenticação.", false],
+] as const;
+
+async function runTranslatedCodeFieldScenario(browser: BrowserHost): Promise<void> {
+  const tab = await runCauseEffect(
+    browser.open("https://authentication.openbot.test/translated-codes", "secret-thread", "secret-agent"),
+  );
+  const fields: Record<string, boolean> = {};
+  try {
+    for (const [id] of TRANSLATED_CODE_FIELDS) {
+      const handoff = await runCauseEffect(
+        browser.prepareSecret({
+          namespace: "openbot_browser",
+          tool: "submit_secret",
+          threadId: "secret-thread",
+          ownerAgentId: "secret-agent",
+          turnId: "secret-turn",
+          callId: `translated-code-${id}`,
+          arguments: {
+            tabId: tab.id,
+            method: "authenticator",
+            targets: [{ kind: "css", selector: `#field-${id}` }],
+            submission: "enter",
+          },
+        }),
+      );
+      handoff.cancel();
+      fields[id] = handoff.vaultFillable;
+    }
+  } finally {
+    await runCauseEffect(browser.close(tab.id));
+  }
+  await mkdir(".openbot-build", { recursive: true });
+  const wrong = TRANSLATED_CODE_FIELDS.filter(([id, , , fillable]) => fields[id] !== fillable).map(([id]) => id);
+  await writeFile(
+    ".openbot-build/browser-secret-translated-codes.json",
+    JSON.stringify({ status: wrong.length === 0 ? "passed" : "issues_found", wrong, fields }, null, 2),
+  );
+  if (wrong.length > 0) throw new Error(`Translated code fields were classified wrongly: ${wrong.join(", ")}.`);
+}
+
 async function runNewPasswordFieldScenario(browser: BrowserHost): Promise<void> {
   const newPasswordTab = await runCauseEffect(
     browser.open("https://authentication.openbot.test/new-password", "secret-thread", "secret-agent"),
@@ -1058,6 +1129,14 @@ export async function runSecretHandoffScenario(
         </body>`,
         { headers: { "Content-Type": "text/html" } },
       );
+    if (url.pathname === "/translated-codes")
+      return new Response(
+        `<!doctype html><meta charset="utf-8"><body>${TRANSLATED_CODE_FIELDS.map(
+          ([id, label, text]) =>
+            `<form><p>${text}</p><label>${label}<input id="field-${id}" type="text" autocomplete="off"></label></form>`,
+        ).join("")}</body>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
     if (url.pathname === "/signup")
       return new Response(
         `<!doctype html><body>
@@ -1147,6 +1226,7 @@ export async function runSecretHandoffScenario(
   });
   await runCauseEffect(browser.close(seed.id));
   try {
+    await runTranslatedCodeFieldScenario(browser);
     await runStayedCodeScenario(browser);
     await runCaptchaAfterPasswordScenario(browser);
     await runBitwardenBrowserSmoke(browser);
