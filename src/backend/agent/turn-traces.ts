@@ -185,3 +185,14 @@ export function traceMessage(
   }
   return thinking;
 }
+
+export function formatTraceToolLabel(
+  friendlyLabel: string,
+  rawToolName: string | undefined,
+  showRawToolNames: boolean,
+): string {
+  if (showRawToolNames && rawToolName && rawToolName.trim().length > 0) {
+    return rawToolName.trim();
+  }
+  return friendlyLabel;
+}
