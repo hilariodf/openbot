@@ -25,14 +25,23 @@ const DEFAULT_SERVER_NAME = "OpenBot";
 export interface ServerModeEnvironment {
   controlSocketPath: string;
   setupPagePort: number | null;
+  localOnly?: boolean;
 }
 
 export type ServerSetupAction = "status" | "login_start" | "login_verify" | "retry";
+
+export function isLocalOnlyModeRequested(
+  environment: NodeJS.ProcessEnv,
+  argv: readonly string[] = process.argv,
+): boolean {
+  return environment.OPENBOT_LOCAL_ONLY === "1" || argv.includes("--local-only");
+}
 
 export function takeServerModeEnvironment(
   environment: NodeJS.ProcessEnv,
   isPackaged: boolean,
   platform: NodeJS.Platform,
+  argv: readonly string[] = process.argv,
 ): ServerModeEnvironment | null {
   if (!isPackaged || platform !== "linux" || environment.OPENBOT_SERVER !== "1") return null;
   if (environment.OPENBOT_HOSTED_SERVER === "1") return null;
@@ -41,6 +50,7 @@ export function takeServerModeEnvironment(
   return {
     controlSocketPath: join(runtimeDirectory, CONTROL_SOCKET_FILE),
     setupPagePort: parseSetupPagePort(environment.OPENBOT_SETUP_PAGE_PORT),
+    localOnly: isLocalOnlyModeRequested(environment, argv),
   };
 }
 
