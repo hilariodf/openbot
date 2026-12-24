@@ -133,6 +133,7 @@ import { ANDROID_LIVE_ACTIVITY_PUSH_CODECS } from "./live-activity-push-android-
 import { LIVE_ACTIVITY_PUSH_CODECS } from "./live-activity-push-v1";
 import { LIVE_VOICE_ACCOUNT_CODECS } from "./live-voice-account-v1";
 import { LIVE_VOICE_CODECS } from "./live-voice-v1";
+import { LOCAL_RAG_CODECS } from "./local-rag-v1";
 import { LOCAL_SERVERS_CODECS } from "./local-servers-v1";
 import { MACHINE_RESOURCES_CODECS } from "./machine-resources-v1";
 import { MCP_ACCESS_CODECS } from "./mcp-access-v1";
@@ -534,6 +535,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...TURN_ROLLBACK_CODECS,
   ...FINOPS_BUDGETS_CODECS,
   ...GIT_WORKTREE_CODECS,
+  ...LOCAL_RAG_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

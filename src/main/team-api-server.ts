@@ -745,6 +745,7 @@ import { routeInstanceTransferChunks } from "./team-api/route-instance-transfer-
 import { routeLibraryFolders } from "./team-api/route-library-folders";
 import { routeLiveActivityPush } from "./team-api/route-live-activity-push";
 import { liveVoiceWireEvent, routeLiveVoice, TeamLiveVoiceSessions } from "./team-api/route-live-voice";
+import { routeLocalRag } from "./team-api/route-local-rag";
 import { routeLocalServers } from "./team-api/route-local-servers";
 import { routeMachineResources } from "./team-api/route-machine-resources";
 import { routeMcpServers } from "./team-api/route-mcp";
@@ -1978,6 +1979,7 @@ export class TeamApiServer {
       if ((await routeTurnRollback(context, this.#options.turnSnapshots)) === "handled") return;
       if ((await routeFinOps(context, this.#options.finops)) === "handled") return;
       if ((await routeGitWorktree(context, this.#options.gitWorktree ?? { enabled: true })) === "handled") return;
+      if ((await routeLocalRag(context, this.#options.localRag)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;

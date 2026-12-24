@@ -4936,6 +4936,28 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           message: `Mock branch ready for ${input.title}.`,
         }),
     },
+    localRag: {
+      listSources: async () => clone([]),
+      upsertSource: async (input) =>
+        clone({
+          sourceId: input.sourceId ?? `rag-${Date.now()}`,
+          scope: input.scope,
+          ownerId: input.scope === "server" ? null : input.ownerId,
+          rootPath: input.rootPath,
+          enabled: input.enabled,
+          lastIndexedAt: null,
+        }),
+      deleteSource: async () => clone({ deleted: true }),
+      indexSource: async (input) =>
+        clone({
+          sourceId: input.sourceId,
+          added: 0,
+          updated: 0,
+          removed: 0,
+          embeddingMode: "fts-only" as const,
+        }),
+      search: async () => clone({ mode: "fts-only" as const, hits: [] }),
+    },
   };
 
   return {

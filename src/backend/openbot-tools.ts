@@ -1106,6 +1106,15 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
         .optional(),
     },
   },
+  {
+    name: "knowledge_search",
+    description:
+      "Search indexed local knowledge folders (hybrid FTS5 BM25 + semantic embeddings when available, automatic FTS5 fallback).",
+    shape: {
+      query: z.string().min(1).max(2_000),
+      limit: z.number().int().min(1).max(50).optional(),
+    },
+  },
 ];
 
 export const OPENBOT_DYNAMIC_TOOLS = {

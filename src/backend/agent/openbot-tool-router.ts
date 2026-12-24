@@ -150,6 +150,7 @@ import {
   gmailSentOutput,
   sendGmailDraft,
 } from "../gmail-drafts";
+import type { LocalKnowledgeIndex } from "../local-knowledge-index";
 import { cleanReplyReference, type MailboxStore, type TeammateRequestSender } from "../mailbox-store";
 import type { McpOperationError } from "../mcp-effects";
 import { agentMcpServers, codexDeferredMcpServers, openCodeMcpServers } from "../mcp-provider-shapes";
@@ -749,6 +750,7 @@ export interface OpenBotToolRouterOptions {
   hostedSites: HostedSiteCoordinator;
   routines: RoutineScheduler;
   memories: AgentMemories;
+  localRag?: LocalKnowledgeIndex | undefined;
   waits: AgentWaits;
   tasks: AgentTasks;
   teammateQuestions: TeammateQuestionRelay;
@@ -884,6 +886,7 @@ export class OpenBotToolRouter {
   readonly #hostedSites: HostedSiteCoordinator;
   readonly #routines: RoutineScheduler;
   readonly #memories: AgentMemories;
+  readonly #localRag: LocalKnowledgeIndex | undefined;
   readonly #waits: AgentWaits;
   readonly #tasks: AgentTasks;
   readonly #messagePins: MessagePins;
@@ -981,6 +984,7 @@ export class OpenBotToolRouter {
     this.#hostedSites = options.hostedSites;
     this.#routines = options.routines;
     this.#memories = options.memories;
+    this.#localRag = options.localRag;
     this.#waits = options.waits;
     this.#tasks = options.tasks;
     this.#messagePins = options.messagePins;
@@ -1440,6 +1444,37 @@ export class OpenBotToolRouter {
               return this.#askUi(client, toolRequest, toolRequest.params.arguments);
             if (toolRequest.params.tool === "acknowledge_request") {
               this.#acknowledgeRequest(client, toolRequest, toolRequest.params);
+              return;
+            }
+            if (toolRequest.params.tool === "knowledge_search") {
+              if (!this.#localRag) {
+                client.respond(toolRequest.id, openBotToolFailure("Local knowledge search is not configured."));
+                return;
+              }
+              const agentId = this.#conversation.agentForThread(toolRequest.params.threadId);
+              if (!agentId) {
+                client.respond(toolRequest.id, openBotToolFailure("The OpenBot agent is unknown."));
+                return;
+              }
+              const parsed = z
+                .object({ query: z.string().min(1).max(2_000), limit: z.number().int().min(1).max(50).optional() })
+                .safeParse(toolRequest.params.arguments);
+              if (!parsed.success) {
+                client.respond(toolRequest.id, openBotToolFailure(z.prettifyError(parsed.error)));
+                return;
+              }
+              const found = yield* Effect.result(
+                this.#localRag.searchKnowledge({
+                  agentId,
+                  query: parsed.data.query,
+                  ...(parsed.data.limit === undefined ? {} : { limit: parsed.data.limit }),
+                }),
+              );
+              if (Result.isFailure(found)) {
+                client.respond(toolRequest.id, openBotToolFailure(found.failure.message));
+                return;
+              }
+              client.respond(toolRequest.id, openBotToolResult(found.success));
               return;
             }
             if (isHostedSiteMutationTool(toolRequest.params.tool)) {

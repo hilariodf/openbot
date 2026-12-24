@@ -128,6 +128,7 @@ import { diskRestoreEnded, diskRestoring } from "../backend/disk-restore";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { FinOpsStore } from "../backend/finops-store";
 import { LIBRARY_FOLDERS_FILE, LibraryFoldersStore } from "../backend/library-folders-store";
+import { LocalKnowledgeIndex } from "../backend/local-knowledge-index";
 import { MailboxStore } from "../backend/mailbox-store";
 import { McpOAuth } from "../backend/mcp-oauth-provider";
 import { DiscordConnectFailed, toDiscordConnectFailed } from "../backend/messaging/discord/discord-connect";
@@ -343,6 +344,7 @@ import { DynamicIslandFailed, DynamicIslandWindowController, toDynamicIslandFail
 import type { EmailError, EmailService } from "./email/email-operations";
 import { createEmailService } from "./email/email-service";
 import type { EmailArrival } from "./email/email-watcher";
+import { IsolatedEmbeddingClient } from "./embedding-host-process";
 import {
   createExternalLinkPreferenceStore,
   ExternalLinkOpener,
@@ -967,6 +969,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   actionPolicy: import("../backend/agent/action-policy-engine").ActionPolicyEngine;
   turnSnapshots: import("../backend/agent/turn-snapshot-service").TurnSnapshotService;
   finops: import("../backend/agent/budget-enforcement").BudgetEnforcementService;
+  localRag: LocalKnowledgeIndex;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2098,6 +2101,7 @@ export async function createApplicationServices({
   const actionPolicy = new ActionPolicyEngine(new ActionPolicyStore(store.database));
   const turnSnapshots = new TurnSnapshotService({ snapshotsRoot: join(store.sharedRoot, "Snapshots") });
   const finops = new BudgetEnforcementService(new FinOpsStore(store.database));
+  const localRag = new LocalKnowledgeIndex(store.database, { embedder: new IsolatedEmbeddingClient() });
   const agentAccess = new AgentAccessStore(join(workspaceData, AGENT_ACCESS_FILE), {
     audit: (serverId, before, after, actor) =>
       serverAudit.recordAgentAccess(serverId, actor, before, after, () =>
@@ -3111,6 +3115,7 @@ export async function createApplicationServices({
     actionPolicy,
     turnSnapshots,
     finops,
+    localRag,
     busyMessageMode: () => busyMessageMode.get().mode,
     agentMemoryLimit: () => agentMemoryLimit.get().limit,
     retention: {
@@ -4557,6 +4562,7 @@ export async function createApplicationServices({
     actionPolicy,
     turnSnapshots,
     finops,
+    localRag,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
     onMemberUse: (memberId, client) => {
@@ -6226,6 +6232,7 @@ export async function createApplicationServices({
     actionPolicy,
     turnSnapshots,
     finops,
+    localRag,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,

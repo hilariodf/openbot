@@ -78,11 +78,13 @@ import {
   decodeHostUpdateEarlyAccess,
   decodeHostUpdateStatus,
   decodeHostVoiceModel,
+  decodeIndexRagSourceResult,
   decodeInstanceExportResult,
   decodeInstanceTransferPreview,
   decodeInstanceTransferResult,
   decodeInstanceTransferSummary,
   decodeInstanceTransferUploadProgress,
+  decodeKnowledgeSearchResult,
   decodeLibraryFoldersSnapshot,
   decodeMachineAlertSettings,
   decodeMcpAccessSnapshot,
@@ -117,6 +119,8 @@ import {
   decodeProviderModelVisibility,
   decodeProviderRelaySignInStatus,
   decodeProviderRuntimeDownload,
+  decodeRagSource,
+  decodeRagSources,
   decodeRegistryEntries,
   decodeRegistryInstallations,
   decodeRegistryInstallResult,
@@ -2159,6 +2163,18 @@ const openbotApi: OpenBotDesktopApi = {
       return { ok: value.ok };
     },
     createPr: decodeCreatePullRequestResult,
+  }),
+  localRag: bridgeGroup(IPC_ENDPOINTS.localRag, {
+    listSources: decodeRagSources,
+    upsertSource: decodeRagSource,
+    deleteSource: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("deleted" in value) || typeof value.deleted !== "boolean") {
+        throw new Error("Invalid delete RAG source response.");
+      }
+      return { deleted: value.deleted };
+    },
+    indexSource: decodeIndexRagSourceResult,
+    search: decodeKnowledgeSearchResult,
   }),
 };
 

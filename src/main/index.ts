@@ -121,6 +121,7 @@ import { hostedSiteIpcHandlers } from "./ipc/hosted-site-handlers";
 import { instanceTransferIpcHandlers } from "./ipc/instance-transfer-handlers";
 import { licenseIpcHandlers } from "./ipc/license-handlers";
 import { linkAccountIpcHandlers } from "./ipc/link-account-handlers";
+import { localRagIpcHandlers } from "./ipc/local-rag-handlers";
 import { localServerIpcHandlers } from "./ipc/local-server-handlers";
 import { macAutomationIpcHandlers } from "./ipc/mac-automation-handlers";
 import { marketplaceAgentIpcHandlers } from "./ipc/marketplace-agent-handlers";
@@ -918,6 +919,7 @@ function registerIpcHandlers({
   actionPolicy,
   turnSnapshots,
   finops,
+  localRag,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1303,6 +1305,10 @@ function registerIpcHandlers({
       remoteServers,
     }),
     ...gitWorkspaceIpcHandlers({
+      remoteServers,
+    }),
+    ...localRagIpcHandlers({
+      localRag,
       remoteServers,
     }),
     ...providerAdminIpcHandlers({

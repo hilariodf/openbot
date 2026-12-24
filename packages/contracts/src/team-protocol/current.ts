@@ -222,6 +222,7 @@ import { ANDROID_LIVE_ACTIVITY_PUSH_CAPABILITY } from "./live-activity-push-andr
 import { LIVE_ACTIVITY_PUSH_CAPABILITY } from "./live-activity-push-v1";
 import { LIVE_VOICE_ACCOUNT_CAPABILITY } from "./live-voice-account-v1";
 import { LIVE_VOICE_CAPABILITY, LIVE_VOICE_MODEL_CAPABILITY } from "./live-voice-v1";
+import { LOCAL_RAG_CAPABILITY } from "./local-rag-v1";
 import { LOCAL_SERVERS_CAPABILITY } from "./local-servers-v1";
 import { MAC_APPS_LIMIT_CAPABILITY } from "./mac-apps-limit-v1";
 import { MACHINE_RESOURCES_CAPABILITY } from "./machine-resources-v1";
@@ -613,6 +614,7 @@ export {
   LIBRARY_FOLDERS_CAPABILITY,
   LIBRARY_FOLDERS_EVENTS_CAPABILITY,
   LIVE_ACTIVITY_PUSH_CAPABILITY,
+  LOCAL_RAG_CAPABILITY,
   LOCAL_SERVERS_CAPABILITY,
   MAC_APPS_LIMIT_CAPABILITY,
   MACHINE_RESOURCES_CAPABILITY,
@@ -1277,6 +1279,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [TURN_ROLLBACK_CAPABILITY, V10],
   [FINOPS_BUDGETS_CAPABILITY, V10],
   [GIT_WORKTREE_CAPABILITY, V10],
+  [LOCAL_RAG_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

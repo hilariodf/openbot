@@ -540,6 +540,15 @@ import type {
 } from "./ipc-instance-transfer";
 import type { LibraryFolderAction, LibraryFoldersSnapshot } from "./ipc-library-folders";
 import type { LinkAccountStatus } from "./ipc-link-account";
+import type {
+  DeleteRagSourceInput,
+  IndexRagSourceInput,
+  IndexRagSourceResult,
+  KnowledgeSearchInput,
+  KnowledgeSearchResult,
+  RagSource,
+  UpsertRagSourceInput,
+} from "./ipc-local-rag";
 import type { MachineAlertSettings, MachineMetrics } from "./ipc-machine-resources";
 import type {
   InstallMarketplaceAgentInput,
@@ -2647,6 +2656,13 @@ export const IPC_ENDPOINTS = {
     fileAction: scopedRequest<ApplyGitFileActionInput, { ok: boolean }>()("git-workspace:file-action"),
     createPr: scopedRequest<CreatePullRequestInput, CreatePullRequestResult>()("git-workspace:create-pr"),
   },
+  localRag: {
+    listSources: scopedQuery<RagSource[]>()("local-rag:list-sources"),
+    upsertSource: scopedRequest<UpsertRagSourceInput, RagSource>()("local-rag:upsert-source"),
+    deleteSource: scopedRequest<DeleteRagSourceInput, { deleted: boolean }>()("local-rag:delete-source"),
+    indexSource: scopedRequest<IndexRagSourceInput, IndexRagSourceResult>()("local-rag:index-source"),
+    search: scopedRequest<KnowledgeSearchInput, KnowledgeSearchResult>()("local-rag:search"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2728,6 +2744,7 @@ export const IPC_GROUP_PATHS = {
   turnSnapshots: "turnSnapshots",
   finops: "finops",
   gitWorkspace: "gitWorkspace",
+  localRag: "localRag",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

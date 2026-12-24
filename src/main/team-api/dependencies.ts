@@ -844,6 +844,7 @@ export interface TeamApiOptions {
   turnSnapshots?: import("../../backend/agent/turn-snapshot-service").TurnSnapshotService | undefined;
   finops?: import("../../backend/agent/budget-enforcement").BudgetEnforcementService | undefined;
   gitWorktree?: import("./route-git-worktree").GitWorktreeRouteOptions | undefined;
+  localRag?: import("../../backend/local-knowledge-index").LocalKnowledgeIndex | undefined;
   events?: HostEventsApi | undefined;
   channels?: ChannelService | undefined;
   openbotMcp?: TeamApiOpenBotMcp | undefined;

@@ -535,6 +535,7 @@ import { GMAIL_MCP_URL } from "./gmail-drafts";
 import { type HostMemory, lowMemoryStopText } from "./host-memory";
 import type { SignInRegion } from "./kimi-region";
 import type { LinkWallet } from "./link-wallet";
+import type { LocalKnowledgeIndex } from "./local-knowledge-index";
 import {
   channelLane,
   KEPT_DRAFT_SWEEP_INTERVAL_MS,
@@ -741,6 +742,7 @@ export interface AgentServiceOptions {
   actionPolicy?: (ActionPolicyEvaluator & McpToolCatalogReconciler) | undefined;
   turnSnapshots?: TurnSnapshotService | undefined;
   finops?: BudgetEnforcementService | undefined;
+  localRag?: LocalKnowledgeIndex | undefined;
   busyMessageMode?: () => BusyMessageMode;
   responseStyle?: () => ResponseStyle;
   sharedInstructions?: () => HostSharedInstructions;
@@ -1100,6 +1102,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       actionPolicy,
       turnSnapshots,
       finops,
+      localRag,
     } = options;
     this.#developmentDefaults = developmentDefaults;
     this.#computerUseMcpServer = computerUseMcpServer;
@@ -3132,6 +3135,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     this.#tools = new OpenBotToolRouter({
       capturedSteps: (session) => this.#threads.capturedWorkSteps(session).pipe(toToolOperationFailed),
+      ...(localRag === undefined ? {} : { localRag }),
       store,
       mailbox,
       mailboxSync: this.#mailboxSync,
