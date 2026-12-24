@@ -171,6 +171,7 @@ import { Deferred, Effect, Exit, Layer, Option, Result, Scope, Semaphore } from 
 import type { CentralAuthOperationError } from "./central-auth-effects";
 import { ComputerActivityReport } from "./computer-activity-report";
 import { contentDispositionFileName } from "./content-disposition";
+import type { DirectPeerClient } from "./direct-mesh-transport";
 import type { HostedServerDesktopService } from "./hosted-server-service";
 import type { PreferenceFileFailure } from "./preference-file";
 import {
@@ -395,6 +396,19 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   readonly #hostRestartAway = new Map<string, number>();
   readonly #hostWaitReported = new Set<string>();
   readonly #webrtcTransport: TeamWebRtcClientTransport | null;
+  readonly #directMeshPeers = new Map<string, { readonly kind: "direct-mesh"; readonly client: DirectPeerClient }>();
+
+  registerDirectMeshPeer(client: DirectPeerClient): void {
+    this.#directMeshPeers.set(client.hostId, { kind: "direct-mesh", client });
+  }
+
+  directMeshPeer(hostId: string): DirectPeerClient | null {
+    return this.#directMeshPeers.get(hostId)?.client ?? null;
+  }
+
+  removeDirectMeshPeer(hostId: string): boolean {
+    return this.#directMeshPeers.delete(hostId);
+  }
   readonly #workflowSpotSends = new Map<string, WorkflowSpotControl | null>();
   readonly #getLocalHostId: () => string | null;
   readonly #removedLocalHostId: string | null;
