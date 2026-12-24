@@ -72,7 +72,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
     () => {
       const threadId = channels.state.selectedId;
       const channelId = parentOf(threadId ?? "");
-      if (!threadId || !channelId || channels.state.draft?.id === threadId) return null;
+      if (!threadId || !channelId || channels.isDraft(threadId)) return null;
       return tabsOf(channelId).open.includes(threadId) ? null : { channelId, threadId };
     },
     (missing) => {
@@ -84,9 +84,9 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
 
   function closeMany(channelId: string, closes: (id: string) => boolean): void {
     const active = channels.state.selectedId;
-    const draft = channels.state.draft;
+    const draft = channels.draftIn(channelId);
     const closesActive = active !== null && active !== channelId && closes(active);
-    if (draft?.parentChannelId === channelId && closes(draft.id)) channels.dropDraft();
+    if (draft && closes(draft.id)) channels.dropDraft(channelId);
     if (closesActive && active !== draft?.id) void channels.open(channelId);
     update(channelId, (tabs) => ({ ...tabs, open: tabs.open.filter((id) => !closes(id)) }));
   }
@@ -170,7 +170,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
     closeToTheRight: (channelId: string, id: string) => {
       const ids = tabsOf(channelId).open;
       const right = new Set(ids.slice(ids.indexOf(id) + 1));
-      closeMany(channelId, (entry) => right.has(entry) || entry === channels.state.draft?.id);
+      closeMany(channelId, (entry) => right.has(entry) || entry === channels.draftIn(channelId)?.id);
     },
     move: (channelId: string, id: string, index: number) =>
       update(channelId, (tabs) => {

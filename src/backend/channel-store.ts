@@ -85,12 +85,7 @@ const LISTED_CHANNEL_SQL = "json_extract(c.channel_json, '$.parentChannelId') IS
 
 const CHANNEL_SUMMARY_ROWS_SQL = `${CHANNEL_SUMMARY_SELECT} WHERE ${LISTED_CHANNEL_SQL} ORDER BY c.rowid`;
 
-const SIDE_THREAD_ROWS_SQL = `SELECT c.channel_json AS channel_json,
-  (SELECT m.message_json FROM projection_channel_messages AS m
-    WHERE m.channel_id = c.channel_id
-      AND ${PREVIEW_MESSAGE_SQL}
-    ORDER BY m.sequence DESC, m.message_id DESC LIMIT 1) AS latest_json
-  FROM projection_channels AS c WHERE NOT ${LISTED_CHANNEL_SQL} ORDER BY c.rowid`;
+const SIDE_THREAD_ROWS_SQL = `${CHANNEL_SUMMARY_SELECT} WHERE NOT ${LISTED_CHANNEL_SQL} ORDER BY c.rowid`;
 
 const CHANNEL_SUMMARY_ROWS_BY_ID_SQL = `${CHANNEL_SUMMARY_SELECT}
   WHERE c.channel_id IN (SELECT value FROM json_each(?)) AND ${LISTED_CHANNEL_SQL} ORDER BY c.rowid`;

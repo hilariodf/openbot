@@ -10,7 +10,6 @@ import {
   type ChatWindowTarget,
   type ClientAgentSummary,
   type ConversationSnapshot,
-  decodeChannelSideThreadList,
   decodeChannelSummaries,
   type GeminiLiveEvent,
   type HiddenAgentsSnapshot,
@@ -60,6 +59,7 @@ import {
   newChannelReplies,
   withSideThreadSummaries,
 } from "@openbot/team-client/channel-notifications";
+import { decodeChannelThreadPage, readChannelThreadPages } from "@openbot/team-client/channel-thread-pages";
 import { notificationRulesAllow } from "@openbot/team-client/notification-rules";
 import { BrowserWindow, Notification } from "electron";
 import { isNoUpdateAnswer } from "../backend/agent/routine-quiet-runs";
@@ -309,11 +309,10 @@ export function createRendererForwarders({
       remoteManager.sync.channels.values(serverId) ??
       (await runCauseEffect(remoteManager.request(serverId, CHANNEL_ROUTES.list, decodeChannelSummaries)));
     if (!server.compatibility.capabilities.includes(CHANNEL_THREADS_CAPABILITY)) return channels;
-    const threads = await runCauseEffect(
-      remoteManager.request(serverId, CHANNEL_THREADS_ROUTES.list, decodeChannelSideThreadList, {
-        method: "POST",
-        body: {},
-      }),
+    const threads = await readChannelThreadPages((body) =>
+      runCauseEffect(
+        remoteManager.request(serverId, CHANNEL_THREADS_ROUTES.list, decodeChannelThreadPage, { method: "POST", body }),
+      ),
     );
     return withSideThreadSummaries(channels, threads);
   }

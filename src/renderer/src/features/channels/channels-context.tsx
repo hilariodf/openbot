@@ -76,9 +76,10 @@ export function ChannelsProvider(props: ParentProps) {
       agent: {
         ...base.agent,
         channelCommand: (command) => {
-          const page = controller.state.page;
-          if (command.type === "send" && page?.channel.id === command.channelId) {
-            for (const member of page.channel.members) noteAgentRequest(selectionServerId, member.agentId);
+          if (command.type === "send") {
+            const channelId = controller.parentOf(command.channelId) ?? command.channelId;
+            const channel = controller.state.channels.find((entry) => entry.id === channelId);
+            for (const member of channel?.members ?? []) noteAgentRequest(selectionServerId, member.agentId);
           }
           return base.agent.channelCommand(command, selectionServerId);
         },

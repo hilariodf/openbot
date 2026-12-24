@@ -65,7 +65,7 @@ interface OpeningFileTab {
 
 export interface SidePanelState {
   transcript?: { id: string; createdAt?: string | undefined };
-  fileError?: string | undefined;
+  fileError?: { message: string; target: ConversationTarget } | undefined;
   panes: readonly SidePanelPane[];
   selected: SidePanelPane | null;
   files: readonly SidePanelFile[];
@@ -520,21 +520,26 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     if (threadId === undefined) deps.setComposerError(null, target);
   }
 
-  function showFileError(message: string, target: ConversationTarget, threadId: string | undefined): void {
+  function showFileError(
+    ownerAgentId: string,
+    message: string,
+    target: ConversationTarget,
+    threadId: string | undefined,
+  ): void {
     if (threadId !== undefined) {
       actionToast.error(message);
       return;
     }
-    updateSidePanel(target.agentId, (state) => ({ ...state, fileError: message }));
+    updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: { message, target } }));
     deps.setComposerError(message, target);
   }
 
   function clearShownFileError(ownerAgentId: string): void {
     const fileError = panels.side[ownerAgentId]?.fileError;
     if (fileError === undefined) return;
-    const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
+    const { message, target } = fileError;
     updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: undefined }));
-    if (deps.composerErrorOf(target) === fileError) deps.setComposerError(null, target);
+    if (deps.composerErrorOf(target) === message) deps.setComposerError(null, target);
   }
 
   async function previewAttachment(attachment: AttachmentSummary, place: FileTabPlace = "tab") {
@@ -552,7 +557,12 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     } catch (error) {
       if (generation !== deps.currentFilePreviewGeneration()) return;
       fileTabReadFailed(tab, fileMissing(error), () =>
-        showFileError(errorMessage(error, t("attachment.error.preview", { name: attachment.name })), target, threadId),
+        showFileError(
+          ownerAgentId,
+          errorMessage(error, t("attachment.error.preview", { name: attachment.name })),
+          target,
+          threadId,
+        ),
       );
     }
   }
@@ -666,7 +676,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
               if (panelOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, next);
             } else {
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
-                showFileError(filePreviewError(error, path), target, threadId),
+                showFileError(ownerAgentId, filePreviewError(error, path), target, threadId),
               );
             }
           };
@@ -675,7 +685,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
             const showWholePathError = () => {
               const knownError = linkTargetMissing(error) ? error : undefined;
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
-                showFileError(filePreviewError(knownError, path), target, threadId),
+                showFileError(ownerAgentId, filePreviewError(knownError, path), target, threadId),
               );
             };
             if (request.belongsToView())
@@ -741,6 +751,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
             const showError = () => {
               fileTabReadFailed(tab, fileMissing(error), () =>
                 showFileError(
+                  ownerAgentId,
                   lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
                   target,
                   threadId,
@@ -803,7 +814,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
         (error) => {
           if (generation !== deps.currentFilePreviewGeneration()) return;
           fileTabReadFailed(tab, fileMissing(error), () =>
-            showFileError(filePreviewError(error, path), target, undefined),
+            showFileError(ownerAgentId, filePreviewError(error, path), target, undefined),
           );
         },
       );

@@ -79,7 +79,10 @@ export function createMockChannels(
   const requireChannel = (id: string) => {
     const channel = channels.get(id);
     if (!channel) throw new Error("Channel not found.");
-    return channel;
+    const parent = channel.parentChannelId && channels.get(channel.parentChannelId);
+    if (!parent) return channel;
+    const { id: ownId, name, revision, parentChannelId, createdAt, archived } = channel;
+    return { ...parent, id: ownId, name, revision, parentChannelId, createdAt, archived: archived || parent.archived };
   };
   return {
     listChannels: async (): Promise<ChannelSummary[]> =>
@@ -100,7 +103,7 @@ export function createMockChannels(
       }),
     listChannelThreads: async (): Promise<ChannelSideThread[]> =>
       [...channels.values()].flatMap((channel) => {
-        const { id, name, parentChannelId, archived, createdAt } = channel;
+        const { id, name, parentChannelId, archived, createdAt } = requireChannel(channel.id);
         if (!parentChannelId) return [];
         const latest = (messages.get(id) ?? []).at(-1);
         const work = tasks.get(id) ?? [];
@@ -173,6 +176,7 @@ export function createMockChannels(
           : requireChannel(input.channelId);
       if (input.type === "archive" && (tasks.get(input.channelId) ?? []).some((task) => task.state === "running"))
         throw new Error(sourceText("error.backend.channelArchiveRunning"));
+      if (input.type === "send" && channel.archived) throw new Error(sourceText("error.backend.channelArchived"));
       channel = withBrowserMember({ ...channel, revision: channel.revision + 1 });
       if (input.type === "archive" || input.type === "restore") channel.archived = input.type === "archive";
       const work = tasks.get(channel.id) ?? [];

@@ -890,6 +890,7 @@ export class ChannelService {
         yield* this.#serialize(
           threadId,
           Effect.gen({ self: this }, function* () {
+            if (!(yield* channelSync(() => this.store.exists(threadId)))) return;
             const thread = yield* channelSync(() =>
               this.#draftTasks(threadId, command.draft, newLead && !this.store.get(threadId).archived),
             );
@@ -934,6 +935,7 @@ export class ChannelService {
         this.store.update({ ...channel, archived }, { tasks: changed(open[0]?.tasks ?? []) }, operationId),
       );
       for (const { id, tasks } of open) {
+        if (!(yield* channelSync(() => this.store.exists(id)))) continue;
         if (id !== channel.id && tasks.length)
           yield* channelSync(() => this.store.update(this.store.get(id), { tasks: changed(tasks) }));
         this.publish(id);
@@ -959,6 +961,7 @@ export class ChannelService {
           yield* this.#serialize(
             threadId,
             channelSync(() => {
+              if (!this.store.exists(threadId)) return;
               const waiting = this.#tasksWaitingForRetry(threadId);
               if (waiting.length) this.store.update(this.store.get(threadId), { tasks: waiting });
               this.publish(threadId);

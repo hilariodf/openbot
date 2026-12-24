@@ -3068,8 +3068,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     current: () => {
       const hostId = workspace.state.host?.hostId;
       if (!hostId || page() !== "agents" || agentFormOpen()) return null;
-      const { selectedId, draft } = channels.state;
-      const channelId = draft?.id === selectedId ? channels.openChannelId() : selectedId;
+      const { selectedId } = channels.state;
+      const channelId = channels.isDraft(selectedId) ? channels.openChannelId() : selectedId;
       if (channelId) return { hostId, kind: "channel", id: channelId };
       const agentId = workspace.state.selectedId;
       return agentId ? { hostId, kind: "agent", id: agentId } : null;
@@ -3882,6 +3882,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     }
     if (entry.kind === "channel") {
       const channelId = channels.parentOf(entry.id) ?? entry.id;
+      if (channelThreadTabs()?.hidden(entry.id)) return false;
       if (!channels.state.channels.some((channel) => channel.id === channelId && !channel.archived)) return false;
       setMobilePane("conversation");
       showAgents();

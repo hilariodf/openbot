@@ -101,11 +101,12 @@ export function sidebarChannelThreads(
         input.waits(),
       ),
     openId: (channelId) => {
-      const { selectedId, draft } = channels.state;
-      if (input.activeChannelId() !== channelId || selectedId === channelId || selectedId === draft?.id)
+      const { selectedId } = channels.state;
+      if (input.activeChannelId() !== channelId || selectedId === channelId || channels.isDraft(selectedId))
         return undefined;
       return selectedId ?? undefined;
     },
+    withoutChatLinks: true,
     load: () => undefined,
     onOpen: (_channelId, threadId) => void channels.open(threadId),
     onNew: (channelId) => channels.startThread(channelId),
@@ -130,7 +131,7 @@ export function channelConversationThreads(
     waits,
   );
   const known = new Map(all.map((thread) => [thread.id, threadItem(thread, waits)] as const));
-  const draft = channels.state.draft?.parentChannelId === channelId ? channels.state.draft : null;
+  const draft = channels.draftIn(channelId);
   const selectedId = channels.state.selectedId;
   const tabIds = tabs.openIds(channelId);
   const shownIds =

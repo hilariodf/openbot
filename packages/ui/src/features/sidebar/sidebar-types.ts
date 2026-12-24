@@ -148,6 +148,7 @@ export interface SidebarProps {
 export interface SidebarAgentThreads {
   threads: (agentId: string) => readonly ThreadItem[];
   openId: (agentId: string) => string | undefined;
+  withoutChatLinks?: boolean | undefined;
   load: (agentId: string) => void;
   onOpen: (agentId: string, threadId: string) => void;
   onNew?: ((agentId: string) => void) | undefined;

@@ -149,7 +149,8 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean; primaryAgent?:
     if (!entry) return null;
     if (entry.kind === "agent") return { name: agentList().find((agent) => agent.id === entry.id)?.name ?? "" };
     if (entry.kind === "channel") {
-      return { name: channels.state.channels.find((channel) => channel.id === entry.id)?.name ?? "" };
+      const channelId = channels.parentOf(entry.id) ?? entry.id;
+      return { name: channels.state.channels.find((channel) => channel.id === channelId)?.name ?? "" };
     }
     const member = directPeople().find((person) => person.id === entry.id);
     return { name: member ? teamMemberName(member) : "" };

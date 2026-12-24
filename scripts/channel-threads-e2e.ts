@@ -304,6 +304,28 @@ try {
     lastTask(archivedId).state === "paused",
     lastTask(archivedId).state,
   );
+  const goneId = await create(rulesId, "Gone");
+  const laterId = await create(rulesId, "Later");
+  await send(goneId, "writer", "Work until the delete.");
+  await send(laterId, "writer", "Work of a removed member.");
+  await settled(
+    () => service.store.assignments(goneId),
+    (items) => items.length > 0,
+    "work in the thread to delete",
+  );
+  const held = Promise.withResolvers<void>();
+  drained = held.promise;
+  const threadDelete = thread({ type: "delete", ...operation(), threadId: goneId });
+  const saved = save(rulesId, ["lead"], "lead");
+  held.resolve();
+  const saveRefused = await refused(saved);
+  await threadDelete;
+  drained = Promise.resolve();
+  pass(
+    "A save during the delete of a thread succeeds and reaches the next threads",
+    !saveRefused && !service.store.exists(goneId) && lastTask(laterId).state === "paused",
+    `${saveRefused} ${lastTask(laterId).state}`,
+  );
   await runCauseEffect(service.deleteChannel(rulesId));
 
   const refusedId = randomUUID();

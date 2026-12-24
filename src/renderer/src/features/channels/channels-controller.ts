@@ -30,13 +30,14 @@ function takeOlderWindow(target: ChannelPage, source: ChannelPage): void {
   else target.oldestAt = source.oldestAt;
 }
 
+import { channelDraftId, forgetChannelDraftId } from "./channel-draft-ids";
 import type { ChannelFoldersMode } from "./channel-folders-port";
 import type { ChannelsPort } from "./channels-port";
 
 interface ChannelsState {
   channels: ChannelSummary[];
   threads: ChannelSideThread[];
-  draft: { id: string; parentChannelId: string } | null;
+  drafts: ChannelThreadDraft[];
   listed: boolean;
   selectedId: string | null;
   page: ChannelPage | null;
@@ -75,6 +76,11 @@ export interface ChannelsEnvironment {
   onUserOpen?: () => void;
   canMarkRead: () => boolean;
   onList?: ((channels: ChannelSummary[], scope: string, threads: ChannelSideThread[]) => void) | undefined;
+}
+
+interface ChannelThreadDraft {
+  id: string;
+  parentChannelId: string;
 }
 
 export type ChannelsController = ReturnType<typeof createChannelsController>;
@@ -146,7 +152,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
   const [state, setState] = createStore<ChannelsState>({
     channels: [],
     threads: [],
-    draft: null,
+    drafts: [],
     listed: false,
     ...initialChannelView(null),
     pending: false,
@@ -190,16 +196,19 @@ export function createChannelsController(env: ChannelsEnvironment) {
     env.threadsSupported() &&
     env.port().agent.listChannelThreads !== undefined &&
     env.port().agent.channelThreadCommand !== undefined;
+  const draftOf = (channelId: string | null) => state.drafts.find((draft) => draft.id === channelId);
+  const draftIn = (parentChannelId: string) => state.drafts.find((draft) => draft.parentChannelId === parentChannelId);
   function parentOf(channelId: string | null): string | null {
     if (channelId === null) return null;
-    if (state.draft?.id === channelId) return state.draft.parentChannelId;
+    const draft = draftOf(channelId);
+    if (draft) return draft.parentChannelId;
     return state.threads.find((thread) => thread.id === channelId)?.parentChannelId ?? null;
   }
-  async function readThreads(): Promise<ChannelSideThread[] | null> {
+  async function readThreads(): Promise<{ threads: ChannelSideThread[] | null; error?: unknown }> {
     try {
-      return (await env.port().agent.listChannelThreads?.()) ?? null;
-    } catch {
-      return null;
+      return { threads: (await env.port().agent.listChannelThreads?.()) ?? null };
+    } catch (error) {
+      return { threads: null, error };
     }
   }
   let reading: Promise<void> | null = null;
@@ -340,6 +349,11 @@ export function createChannelsController(env: ChannelsEnvironment) {
     readThrough.set(channelId, page.throughSequence);
     void markRead(channelId, page.throughSequence, id, env.scopeKey());
   }
+  function takeThreads(view: ChannelsState, threads: ChannelSideThread[]): void {
+    reconcile(threads, "id")(view.threads);
+    if (view.drafts.some((draft) => threads.some((thread) => thread.id === draft.id)))
+      view.drafts = view.drafts.filter((draft) => !threads.some((thread) => thread.id === draft.id));
+  }
   function startPageLoad(view: ChannelsState, loading: boolean): void {
     view.loading = loading;
     if (failedCommand) return;
@@ -356,7 +370,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
       setState((view) => startPageLoad(view, true));
     }
     try {
-      const drafted = selected !== null && state.draft?.id === selected;
+      const drafted = draftOf(selected) !== undefined;
       const parentId = parentOf(selected);
       const knownId = parentId ?? selected;
       const known = selected !== null && state.listed && state.channels.some((channel) => channel.id === knownId);
@@ -366,9 +380,10 @@ export function createChannelsController(env: ChannelsEnvironment) {
         selected !== null && withPage && !drafted ? env.port().agent.readChannel({ channelId: selected }) : null;
       if (listing || threadListing) void pageRead?.catch(() => undefined);
       const channels = listing ? await listing : null;
-      const threads = threadListing ? await threadListing : null;
+      const { threads, error: threadsError } = threadListing ? await threadListing : { threads: null };
       const inList = (id: string | null | undefined) =>
         (channels ?? state.channels).some((channel) => channel.id === id);
+      if (threadsError !== undefined && selected !== null && parentId === null && !inList(selected)) throw threadsError;
       const selectedThread = (threads ?? state.threads).find((thread) => thread.id === selected);
       const selectedExists =
         selected !== null && (inList(selected) || inList(drafted ? parentId : selectedThread?.parentChannelId));
@@ -379,7 +394,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
       if (selected !== state.selectedId) {
         if (channels || threads)
           setState((state) => {
-            if (threads) reconcile(threads, "id")(state.threads);
+            if (threads) takeThreads(state, threads);
             if (!channels) return;
             reconcile(channels, "id")(state.channels);
             state.listed = true;
@@ -402,7 +417,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
           const current = state.channels.find((channel) => channel.id === selected);
           if (current && current.unreadCount > 0) current.unreadCount = 0;
         }
-        if (threads) reconcile(threads, "id")(state.threads);
+        if (threads) takeThreads(state, threads);
         if (readNow) {
           const thread = state.threads.find((item) => item.id === selected);
           if (thread && thread.unreadCount > 0) thread.unreadCount = 0;
@@ -456,10 +471,11 @@ export function createChannelsController(env: ChannelsEnvironment) {
     if (!supported()) return;
     env.onUserOpen?.();
     env.beforeOpen();
-    env.writeSelection(state.draft?.id === channelId ? state.draft.parentChannelId : channelId);
+    const draft = draftOf(channelId);
+    env.writeSelection(draft ? draft.parentChannelId : channelId);
     keepPage(state.page);
     visitRead = null;
-    const kept = keptPages.get(channelId) ?? (state.draft?.id === channelId ? draftPage(state.draft) : null);
+    const kept = keptPages.get(channelId) ?? (draft ? draftPage(draft) : null);
     keptPages.delete(channelId);
     replaceLoadedPage = kept !== null;
     flush(() =>
@@ -470,7 +486,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     );
     await refresh(channelId);
   }
-  async function createDraftThread(draft: { id: string; parentChannelId: string }, text: string): Promise<void> {
+  async function createDraftThread(draft: ChannelThreadDraft, text: string): Promise<void> {
     const title = channelThreadTitle(plainTaskTitle(text)) || currentText().t("conversation.threads.new");
     const { id: threadId, parentChannelId } = draft;
     await env.port().agent.channelThreadCommand?.({
@@ -480,10 +496,11 @@ export function createChannelsController(env: ChannelsEnvironment) {
       channelId: parentChannelId,
       title,
     });
+    forgetChannelDraftId(parentChannelId);
     const now = new Date().toISOString();
     flush(() =>
       setState((state) => {
-        if (state.draft?.id === threadId) state.draft = null;
+        state.drafts = state.drafts.filter((draft) => draft.id !== threadId);
         if (state.threads.some((thread) => thread.id === threadId)) return;
         state.threads.push({
           id: threadId,
@@ -502,7 +519,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     );
     if (state.selectedId === threadId) env.writeSelection(threadId);
   }
-  function draftPage(draft: { id: string; parentChannelId: string }): ChannelPage | null {
+  function draftPage(draft: ChannelThreadDraft): ChannelPage | null {
     const parent = state.channels.find((channel) => channel.id === draft.parentChannelId);
     if (!parent) return null;
     const channel: Channel = {
@@ -516,34 +533,34 @@ export function createChannelsController(env: ChannelsEnvironment) {
   function startThread(parentChannelId: string): void {
     const parent = state.channels.find((channel) => channel.id === parentChannelId);
     if (!threadsSupported() || !parent || parent.archived) return;
-    if (state.draft && state.draft.parentChannelId === parentChannelId) {
-      if (state.selectedId !== state.draft.id) void open(state.draft.id);
+    const started = draftIn(parentChannelId);
+    if (started) {
+      if (state.selectedId !== started.id) void open(started.id);
       return;
     }
-    const draft = { id: crypto.randomUUID(), parentChannelId };
+    const draft = { id: channelDraftId(parentChannelId), parentChannelId };
     const page = draftPage(draft);
     env.beforeOpen();
     env.writeSelection(parentChannelId);
     keepPage(state.page);
-    if (state.draft) keptPages.delete(state.draft.id);
     visitRead = null;
     flush(() =>
       setState((state) => {
-        state.draft = draft;
+        state.drafts.push(draft);
         Object.assign(state, { selectedId: draft.id, page, editing: null });
         startPageLoad(state, false);
       }),
     );
   }
-  function dropDraft(): void {
-    const draft = state.draft;
+  function dropDraft(parentChannelId: string): void {
+    const draft = draftIn(parentChannelId);
     if (!draft) return;
     keptPages.delete(draft.id);
     const shown = state.selectedId === draft.id;
     if (shown) void open(draft.parentChannelId);
     keptPages.delete(draft.id);
     setState((state) => {
-      state.draft = null;
+      state.drafts = state.drafts.filter((entry) => entry.id !== draft.id);
     });
   }
   function commandThread(input: ChannelThreadCommand): Promise<boolean> {
@@ -636,7 +653,8 @@ export function createChannelsController(env: ChannelsEnvironment) {
     const account = env.scopeKey();
     const port = env.port();
     const before = state.page?.channel.id === input.channelId ? state.page.throughSequence : null;
-    if (state.draft?.id === input.channelId) await createDraftThread(state.draft, input.text);
+    const draft = draftOf(input.channelId);
+    if (draft) await createDraftThread(draft, input.text);
     if (account !== env.scopeKey()) throw new Error(currentText().t("channel.error.action"));
     const channel = await port.agent.channelCommand(input);
     if (disposed || account !== env.scopeKey()) return port.agent.readChannel({ channelId: input.channelId });
@@ -751,7 +769,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
           Object.assign(state, {
             channels: [],
             threads: [],
-            draft: null,
+            drafts: [],
             listed: false,
             ...initialChannelView(selected),
             pending: false,
@@ -892,6 +910,8 @@ export function createChannelsController(env: ChannelsEnvironment) {
       return parent ? { ...page, channel: parent } : null;
     },
     threadsOf: (channelId: string) => state.threads.filter((thread) => thread.parentChannelId === channelId),
+    draftIn,
+    isDraft: (channelId: string | null) => draftOf(channelId) !== undefined,
     startThread,
     dropDraft,
     commandThread,

@@ -11,7 +11,7 @@ import { type ChatHistoryEntry, createChatHistory } from "./chat-history";
 import { useAgentTasks } from "./features/agent-tasks/agent-tasks-context";
 import { useAgentThreads } from "./features/agent-threads/agent-threads-context";
 import { useAgents } from "./features/agents/agents-context";
-import { useChannels } from "./features/channels/channels-context";
+import { useChannels, useChannelThreadTabs } from "./features/channels/channels-context";
 import { cancelChatLinkRequest } from "./features/chat-links/chat-link-requests";
 import { useConversation } from "./features/conversation/conversation-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
@@ -49,6 +49,7 @@ const Navigation = createSimpleContext({
     } = useAgents();
     const { activeDirectMember, setDirectTyping, clearDirectSelection, openDirectConversation } = useDirectMessages();
     const channels = useChannels();
+    const channelThreadTabs = useChannelThreadTabs();
     const agentTasks = useAgentTasks();
     const agentThreads = useAgentThreads();
     const windowPage = useWindowPage();
@@ -229,6 +230,7 @@ const Navigation = createSimpleContext({
       if (entry.kind === "channel") {
         return (
           channels.supported() &&
+          !channelThreadTabs.hidden(entry.id) &&
           channels.state.channels.some(
             (channel) => channel.id === (channels.parentOf(entry.id) ?? entry.id) && !channel.archived,
           )
@@ -240,8 +242,8 @@ const Navigation = createSimpleContext({
 
     const currentChat = (): ChatHistoryEntry | null => {
       if (agentSetupOpen()) return null;
-      const { selectedId, draft } = channels.state;
-      const channelId = draft?.id === selectedId ? channels.openChannelId() : selectedId;
+      const { selectedId } = channels.state;
+      const channelId = channels.isDraft(selectedId) ? channels.openChannelId() : selectedId;
       if (channelId) return { kind: "channel", id: channelId };
       const member = activeDirectMember();
       if (member) return { kind: "person", id: member.id };

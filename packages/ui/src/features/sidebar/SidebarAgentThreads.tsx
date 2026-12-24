@@ -38,6 +38,7 @@ function ThreadRowItem(props: {
   const { t } = useText();
   const { props: sidebar } = useSidebarScope();
   const busy = () => threadBusy(props.thread);
+  const chatLinks = () => (props.model.withoutChatLinks ? undefined : sidebar.chatLinks);
   let menuOpen = false;
   const menuChange = (open: boolean) => {
     menuOpen = open;
@@ -49,7 +50,7 @@ function ThreadRowItem(props: {
   const style = () => (props.index === undefined ? undefined : { "--sidebar-thread-index": props.index });
   return (
     <Show
-      when={sidebar.chatLinks || props.model.onArchive || props.model.onDelete}
+      when={chatLinks() || props.model.onArchive || props.model.onDelete}
       fallback={
         <li class={props.class} style={style()}>
           {props.children}
@@ -62,7 +63,7 @@ function ThreadRowItem(props: {
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content class="agent-context-menu" aria-label={t("conversation.threads.actions")}>
-            <Show when={sidebar.chatLinks}>
+            <Show when={chatLinks()}>
               {(links) => (
                 <>
                   <CopyChatLinkItems
