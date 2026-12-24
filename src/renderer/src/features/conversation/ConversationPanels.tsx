@@ -1116,6 +1116,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
                 (!props.runtime || props.runtime.admin !== undefined) &&
                 serverCanAdminister(props.server, "shared-tables-v1")
               }
+              onOpenTable={serverCanAdminister(props.server, "shared-table-rows-v1") ? props.onOpenTable : undefined}
               autoApprove={props.agentAutoApproves}
               onUpdatePermissions={props.onUpdateAgentPermissions}
               computerUseEditable={props.server?.kind === "local" || props.remoteComputerUseLoaded === true}

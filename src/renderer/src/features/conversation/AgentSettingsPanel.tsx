@@ -119,6 +119,7 @@ interface AgentSettingsPanelProps
   skillsMarketplaceOpen?: boolean | undefined;
   workspaceCovered?: boolean | undefined;
   tablesVisible?: boolean | undefined;
+  onOpenTable?: ((name: string) => void) | undefined;
   agents?: readonly AgentProfile[] | undefined;
   eventRoutines?: EventRoutinesApi | undefined;
   routines?: AgentRoutinesApi | undefined;
@@ -792,6 +793,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
         <SharedTablesModal
           agents={props.agents ?? []}
           calls={props.adminCalls?.sharedTables}
+          onOpenTable={props.onOpenTable}
           open={draft.tables.open}
           onOpenChange={(open) =>
             setDraft((state) => {

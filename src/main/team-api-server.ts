@@ -253,6 +253,7 @@ import {
   ROUTINE_RECOVERY_CAPABILITY,
   ROUTINE_RESULTS_CAPABILITY,
   ROUTINE_RUN_PLACE_CAPABILITY,
+  SHARED_TABLE_ROWS_CAPABILITY,
   SHARED_TABLES_CAPABILITY,
   SIGN_IN_RELAY_CAPABILITY,
   SIGN_IN_RELAY_DEEP_LINK_CAPABILITY,
@@ -4334,7 +4335,8 @@ export class TeamApiServer {
         if (capability === GITHUB_SKILLS_CAPABILITY) return this.#options.admin?.skills !== undefined;
         if (capability === SKILL_LIBRARY_CAPABILITY) return this.#options.admin?.skills?.localLibrary !== undefined;
         if (capability === SKILLS_EVENTS_CAPABILITY) return this.#options.skills !== undefined;
-        if (capability === SHARED_TABLES_CAPABILITY) return this.#options.admin?.sharedTables !== undefined;
+        if (capability === SHARED_TABLES_CAPABILITY || capability === SHARED_TABLE_ROWS_CAPABILITY)
+          return this.#options.admin?.sharedTables !== undefined;
         if (capability === AGENT_INSTALL_CAPABILITY)
           return (
             this.#options.admin?.marketplaceAgents !== undefined && this.#options.admin?.agentTemplates !== undefined

@@ -115,6 +115,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ten czat zajmuje {percent}% okna kontekstu modelu. Jeśli agent nie będzie kontynuować, zatrzymaj turę: OpenBot skompaktuje czat przed następną wiadomością.",
   "error.backend.sharedDataUnavailable": "Dane współdzielone są niedostępne.",
+  "error.backend.sharedTableMissing": "Ta tabela już nie istnieje.",
   "error.backend.shuttingDown": "OpenBot się zamyka.",
   "error.backend.channelUnconfirmedStart":
     "Kanał ma niepotwierdzone rozpoczęcie przydziału. Sprawdź jego wynik przed usunięciem.",

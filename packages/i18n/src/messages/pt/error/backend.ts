@@ -118,6 +118,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "O provedor falhou nesta solicitação {attempts} vezes e tenta novamente. Este chat usa {percent}% da janela de contexto do modelo. Se o agente não continuar, pare o turno: o OpenBot compacta o chat antes da próxima mensagem.",
   "error.backend.sharedDataUnavailable": "Os dados compartilhados não estão acessíveis.",
+  "error.backend.sharedTableMissing": "Esta tabela não existe mais.",
   "error.backend.shuttingDown": "O OpenBot está sendo encerrado.",
   "error.backend.channelUnconfirmedStart":
     "O canal tem um início de atribuição não confirmado. Verifique o resultado antes de excluí-lo.",

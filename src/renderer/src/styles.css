@@ -130,6 +130,7 @@
 @import "@openbot/ui/features/billing/billing.css";
 @import "@openbot/ui/features/referral/referral.css";
 @import "@openbot/ui/features/crm/crm.css";
+@import "@openbot/ui/features/tables/tables.css";
 @import "@openbot/ui/features/dashboard/dashboard.css";
 @import "@openbot/ui/features/email/email.css";
 @import "@openbot/ui/features/game-studio/game-studio.css";

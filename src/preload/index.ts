@@ -206,6 +206,7 @@ import {
   decodeSidebarLayout,
   decodeSidebarPinsFromMain,
   decodeSideQuestionAnswer,
+  decodeTablePage,
   decodeTables,
 } from "./agent-decoding";
 import {
@@ -1785,6 +1786,7 @@ const openbotApi: OpenBotDesktopApi = {
     }),
     ...bridgeGroup(IPC_ENDPOINTS.sharedTables, {
       listTables: decodeTables,
+      readTable: decodeTablePage,
       deleteTable: decodeVoid,
     }),
     ...bridgeGroup(IPC_ENDPOINTS.agentRoutines, {

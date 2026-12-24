@@ -106,6 +106,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "הספק נכשל בבקשה הזו {attempts} פעמים ומנסה שוב. הצ'אט הזה תופס {percent}% מחלון ההקשר של המודל. אם הסוכן אינו ממשיך, יש לעצור את התור: אז OpenBot ידחוס את הצ'אט לפני ההודעה הבאה.",
   "error.backend.sharedDataUnavailable": "הנתונים המשותפים אינם זמינים.",
+  "error.backend.sharedTableMissing": "הטבלה הזו כבר לא קיימת.",
   "error.backend.shuttingDown": "OpenBot נסגר.",
   "error.backend.channelUnconfirmedStart": "לערוץ יש התחלת הקצאה שלא אושרה. יש לבדוק את תוצאתה לפני המחיקה.",
   "error.backend.channelNotFound": "הערוץ לא נמצא.",

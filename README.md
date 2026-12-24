@@ -118,6 +118,8 @@ This lets an `openbot://` link - an invitation, or a plugin listing - open the a
 launcher an icon that stays after the app exits. The entry names the icon `openbot`, so an icon theme
 can replace it. Delete the two files, `~/.local/share/icons/openbot.png` from earlier versions,
 and the `mimeapps.list` line to undo it.
+A Nix install writes no entry, because the entry of its package starts OpenBot and opens the links.
+OpenBot also deletes the entry that an earlier version wrote there for a program in `/nix/store`.
 
 #### Theme palette files
 

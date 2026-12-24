@@ -1697,6 +1697,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `browser-profiles-events-v1` | One event with no data, `browser-profiles-changed`, after each change of the named browser profiles or of an agent's profile. A client reads the `browser-profiles-v1` routes again. Advertised when the host has `browserProfiles` | `browserProfiles` |
 | `skills-admin-v1` | List, install, remove, enable skills by marketplace id | `agentAdmin` |
 | `shared-tables-v1` | List and delete shared tables | `sharedTables` |
+| `shared-table-rows-v1` | Read the rows of a shared table (`POST /v1/admin/shared-tables/rows`): one page of at most 200 rows and 512 KB, with a search, a sort and column filters that the database applies. `next` is the offset of the next page. Text cells hide key formats and saved secrets (`redactPostText`); a BLOB crosses as its size. The desktop and the web client show the Tables page (`packages/ui/src/features/tables`) only with it, and read the open table again every 15 seconds while the window is visible. Mobile does not read rows. Protocol 10 only | `sharedTables` |
 | `agent-install-v1` | Add an agent from a listing or a shared template, by id | `agentAdmin` |
 | `agent-update-v1` | Update an agent added from a listing to the listing's current version, by id | `agentAdmin` |
 | `agent-publish-v1` | Preview, publish and unpublish an agent's share link. The host builds the template, checks it for secrets and publishes it with its own account; the client sends only the share card | `agentAdmin` |

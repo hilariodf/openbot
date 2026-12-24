@@ -21,6 +21,7 @@ type HostPaneView =
   | "library"
   | "game-studio"
   | "crm"
+  | "tables"
   | "email"
   | "dashboard";
 
@@ -44,6 +45,7 @@ const context = createSimpleContext({
       view: windowView(),
     });
     const [workflowRequest, setWorkflowRequest] = createSignal<{ serverId: string; workflowId: string }>();
+    const [tableRequest, setTableRequest] = createSignal<{ serverId: string; name: string }>();
     const [crmConnectorsRequest, setCrmConnectorsRequest] = createSignal<string>();
     const { activeServer, activeServerId } = useServers();
     const { signedInAccount } = useAuth();
@@ -119,6 +121,11 @@ const context = createSimpleContext({
       open("game-studio", serverId, source);
     }
 
+    function openTables(serverId: string, source: HTMLElement | null, name?: string) {
+      setTableRequest(name === undefined ? undefined : { serverId, name });
+      open("tables", serverId, source);
+    }
+
     function openEmail(serverId: string, source: HTMLElement | null) {
       open("email", serverId, source);
     }
@@ -142,6 +149,7 @@ const context = createSimpleContext({
       if (pageWindow) return;
       setWorkflowRequest(undefined);
       setCrmConnectorsRequest(undefined);
+      setTableRequest(undefined);
       setState((draft) => {
         draft.serverId = null;
         delete draft.agentId;
@@ -162,6 +170,11 @@ const context = createSimpleContext({
       gameStudioAvailable: (server = activeServer()) => appStudio.on(server?.id) && serverHasGameStudio(server),
       appStudioSetting: appStudio.setting,
       openCrm,
+      openTables,
+      tableRequest: (serverId: string) => {
+        const request = tableRequest();
+        return request?.serverId === serverId ? request.name : undefined;
+      },
       openEmail,
       openDashboard,
       crmEnabled: crm.enabled,

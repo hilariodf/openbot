@@ -310,7 +310,7 @@ export function UiBlockPrompt(props: UiBlockPromptProps) {
     };
     return (
       <div class="message-markdown">
-        <MarkdownMessageText {...links} imagesAsLinks body={body} />
+        <MarkdownMessageText {...links} imagesAsLinks math={false} body={body} />
       </div>
     );
   }

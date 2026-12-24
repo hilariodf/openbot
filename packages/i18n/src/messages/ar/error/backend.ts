@@ -110,6 +110,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "فشل المزوّد في هذا الطلب {attempts} مرات ويحاول مرة أخرى. تستخدم هذه الدردشة {percent}% من نافذة سياق النموذج. إذا لم يتابع الوكيل، فأوقف الدور: سيضغط OpenBot الدردشة قبل الرسالة التالية.",
   "error.backend.sharedDataUnavailable": "البيانات المشتركة غير متاحة.",
+  "error.backend.sharedTableMissing": "لم يعد هذا الجدول موجودًا.",
   "error.backend.shuttingDown": "يتم إيقاف تشغيل OpenBot.",
   "error.backend.channelUnconfirmedStart": "للقناة بدء تعيين غير مؤكد. تحقق من نتيجته قبل حذفها.",
   "error.backend.channelNotFound": "لم يتم العثور على القناة.",

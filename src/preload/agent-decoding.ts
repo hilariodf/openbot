@@ -45,6 +45,7 @@ import {
   isRoutineRun,
   isRuntimePrompt,
   isSharedTable,
+  isSharedTablePage,
   isSidebarLayoutSnapshot,
   isSidebarPinsSnapshot,
   isVoiceModelId,
@@ -56,6 +57,7 @@ import {
   type ProviderUsageResetOutcome,
   type ProviderUsageResets,
   type SharedTable,
+  type SharedTablePage,
   type SidebarLayoutSnapshot,
   type SidebarPinsSnapshot,
   VOICE_MODEL_IDS,
@@ -230,6 +232,11 @@ export function decodeMemory(value: unknown): AgentMemory {
 
 export function decodeTables(value: unknown): SharedTable[] {
   if (!Array.isArray(value) || !value.every(isSharedTable)) throw new Error("Invalid shared tables response.");
+  return value;
+}
+
+export function decodeTablePage(value: unknown): SharedTablePage {
+  if (!isSharedTablePage(value)) throw new Error("Invalid shared table page response.");
   return value;
 }
 

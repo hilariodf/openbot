@@ -603,6 +603,7 @@ import { OWNER_PIN_KEY, SidebarPinStore, sidebarPinKeyForPerson } from "./sideba
 import { SignInRelayClient } from "./sign-in-relay-client";
 import { agentPrintedLink, SignInRelayHost } from "./sign-in-relay-host";
 import { type GitHubRouteIssue, SignalIngress } from "./signal-ingress";
+import { fitSkillIcon } from "./skill-icon-fit";
 import { SkillLearningPreferenceStore } from "./skill-learning-preference-store";
 import { SkillMarketplaceService } from "./skill-marketplace-service";
 import { SLACK_DEV_CALLBACK_PATH, startSlackDevCallbackServer } from "./slack-dev-callback-server";
@@ -1859,13 +1860,27 @@ export async function createApplicationServices({
   await runCauseEffect(libraryFolders.initialize());
   const dashboard = new DashboardStore(join(workspaceData, DASHBOARD_FILE));
   await runCauseEffect(dashboard.initialize());
+  const certificateEnvironment: { SSL_CERT_FILE?: string } = await Effect.runPromise(
+    agentCertificateEnvironment(join(app.getPath("userData"), AGENT_CERTIFICATES_FILE)).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          logger.warn("Could not give the system root certificates to agent processes:", toLogValue(error));
+          return {};
+        }),
+      ),
+    ),
+  );
+  const refreshCommandContext = (agentId: string) =>
+    agentLaunchPath().pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.map((path) => ({
+        cwd: store.get(agentId)?.workspacePath,
+        env: { ...dashboardCommandEnvironment(path), ...certificateEnvironment },
+      })),
+    );
   const dashboardRefresher = new DashboardRefresher({
     store: dashboard,
-    context: (agentId) =>
-      agentLaunchPath().pipe(
-        Effect.orElseSucceed(() => null),
-        Effect.map((path) => ({ cwd: store.get(agentId)?.workspacePath, env: dashboardCommandEnvironment(path) })),
-      ),
+    context: refreshCommandContext,
   });
   const dashboardService = new DashboardService({ store: dashboard, refresher: dashboardRefresher });
   await runCauseEffect(dashboardPages.initialize());
@@ -1873,11 +1888,7 @@ export async function createApplicationServices({
   await runCauseEffect(customWidgets.initialize());
   const customWidgetRefresher = new CustomWidgetRefresher({
     store: customWidgets,
-    context: (agentId) =>
-      agentLaunchPath().pipe(
-        Effect.orElseSucceed(() => null),
-        Effect.map((path) => ({ cwd: store.get(agentId)?.workspacePath, env: dashboardCommandEnvironment(path) })),
-      ),
+    context: refreshCommandContext,
   });
   customWidgets.bindRefresher((widgetId) => customWidgetRefresher.runNow(widgetId));
   const dashboardPagesService = new DashboardPagesService(dashboardPages);
@@ -1943,16 +1954,6 @@ export async function createApplicationServices({
     ? join(process.resourcesPath, "agent-runtime")
     : resolve(__dirname, "../../resources/agent-runtime");
   const cpuLimitModule = join(agentRuntimeDirectory, "cpu-limit.cjs");
-  const certificateEnvironment: { SSL_CERT_FILE?: string } = await Effect.runPromise(
-    agentCertificateEnvironment(join(app.getPath("userData"), AGENT_CERTIFICATES_FILE)).pipe(
-      Effect.catch((error) =>
-        Effect.sync(() => {
-          logger.warn("Could not give the system root certificates to agent processes:", toLogValue(error));
-          return {};
-        }),
-      ),
-    ),
-  );
   const serverEnvironment = {
     ...(hostMemory
       ? agentProcessEnvironment(existsSync(cpuLimitModule) ? cpuLimitModule : null)
@@ -3942,6 +3943,7 @@ export async function createApplicationServices({
     new LocalSkillLibrary(join(app.getPath("userData"), "local-skills"), () => service.listAgents()),
     githubSkillSource((url, init) => fetch(url, init)),
     () => agentSkillLimit.get().limit,
+    fitSkillIcon,
   );
   const marketplaceAgents = new AgentMarketplaceService(marketplaceAuth, service, skills);
   const agentTemplates = new AgentTemplateService(

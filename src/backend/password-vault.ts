@@ -40,6 +40,7 @@ export type SkippedVaultLogin = typeof skippedVaultLoginSchema.Type;
 export interface VaultLoginReport {
   logins: VaultLogin[];
   skipped: SkippedVaultLogin[];
+  checked?: string[];
 }
 
 export class PasswordVaultError extends Schema.TaggedError<PasswordVaultError>()("PasswordVaultError", {

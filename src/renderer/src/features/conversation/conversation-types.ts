@@ -146,6 +146,7 @@ export interface ConversationProps {
   notice?: JSX.Element | undefined;
   onOpenUsage?: ((trigger: HTMLButtonElement) => void) | undefined;
   onOpenMarketplace?: (() => void) | undefined;
+  onOpenTable?: ((name: string) => void) | undefined;
   onOpenMarketplaceApp?: ((request: { appId: string; connect: boolean }) => void) | undefined;
   appSettingOpener?: ((settingId: AppSettingLinkId) => (() => void) | undefined) | undefined;
   onOpenDashboardPage?: ((pageId: string, trigger: HTMLElement | null) => void) | undefined;

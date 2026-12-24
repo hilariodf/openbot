@@ -25,7 +25,6 @@ import type {
   RemoteDesktopSession,
   ServerAuditEntry,
   ServerSummary,
-  SharedTable,
   TeamInviteSummary,
   TeamMemberSummary,
   TeamPresenceSnapshot,
@@ -134,15 +133,6 @@ export function storyRuntimeSettings(agent: AgentProfile): AgentRuntimeSettings 
   if (!isKnownAgentProvider(agent.provider)) throw new Error(`Story agent ${agent.id} has an unknown provider.`);
   return { provider: agent.provider, model: agent.model, reasoningEffort: agent.reasoningEffort };
 }
-
-export const STORY_SHARED_TABLES: SharedTable[] = [
-  { name: "citations", ownerAgentId: "research", rowCount: null },
-  { name: "companies", ownerAgentId: "chief", rowCount: 37 },
-  { name: "handled_mail", ownerAgentId: null, rowCount: 46 },
-  { name: "people", ownerAgentId: "chief", rowCount: 214 },
-  { name: "sources", ownerAgentId: "research", rowCount: 688 },
-  { name: "touchpoints", ownerAgentId: "chief", rowCount: 1_902 },
-];
 
 export const STORY_MODELS: ClientAgentModelOption[] = [
   {

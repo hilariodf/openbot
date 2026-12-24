@@ -586,6 +586,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         meetEnabled={platform.appInfo()?.meetEnabled}
         platform={platform.appInfo()?.platform}
         onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}
+        onOpenTable={platform.secondaryWindow ? undefined : (name) => windowPage.openTables(null, name)}
         connectors={connectors.active}
         onOpenMarketplaceApp={openMarketplaceApp}
         appSettingOpener={appSettingRowOpener(

@@ -15,6 +15,12 @@ export const CrmPage = lazy(() => import("./features/crm/CrmPage").then((module)
 export const CrmScreen = lazy(() =>
   import("./features/crm/CrmScreen").then((module) => ({ default: module.CrmScreen })),
 );
+export const TablesPage = lazy(() =>
+  import("./features/tables/TablesPage").then((module) => ({ default: module.TablesPage })),
+);
+export const TablesScreen = lazy(() =>
+  import("./features/tables/TablesScreen").then((module) => ({ default: module.TablesScreen })),
+);
 export const DashboardPage = lazy(() =>
   import("./features/dashboard/DashboardPage").then((module) => ({ default: module.DashboardPage })),
 );

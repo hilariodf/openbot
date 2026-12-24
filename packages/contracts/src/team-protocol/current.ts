@@ -333,6 +333,7 @@ import { SERVER_AUDIT_CAPABILITY } from "./server-audit-v1";
 import { SERVER_RECAP_CAPABILITY } from "./server-recap-v1";
 import { SERVER_SAFE_MODE_CAPABILITY } from "./server-safe-mode-v1";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "./setting-link-markers-v1";
+import { SHARED_TABLE_ROWS_CAPABILITY } from "./shared-table-rows-v1";
 import { SHARED_TABLES_CAPABILITY } from "./shared-tables-v1";
 import { SIDE_QUESTION_CAPABILITY, SIDE_QUESTION_THREADS_CAPABILITY } from "./side-question-v1";
 import { SIDEBAR_FOLDERS_CAPABILITY } from "./sidebar-folders-v1";
@@ -689,6 +690,7 @@ export {
   SERVER_RECAP_CAPABILITY,
   SERVER_SAFE_MODE_CAPABILITY,
   SETTING_LINK_MARKERS_CAPABILITY,
+  SHARED_TABLE_ROWS_CAPABILITY,
   SHARED_TABLES_CAPABILITY,
   SIDE_QUESTION_CAPABILITY,
   SIDE_QUESTION_THREADS_CAPABILITY,
@@ -1291,6 +1293,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [AGENT_POOL_ROOM_CAPABILITY, V10],
   [CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY, V10],
   [AGENT_MODEL_FIXED_EFFORT_CAPABILITY, V10],
+  [SHARED_TABLE_ROWS_CAPABILITY, V10],
   [CHANNEL_THREADS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 

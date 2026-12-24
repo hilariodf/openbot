@@ -151,6 +151,8 @@ export function ServerUpdateDialog(props: {
       }
       case "done":
         return t("server.update.dialog.downloadDone");
+      case "failed":
+        return t("server.update.dialog.downloadFailed");
       default:
         return t("server.update.dialog.downloadPending");
     }

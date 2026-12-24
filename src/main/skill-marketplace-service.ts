@@ -60,6 +60,8 @@ import {
   readSkillArchive,
 } from "./skill-package";
 
+const UNCHANGED_LISTED_ICON_MAX_LENGTH = 24_000;
+const PNG_DATA_URL = "data:image/png;base64,";
 const CATALOG_VERSION_LIFETIME = "10 minutes";
 const SKILL_FOLDER_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 
@@ -92,6 +94,7 @@ interface SkillsLock {
 
 export class SkillMarketplaceService {
   readonly #writes = new Map<string, { gate: Semaphore.Semaphore; users: number }>();
+  #listedIcons = new Map<string, string>();
   readonly #catalogVersions = Effect.runSync(
     Cache.makeWith((skillId: string) => this.get(skillId).pipe(Effect.map((detail) => detail.version)), {
       capacity: 1_000,
@@ -109,6 +112,7 @@ export class SkillMarketplaceService {
     readonly localLibrary?: LocalSkillLibrary,
     private readonly github?: GithubSkillSourceReader,
     private readonly skillLimit: () => number = () => DEFAULT_AGENT_SKILL_LIMIT,
+    private readonly fitIcon: (png: Buffer) => Buffer | null = () => null,
   ) {}
 
   readGithub(link: string): Effect.Effect<GithubSkillSource, SkillMarketplaceFailure> {
@@ -635,13 +639,32 @@ export class SkillMarketplaceService {
       const library = yield* skillSync(() => this.requireLocalLibrary());
       const skills = yield* library.list().pipe(toSkillMarketplaceFailure);
       const holders = yield* this.#libraryHolders();
-      return skills.map((skill) => ({
-        id: skill.id,
-        name: skill.name,
-        description: skill.description,
-        agentIds: holders.get(skill.id) ?? [],
-      }));
+      const icons = new Map<string, string>();
+      for (const { bundleSha256, iconUrl } of skills)
+        if (iconUrl) icons.set(bundleSha256, this.#listedIcons.get(bundleSha256) ?? (yield* this.#listedIcon(iconUrl)));
+      this.#listedIcons = icons;
+      return skills.map((skill) => {
+        const iconUrl = icons.get(skill.bundleSha256);
+        return {
+          id: skill.id,
+          name: skill.name,
+          description: skill.description,
+          agentIds: holders.get(skill.id) ?? [],
+          ...(iconUrl ? { iconUrl } : {}),
+        };
+      });
     });
+  }
+
+  #listedIcon(iconUrl: string): Effect.Effect<string> {
+    if (iconUrl.length <= UNCHANGED_LISTED_ICON_MAX_LENGTH) return Effect.succeed(iconUrl);
+    return Effect.yieldNow.pipe(
+      Effect.map(() => {
+        const fitted = this.fitIcon(Buffer.from(iconUrl.slice(PNG_DATA_URL.length), "base64"));
+        const fittedUrl = fitted && `${PNG_DATA_URL}${fitted.toString("base64")}`;
+        return fittedUrl && fittedUrl.length < iconUrl.length ? fittedUrl : iconUrl;
+      }),
+    );
   }
 
   deleteLibrarySkills(skillIds: readonly string[]): Effect.Effect<void, SkillMarketplaceFailure> {

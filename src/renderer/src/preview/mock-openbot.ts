@@ -295,7 +295,6 @@ import {
   STORY_PRESENCE,
   STORY_QUEUES,
   STORY_SERVER_AUDIT_ENTRIES,
-  STORY_SHARED_TABLES,
   STORY_SNAPSHOTS,
   STORY_UPDATE_STATUS,
   STORY_USAGE,
@@ -337,6 +336,7 @@ import { mockRoutineCalendar } from "./mock-routine-calendar";
 import { createMockRoutineFeed } from "./mock-routine-feed";
 import { type MockRoutineResultsOptions, mockRoutineResults } from "./mock-routine-results";
 import { DYNAMIC_DUO_PLAN, mockServerRecap } from "./mock-server-recap";
+import { readMockTable, STORY_SHARED_TABLES } from "./mock-shared-tables";
 import { applySidebarLayoutAction } from "./mock-sidebar-layout";
 import { createMockSkills, type MockSkillsOptions } from "./mock-skills";
 import { createMockStorage } from "./mock-storage";
@@ -3640,6 +3640,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         emitAgentEvent({ type: "memories-changed", agentId });
       },
       listTables: async () => clone(tables),
+      readTable: async (input) => readMockTable(input),
       deleteTable: async (input) => {
         tables = tables.filter((table) => table.name !== input.name);
       },

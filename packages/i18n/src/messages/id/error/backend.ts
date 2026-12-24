@@ -115,6 +115,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "Penyedia sudah {attempts} kali gagal memproses permintaan ini dan sedang mencoba lagi. Obrolan ini menggunakan {percent}% jendela konteks model. Jika agen tidak melanjutkan, hentikan giliran. OpenBot akan memadatkan obrolan sebelum pesan berikutnya.",
   "error.backend.sharedDataUnavailable": "Data bersama tidak tersedia.",
+  "error.backend.sharedTableMissing": "Tabel ini sudah tidak ada.",
   "error.backend.shuttingDown": "OpenBot sedang ditutup.",
   "error.backend.channelUnconfirmedStart":
     "Awal penugasan di saluran ini belum dikonfirmasi. Periksa hasilnya sebelum menghapus saluran.",

@@ -208,6 +208,7 @@ import { ROUTINES_ONCE_CODECS } from "./routines-once-v1";
 import { SERVER_AUDIT_CODECS } from "./server-audit-v1";
 import { SERVER_RECAP_CODECS } from "./server-recap-v1";
 import { SERVER_SAFE_MODE_CODECS } from "./server-safe-mode-v1";
+import { SHARED_TABLE_ROWS_CODECS } from "./shared-table-rows-v1";
 import { SHARED_TABLES_CODECS } from "./shared-tables-v1";
 import { SIDE_QUESTION_CODECS } from "./side-question-v1";
 import { SIDEBAR_FOLDERS_CODECS } from "./sidebar-folders-v1";
@@ -277,6 +278,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...SKILLS_ADMIN_CODECS,
   ...SKILL_LIBRARY_CODECS,
   ...SHARED_TABLES_CODECS,
+  ...SHARED_TABLE_ROWS_CODECS,
   ...AGENT_INSTALL_CODECS,
   ...AGENT_UPDATE_CODECS,
   ...PROVIDERS_ADMIN_CODECS,

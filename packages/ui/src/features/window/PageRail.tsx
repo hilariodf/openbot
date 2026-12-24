@@ -265,6 +265,7 @@ export type PageRailPage =
   | "game-studio"
   | "providers"
   | "crm"
+  | "tables"
   | "email"
   | "marketplace"
   | "credits"
@@ -280,6 +281,7 @@ export const PAGE_RAIL_PINNABLE_PAGES = [
   "game-studio",
   "providers",
   "crm",
+  "tables",
   "email",
 ] as const satisfies readonly PageRailPage[];
 export type PageRailPinnablePage = (typeof PAGE_RAIL_PINNABLE_PAGES)[number];
@@ -314,6 +316,7 @@ export interface PageRailProps {
   onProviders?: ((button: HTMLElement) => void) | undefined;
   onCrm?: ((button: HTMLElement) => void) | undefined;
   onCrmConnectors?: ((button: HTMLElement) => void) | undefined;
+  onTables?: ((button: HTMLElement) => void) | undefined;
   onEmail?: ((button: HTMLElement) => void) | undefined;
   onEmailWindow?: (() => void) | undefined;
   emailNotice?: boolean | undefined;
@@ -598,6 +601,8 @@ export function PageRail(props: PageRailProps) {
         menu: onConnectors && [{ label: t("crm.connectors.title"), icon: Plug, open: onConnectors }],
       });
     }
+    const onTables = props.onTables;
+    if (onTables) list.push({ id: "tables", label: t("sharedTable.title"), open: onTables });
     const onEmail = props.onEmail;
     if (onEmail) {
       const onEmailWindow = props.onEmailWindow;

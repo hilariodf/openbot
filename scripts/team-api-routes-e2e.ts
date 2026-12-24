@@ -79,6 +79,7 @@ import {
   decodeHostWhatsAppLinkState,
   decodeHostWhatsAppOverview,
   decodeInstalledSkills,
+  decodeLibrarySkillList,
   decodeServerRecap,
   disconnectedPasswordManager,
   EMAIL_PICTURE_ERROR,
@@ -982,6 +983,12 @@ import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "@openbot/contracts/team
 import { parseTwoStepKey, twoStepCode } from "@openbot/contracts/two-step-code";
 import { UI_CONFIRM_PREVIEW_ANSWER_ID } from "@openbot/contracts/ui-blocks";
 import { translateFor } from "@openbot/i18n";
+import {
+  SHARED_TABLE_ROWS_CAPABILITY,
+  SHARED_TABLE_ROWS_CODECS,
+  SHARED_TABLE_ROWS_ROUTE,
+} from "@openbot/contracts/team-protocol/shared-table-rows-v1";
+import { SHARED_TABLES_CAPABILITY } from "@openbot/contracts/team-protocol/shared-tables-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, replaceSecretValueGroup, teeLogLines } from "@openbot/logging";
 import { planLimitRows } from "@openbot/team-client/plan-limits";
@@ -4087,6 +4094,15 @@ const githubReader = githubSkillSource(async (url) => {
 });
 const LIBRARY_SKILL_ID = "local-skill-6445a000-0000-4000-8000-000000000001";
 let longInstalledList: InstalledSkill[] = [];
+const LIBRARY_SKILL_ICON =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const LIBRARY_LARGE_ICON = `data:image/png;base64,${"A".repeat(600_000)}`;
+const LIBRARY_LARGE_ICON_SKILLS = [2, 3, 4].map((index) => ({
+  id: `local-skill-6445a000-0000-4000-8000-00000000000${index}`,
+  name: `Large icon ${index}`,
+  description: "",
+  agentIds: [],
+}));
 const githubSkillsAdmin: Pick<
   SkillMarketplaceService,
   | "listInstalled"
@@ -4106,7 +4122,9 @@ const githubSkillsAdmin: Pick<
         name: "Invoice follow-up",
         description: "Drafts a reminder for unpaid invoices.",
         agentIds: ["agent-ada", "agent-pi"],
+        iconUrl: LIBRARY_SKILL_ICON,
       },
+      ...LIBRARY_LARGE_ICON_SKILLS.map((skill) => ({ ...skill, iconUrl: LIBRARY_LARGE_ICON })),
     ]),
   deleteLibrarySkills: (skillIds) => Effect.sync(() => record("deleteLibrarySkills", [...skillIds])),
   readGithub: (link) =>
@@ -4597,6 +4615,24 @@ try {
     chat: new TeamChatStore(database),
     skills: chatSkills,
     admin: {
+      sharedTables: {
+        listTables: () => Effect.succeed([{ name: "leads", ownerAgentId: "agent-ada", rowCount: 1 }]),
+        readTable: (input) =>
+          input.name === "leads"
+            ? Effect.succeed({
+                columns: ["company", "score", "logo", "note"],
+                rows: [["Northwind", 7.5, { bytes: 12 }, null]],
+                total: input.offset + 1,
+                next: null,
+              })
+            : Effect.fail(
+                new AgentLifecycleFailed({
+                  operation: "read table",
+                  cause: new Error(sourceText("error.backend.sharedTableMissing")),
+                }),
+              ),
+        deleteTable: unused("sharedTables.deleteTable"),
+      },
       skills: githubSkillsAdmin,
       marketplaceAgents: {
         install: (input) => Effect.fail(new AgentMarketplaceFailure({ cause: installFailure(input.listingId) })),
@@ -6072,6 +6108,47 @@ try {
       "an admin's delete from a client with agent-delete-provider-history-v1 deletes the provider history",
       newerDelete.status === 204 && isDeepStrictEqual(callsOf("deleteAgent").at(-1), ["agent-ada", "delete"]),
       { ...summary(newerDelete), calls: callsOf("deleteAgent") },
+    );
+  }
+
+  {
+    const input = {
+      name: "leads",
+      offset: 4,
+      search: "north",
+      sort: { column: "score", descending: true },
+      filters: [{ column: "score", text: null, min: 1.5, max: null }],
+    };
+    const read = (token: string, json: unknown, capabilities: string[] = [SHARED_TABLE_ROWS_CAPABILITY]) =>
+      call("POST", SHARED_TABLE_ROWS_ROUTE, { token, json, capabilities });
+    const codec = SHARED_TABLE_ROWS_CODECS.get(SHARED_TABLE_ROWS_ROUTE);
+    const page = await read(adaToken, codec?.request(input));
+    check(
+      "an admin reads the rows of a shared table",
+      page.status === 200 &&
+        isDeepStrictEqual(codec?.response(200, page.body), {
+          columns: ["company", "score", "logo", "note"],
+          rows: [["Northwind", 7.5, { bytes: 12 }, null]],
+          total: 5,
+          next: null,
+        }),
+      summary(page),
+    );
+    const member = await read(bobToken, input);
+    const older = await read(adaToken, input, [SHARED_TABLES_CAPABILITY]);
+    const missing = await read(adaToken, { ...input, name: "gone" });
+    const malformed = await Promise.all(
+      [{ ...input, offset: -1 }, { ...input, filters: [{ column: "score" }] }, { ...input, sort: "score" }, {}].map(
+        (json) => read(adaToken, json),
+      ),
+    );
+    check(
+      "shared table rows refuse a member, a client without the capability, a missing table and malformed requests",
+      errorIs(member, 403, sourceText("error.team.adminRequired")) &&
+        errorIs(older, 400, sourceText("error.team.sharedDataUnsupported")) &&
+        errorIs(missing, 409, sourceText("error.backend.sharedTableMissing")) &&
+        malformed.every((result) => result.status === 400),
+      [summary(member), summary(older), summary(missing), ...malformed.map(summary)],
     );
   }
 
@@ -12611,18 +12688,28 @@ try {
     );
 
     const listed = await call("POST", SKILL_LIBRARY_ROUTES.list, { ...v10, token: adaToken, json: {} });
+    const [first, second, third] = LIBRARY_LARGE_ICON_SKILLS;
+    const expectedLibrary = [
+      {
+        id: LIBRARY_SKILL_ID,
+        name: "Invoice follow-up",
+        description: "Drafts a reminder for unpaid invoices.",
+        agentIds: ["agent-ada", "agent-pi"],
+        iconUrl: LIBRARY_SKILL_ICON,
+      },
+      { ...first, iconUrl: LIBRARY_LARGE_ICON },
+      { ...second, iconUrl: LIBRARY_LARGE_ICON },
+      third,
+    ];
     check(
-      "an admin lists the skill library with the agents that have each skill",
+      "an admin lists the skill library with the agents and the icon of each skill, and icons past the frame budget are left out",
       listed.status === 200 &&
-        isDeepStrictEqual(field(listed.body, "skills"), [
-          {
-            id: LIBRARY_SKILL_ID,
-            name: "Invoice follow-up",
-            description: "Drafts a reminder for unpaid invoices.",
-            agentIds: ["agent-ada", "agent-pi"],
-          },
-        ]),
-      summary(listed),
+        isDeepStrictEqual(field(listed.body, "skills"), expectedLibrary) &&
+        isDeepStrictEqual(decodeLibrarySkillList(listed.body), expectedLibrary),
+      {
+        status: listed.status,
+        icons: list(field(listed.body, "skills")).map((skill) => isDynamicRecord(skill) && typeof skill.iconUrl),
+      },
     );
 
     const libraryInstallsBefore = callsOf("installSkill").length;

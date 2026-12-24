@@ -112,6 +112,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "Провайдер не выполнил этот запрос {attempts} раза и пробует снова. Этот чат занимает {percent}% окна контекста модели. Если агент не продолжит, остановите ход: тогда OpenBot сожмёт чат перед следующим сообщением.",
   "error.backend.sharedDataUnavailable": "Общие данные сейчас недоступны.",
+  "error.backend.sharedTableMissing": "Этой таблицы больше нет.",
   "error.backend.shuttingDown": "OpenBot закрывается.",
   "error.backend.channelUnconfirmedStart":
     "Для канала не подтверждён запуск назначения. Прежде чем удалять канал, проверьте итог.",

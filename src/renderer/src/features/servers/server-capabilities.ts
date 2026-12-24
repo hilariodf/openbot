@@ -126,6 +126,7 @@ export function serverSupportsCapability(
       capability === "provider-usage-reset-v1" ||
       capability === "skills-admin-v1" ||
       capability === "shared-tables-v1" ||
+      capability === "shared-table-rows-v1" ||
       capability === "agent-install-v1" ||
       capability === "agent-publish-v1" ||
       capability === "providers-v1" ||

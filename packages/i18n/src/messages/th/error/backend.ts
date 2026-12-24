@@ -101,6 +101,7 @@ export const messages = {
   "error.backend.providerRetryingLargeContext":
     "ผู้ให้บริการทำคำขอนี้ไม่สำเร็จ {attempts} ครั้งและกำลังลองอีกครั้ง แชทนี้ใช้ {percent}% ของหน้าต่างบริบทของโมเดล หากเอเจนต์ไม่ทำต่อ ให้หยุดรอบนี้ แล้ว OpenBot จะบีบอัดแชทก่อนข้อความถัดไป",
   "error.backend.sharedDataUnavailable": "ข้อมูลที่แชร์ไม่พร้อมใช้งาน",
+  "error.backend.sharedTableMissing": "ไม่มีตารางนี้แล้ว",
   "error.backend.shuttingDown": "OpenBot กำลังปิดตัว",
   "error.backend.channelUnconfirmedStart": "ช่องนี้มีการเริ่มงานที่มอบหมายซึ่งยังไม่ได้ยืนยัน ตรวจสอบผลลัพธ์ก่อนลบ",
   "error.backend.channelNotFound": "ไม่พบช่อง",

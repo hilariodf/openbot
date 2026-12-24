@@ -91,7 +91,7 @@ function tone(count: number, sampleRate: number): Int16Array {
 
 const GROQ_PATH = "/groq/openai/v1";
 const requests: ServerRequest[] = [];
-let echoPrompt = false;
+let transcriptFor: ((prompt: string) => string) | null = null;
 const fake = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -144,7 +144,7 @@ const fake = Bun.serve({
         riff: file instanceof File ? new TextDecoder().decode((await file.arrayBuffer()).slice(0, 4)) : null,
       };
       const prompt = form.get("prompt");
-      return Response.json({ text: echoPrompt && isString(prompt) ? prompt : ` ${TRANSCRIPT} ` });
+      return Response.json({ text: transcriptFor && isString(prompt) ? transcriptFor(prompt) : ` ${TRANSCRIPT} ` });
     }
     if (request.method === "POST" && url.pathname === "/v1/audio/speech") {
       entry.body = await request.json();
@@ -480,11 +480,27 @@ try {
         polish.text === TRANSCRIPT,
       polish,
     );
-    echoPrompt = true;
+    transcriptFor = (prompt) => prompt;
     const echoed = await transcribeAs("pl");
     check("a transcript that only repeats the prompt is dropped", echoed.text === "", echoed);
+    const speech = "Bom dia a todos. O orçamento está pronto.";
+    transcriptFor = (prompt) => `${speech} ${prompt}`;
+    const appended = await transcribeAs("pt");
+    check("a prompt that is repeated after real speech is removed", appended.text === speech, appended);
+    transcriptFor = () =>
+      `${speech} A terceira parte precisa de mais tempo, por isso podemos falar sobre ela na sexta-feira.`;
+    const changed = await transcribeAs("pt");
+    check("a prompt sentence with a changed word is removed after real speech", changed.text === speech, changed);
+    const similar = `${speech} A segunda parte precisa de mais tempo, por isso podemos falar sobre o orçamento na segunda-feira.`;
+    transcriptFor = () => similar;
+    const kept = await transcribeAs("pt");
+    check("real speech that is similar to the prompt stays", kept.text === similar, kept);
+    const whole = "Vou ler o relatório amanhã à noite, e depois envio as notas.";
+    transcriptFor = () => whole;
+    const alone = await transcribeAs("pt");
+    check("a whole message that is almost a prompt sentence stays", alone.text === whole, alone);
   } finally {
-    echoPrompt = false;
+    transcriptFor = null;
     await page.evaluate((settings) => window.openbot.voice.setSettings(settings), savedVoice);
   }
   const beforePreparation = requests.length;

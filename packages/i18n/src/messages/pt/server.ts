@@ -802,6 +802,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Preparando o download…",
   "server.update.dialog.downloadRunning": "{progress} · Os agentes continuam trabalhando.",
   "server.update.dialog.downloadDone": "Baixada.",
+  "server.update.dialog.downloadFailed":
+    "O último download falhou. Se falhar de novo, fale com o administrador do anfitrião.",
   "server.update.dialog.restartStep": "Reiniciar {name}",
   "server.update.dialog.restartPending": "Os membros perdem a conexão por cerca de um minuto.",
   "server.update.dialog.restartWaiting": "Aguardando a conclusão de {reasons}.",

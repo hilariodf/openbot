@@ -153,11 +153,13 @@ function ConfirmPreview({
   title,
   remoteContent = false,
   looseTables = false,
+  math = true,
 }: {
   markdown: string;
   title?: string;
   remoteContent?: boolean;
   looseTables?: boolean;
+  math?: boolean;
 }) {
   const { t } = useText();
   const [cutOff, setCutOff] = useState(() => knownCutOff.get(markdown) ?? false);
@@ -181,6 +183,7 @@ function ConfirmPreview({
             linkFavicons={false}
             remoteContent={remoteContent}
             looseTables={looseTables}
+            math={math}
           />
         </View>
       </View>
@@ -197,6 +200,7 @@ function ConfirmPreview({
                 title,
                 remoteContent,
                 looseTables,
+                math,
               });
               router.push({ pathname: "/code-preview/[previewId]", params: { previewId } });
             }}
@@ -340,7 +344,7 @@ export function ConfirmBody({
         </View>
       ) : null}
       {previewEditor ??
-        (spec.preview && !compact ? <ConfirmPreview markdown={spec.preview} title={spec.title} /> : null)}
+        (spec.preview && !compact ? <ConfirmPreview markdown={spec.preview} title={spec.title} math={false} /> : null)}
     </View>
   );
 }

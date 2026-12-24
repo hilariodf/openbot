@@ -1,6 +1,7 @@
 import type { CentralAuthUser } from "@openbot/contracts/ipc";
 import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
+import { SHARED_TABLE_ROWS_CAPABILITY } from "@openbot/contracts/team-protocol/shared-table-rows-v1";
 import { matchingSourceKeys } from "@openbot/i18n";
 import {
   ConversationLoadNotice,
@@ -205,6 +206,16 @@ export function WorkspaceShell(props: {
       if (usage.state.serverId === null || usage.state.view !== "crm") return false;
       if (usage.crmEnabled() === false) return true;
       return !!server?.compatibility?.hostAppVersion && !serverCanAdminister(server, CRM_CAPABILITY);
+    },
+    (unsupported) => {
+      if (unsupported) usage.closeUsage();
+    },
+  );
+  createEffect(
+    () => {
+      const server = activeServer();
+      if (usage.state.serverId === null || usage.state.view !== "tables") return false;
+      return !!server?.compatibility?.hostAppVersion && !serverCanAdminister(server, SHARED_TABLE_ROWS_CAPABILITY);
     },
     (unsupported) => {
       if (unsupported) usage.closeUsage();

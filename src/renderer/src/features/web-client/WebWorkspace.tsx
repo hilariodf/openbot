@@ -139,6 +139,7 @@ import { ROUTINE_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/ro
 import { ROUTINE_RUN_PLACE_CAPABILITY } from "@openbot/contracts/team-protocol/routine-run-place-v1";
 import { ROUTINES_ONCE_CAPABILITY } from "@openbot/contracts/team-protocol/routines-once-v1";
 import { SERVER_RECAP_CAPABILITY, SERVER_RECAP_ROUTES } from "@openbot/contracts/team-protocol/server-recap-v1";
+import { SHARED_TABLE_ROWS_CAPABILITY } from "@openbot/contracts/team-protocol/shared-table-rows-v1";
 import { SIDE_QUESTION_CAPABILITY } from "@openbot/contracts/team-protocol/side-question-v1";
 import { SIDEBAR_FOLDER_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/sidebar-pins-v1";
 import { SIGN_IN_RELAY_RETURN_CAPABILITY } from "@openbot/contracts/team-protocol/sign-in-relay-return-v1";
@@ -354,6 +355,7 @@ import {
   ServerLibrary,
   ServerOnboarding,
   ServerSettingsModal,
+  TablesScreen,
   TasksView,
   WorkflowsCanvas,
   WrappedDialog,
@@ -582,6 +584,7 @@ import { createWebProviderSettings, openWebDestination } from "./web-provider-ad
 import type { WebAdminRuntime } from "./web-runtime";
 import { webScheduleSource } from "./web-schedule";
 import { createWebServerSettings } from "./web-server-settings";
+import { webTablesCalls } from "./web-tables";
 import { webTasksSource } from "./web-tasks";
 import { createWebUsageLimits } from "./web-usage-limits";
 import { createWebUsagePort } from "./web-usage-port";
@@ -626,6 +629,7 @@ type HostPageView =
   | "library"
   | "game-studio"
   | "crm"
+  | "tables"
   | "email"
   | "dashboard";
 
@@ -1054,6 +1058,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const [creditsOpen, setCreditsOpen] = createSignal<{ serverId: string | null } | null>(null);
   const [hostPage, setHostPage] = createSignal<{ view: HostPageView; trigger: HTMLElement | null } | null>(null);
   const [crmConnectorsRequest, setCrmConnectorsRequest] = createSignal<string>();
+  const [tableRequest, setTableRequest] = createSignal<string>();
   const [workflowRequest, setWorkflowRequest] = createSignal<{ serverId: string; workflowId: string }>();
   function canOfferServerPlans(): boolean {
     return (
@@ -1082,6 +1087,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     const trigger = hostPage()?.trigger;
     setHostPage(null);
     setCrmConnectorsRequest(undefined);
+    setTableRequest(undefined);
     queueMicrotask(() => {
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     });
@@ -1760,6 +1766,22 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       setCrmConnectorsRequest(id);
       void openHostPage(id, "crm", button);
     };
+  }
+  const tablesAllowed = () =>
+    canAdministerServer(workspace.state.host?.role) &&
+    workspace.state.capabilities.includes(SHARED_TABLE_ROWS_CAPABILITY);
+  const tablesCalls = webTablesCalls(() => hostRequest());
+  createEffect(
+    () => page() === "tables" && workspace.state.status === "online" && !tablesAllowed(),
+    (unsupported) => {
+      if (unsupported) setHostPage(null);
+    },
+  );
+  function openTables(trigger: HTMLElement | null, name?: string): void {
+    const id = server()?.id;
+    if (!id) return;
+    setTableRequest(name);
+    void openHostPage(id, "tables", trigger);
   }
   const emailAllowed = () => workspace.state.capabilities.includes(EMAIL_CAPABILITY);
   const emailHost = webEmailHost({
@@ -4161,6 +4183,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               onCrm={crmRailAction()}
               onCrmConnectors={crmConnectorsAction()}
               onGameStudio={gameStudioRailAction()}
+              onTables={tablesAllowed() ? (button) => openTables(button) : undefined}
               onEmail={emailRailAction()}
               emailNotice={emailNotice()}
               onDashboard={dashboardRailAction()}
@@ -4281,6 +4304,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     page() === "library" ||
                     page() === "game-studio" ||
                     page() === "crm" ||
+                    page() === "tables" ||
                     page() === "email" ||
                     page() === "dashboard"
                       ? server()
@@ -4482,6 +4506,20 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                                   requested: () => crmConnectorsRequest() === serverId,
                                   taken: () => setCrmConnectorsRequest(undefined),
                                 }}
+                              />
+                            </Loading>
+                          )}
+                        </Show>
+                      </Match>
+                      <Match when={page() === "tables"}>
+                        <Show when={target().id} keyed>
+                          {(_serverId) => (
+                            <Loading>
+                              <TablesScreen
+                                calls={tablesCalls}
+                                agents={workspace.profiles()}
+                                initialTable={tableRequest()}
+                                onOpenUrl={(url) => void openWebLink(url)}
                               />
                             </Loading>
                           )}
@@ -5458,6 +5496,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   runtime={runtime}
                   appSettingOpener={webSettingOpener}
                   onOpenMarketplace={openMarketplace}
+                  onOpenTable={(name) => openTables(null, name)}
                   connectors={connectors}
                   onOpenMarketplaceApp={openSuggestedApp}
                   agentStatus={

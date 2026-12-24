@@ -165,16 +165,52 @@ export function voiceTranscriptionPrompt(model: string, language: string | null)
   return PUNCTUATED_TRANSCRIPTION_SAMPLES[language] ?? null;
 }
 
-function comparableTranscript(text: string): string {
-  return text.trim().replace(/\s+/gu, " ").toLowerCase();
+const SENTENCE_BREAK = /(?<=[.?!…؟](?:\s?[\p{Pe}\p{Pf}"'“])*)\s+|(?<=[。？！])\s*/gu;
+const PROMPT_ECHO_SIMILARITY = 0.87;
+
+function lastSentenceStart(text: string): number {
+  const breaks = Array.from(text.matchAll(SENTENCE_BREAK), (match) => match.index + match[0].length);
+  return breaks.filter((end) => end < text.length).at(-1) ?? 0;
 }
 
-function promptEchoes(prompt: string): string[] {
-  return [prompt, ...prompt.split(/(?<=[.?!。？！])\s*/u)].map(comparableTranscript).filter(Boolean);
+function spokenCharacters(sentence: string): string[] {
+  return Array.from(sentence.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ""));
+}
+
+function editDistance(from: readonly string[], to: readonly string[]): number {
+  let previous = Array.from({ length: to.length + 1 }, (_, index) => index);
+  for (const [row, character] of from.entries()) {
+    const current = [row + 1];
+    for (const [column, other] of to.entries()) {
+      const replaced = (previous[column] ?? 0) + (character === other ? 0 : 1);
+      const removed = (previous[column + 1] ?? 0) + 1;
+      const added = (current[column] ?? 0) + 1;
+      current.push(Math.min(replaced, removed, added));
+    }
+    previous = current;
+  }
+  return previous[to.length] ?? 0;
+}
+
+function isPromptEcho(sentence: readonly string[], sample: readonly string[], similarity: number): boolean {
+  const longest = Math.max(sentence.length, sample.length);
+  const allowedEdits = longest * (1 - similarity);
+  if (Math.abs(sentence.length - sample.length) > allowedEdits) return false;
+  return editDistance(sentence, sample) <= allowedEdits;
 }
 
 export function transcriptWithoutPromptEcho(text: string, prompt: string | null): string {
-  return prompt && promptEchoes(prompt).includes(comparableTranscript(text)) ? "" : text;
+  if (!prompt) return text;
+  const samples = prompt.split(SENTENCE_BREAK).map(spokenCharacters);
+  let kept = text;
+  while (kept) {
+    const start = lastSentenceStart(kept);
+    const sentence = spokenCharacters(kept.slice(start));
+    const similarity = start === 0 ? 1 : PROMPT_ECHO_SIMILARITY;
+    if (sentence.length === 0 || !samples.some((sample) => isPromptEcho(sentence, sample, similarity))) break;
+    kept = kept.slice(0, start).trimEnd();
+  }
+  return kept;
 }
 
 export function shortVoiceServerModel(model: string | null): string {
