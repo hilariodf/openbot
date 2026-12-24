@@ -203,12 +203,79 @@ async function nextMessageOfHeldPrompt(): Promise<Seen[]> {
   return own.seen;
 }
 
+async function refusedSteerOfHeldPrompt(): Promise<Seen[]> {
+  const own = await openHeld("refused-steer");
+  await assert.rejects(steer(own, "refuse"));
+  await own.turns(1);
+  assert.equal((await own.entries("answered")).length, 0, "A refused steer must not keep the turn open.");
+  await own.signal("end");
+  await own.turns(2);
+  assert.deepEqual(own.usageTurns, [own.turnId], "A refused steer must not book the usage twice.");
+  return own.seen;
+}
+
+async function slowSteerOfHeldPrompt(): Promise<Seen[]> {
+  const own = await openHeld("slow-steer");
+  await steer(own, "slowly");
+  const later = await openHeld("later");
+  await later.turns(1);
+  assert.equal(completions(own.seen), 0, "The turn must wait for the answer to the steer.");
+  await own.signal("answer");
+  await own.turns(1);
+  assert.deepEqual(finalAnswers(own.seen), ["The report is ready.", "The slow answer."]);
+  return own.seen;
+}
+
+async function failedTurnDuringCommand(): Promise<Seen[]> {
+  const own = await openHeld("failed-turn");
+  await own.turns(1);
+  await startTurn(own.client, own.thread, true, "break");
+  await own.turns(2);
+  assert.equal(own.seen.at(-1)?.status, "failed");
+  await startTurn(own.client, own.thread, true, "third");
+  await waitFor(async () => (await own.entries("prompt")).length === 3, "the third prompt reaches the agent");
+  await own.signal("end");
+  await own.turns(3);
+  assert.ok(
+    own.seen.some((entry) => entry.text?.includes("The command finished by itself.")),
+    "The report of the command must show after a failed turn.",
+  );
+  return own.seen;
+}
+
+async function failedFollowUp(): Promise<Seen[]> {
+  const own = await openHeld("failed-follow-up");
+  await own.turns(1);
+  await own.signal("failed-end");
+  await own.turns(2);
+  assert.equal(own.seen.at(-1)?.status, "failed", "A follow-up that fails must show its error.");
+  assert.equal(await waits(own.client, own.thread), false);
+  return own.seen;
+}
+
+async function commandsOfTwoTurns(): Promise<Seen[]> {
+  const own = await openHeld("two-commands");
+  await own.turns(1);
+  await startTurn(own.client, own.thread, true, "another");
+  await own.turns(2);
+  await own.signal("second-end");
+  await own.turns(3);
+  assert.equal(await waits(own.client, own.thread), true, "The first command must keep the wait.");
+  await own.signal("end");
+  await own.turns(4);
+  assert.deepEqual(finalAnswers(own.seen), [
+    "The report is ready.",
+    "Answer to another.",
+    "The second command finished.",
+    "The command finished by itself.",
+  ]);
+  assert.equal(await waits(own.client, own.thread), false);
+  return own.seen;
+}
+
 async function steerOfHeldPrompt(): Promise<Seen[]> {
   const own = await openHeld("steer");
-  await waitFor(
-    () => runCauseEffect(own.client.request("turn/steer", steerParams(own.thread, own.turnId), () => true)),
-    "the agent takes the steer",
-  );
+  await steer(own, "steer");
   await own.turns(1);
   assert.equal((await own.entries("answered")).length, 1, "The steered turn must end while its prompt is open.");
   assert.deepEqual(finalAnswers(own.seen), ["The report is ready.", "Answer to steer."]);
@@ -218,22 +285,30 @@ async function steerOfHeldPrompt(): Promise<Seen[]> {
   return own.seen;
 }
 
-function steerParams(threadId: string, expectedTurnId: string) {
-  return {
-    threadId,
-    expectedTurnId,
+function steer(own: { client: AgentClient; thread: string; turnId: string }, text: string): Promise<boolean> {
+  const params = {
+    threadId: own.thread,
+    expectedTurnId: own.turnId,
     steerDuringCommand: true,
-    input: [{ type: "text", text: "steer", text_elements: [] }],
+    input: [{ type: "text", text, text_elements: [] }],
   };
+  return runCauseEffect(own.client.request("turn/steer", params, () => true));
 }
 
 try {
-  const [followUp, nextMessage, steer] = await Promise.all([
-    followUpOfHeldPrompt(),
-    nextMessageOfHeldPrompt(),
-    steerOfHeldPrompt(),
-  ]);
-  report.openPrompt = { followUp, nextMessage, steer };
+  const cases = {
+    followUp: followUpOfHeldPrompt,
+    nextMessage: nextMessageOfHeldPrompt,
+    steer: steerOfHeldPrompt,
+    refusedSteer: refusedSteerOfHeldPrompt,
+    slowSteer: slowSteerOfHeldPrompt,
+    failedTurn: failedTurnDuringCommand,
+    failedFollowUp,
+    commandsOfTwoTurns,
+  };
+  report.openPrompt = Object.fromEntries(
+    await Promise.all(Object.entries(cases).map(async ([name, run]) => [name, await run()])),
+  );
 
   const own = await open("own-chat");
   const ownSeen = record(own.client, own.thread);

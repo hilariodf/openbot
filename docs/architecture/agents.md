@@ -2359,12 +2359,15 @@ true (`#onlyCommandsHoldPrompt`):
 
 - The agent wrote text, and a `usage_update` ended that response `ACP_OWN_REPLY_SETTLE_MS` (3 s) ago, with
   no text, thought, plan, step or step result after it.
-- Only commands are open, and at least one is not a daemon. A command of an earlier turn also counts.
-- No question, OpenBot tool call, subagent, compaction or unread steer message is open, and no error came.
+- Only commands are open, and at least one is not a daemon. A command of an earlier turn also counts while
+  the chat waits for it.
+- No question, OpenBot tool call, subagent, compaction, earlier prompt or steer message without a reply is
+  open, and no error came.
 
 OpenBot sends no `session/cancel`, so the command runs on. The next message ends the old prompt in the CLI,
-also with a command that still runs. When the CLI answers the old prompt, OpenBot only books its usage on the
-turn that sent it. OpenBot sends no background wake prompt while a prompt is open. A reply that comes while a
+also with a command that still runs. When the CLI answers the old prompt, OpenBot books its usage on the turn
+that sent it. If the CLI refuses the old prompt during the reply after the command, that reply fails with the
+error. OpenBot sends no background wake prompt while such an old prompt is open. A reply that comes while a
 command still runs, such as a timer report, keeps the wait. Threads, teammate requests, channels, chat apps,
 routines and plan continuations keep the turn open, as their result must be complete.
 `scripts/antigravity-background-command-e2e.ts` checks a CLI that holds its prompt.

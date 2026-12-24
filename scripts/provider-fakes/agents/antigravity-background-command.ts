@@ -4,6 +4,7 @@ import { type AcpPeer, type AcpRequest, logEntry, serveFakeAcpAgent } from "../a
 
 const MODELS = { availableModels: [{ modelId: "gemini-fake", name: "Gemini Fake" }], currentModelId: "gemini-fake" };
 const COMMAND = "tool-linger";
+const SECOND_COMMAND = "tool-linger-2";
 const ownReply = process.env.FAKE_OWN_REPLY === "1";
 const silentWake = process.env.FAKE_SILENT_WAKE === "1";
 const holdsPrompt = process.env.FAKE_HOLD_PROMPT === "1";
@@ -79,37 +80,65 @@ function followHeldCommand(peer: AcpPeer, sessionId: string): void {
       peer.say(sessionId, "One more fact.");
       endResponse(peer, sessionId);
     }
+    if (takeSignal(sessionId, "answer")) {
+      peer.say(sessionId, "The slow answer.");
+      endResponse(peer, sessionId);
+    }
+    if (takeSignal(sessionId, "second-end")) {
+      peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: SECOND_COMMAND, status: "completed" });
+      peer.say(sessionId, "The second command finished.");
+      endResponse(peer, sessionId);
+    }
     const silent = takeSignal(sessionId, "silent-end");
-    if (!silent && !takeSignal(sessionId, "end")) return;
+    const failed = takeSignal(sessionId, "failed-end");
+    if (!silent && !failed && !takeSignal(sessionId, "end")) return;
     clearInterval(poll);
     peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
-    if (!silent) {
+    if (!silent && !failed) {
       peer.say(sessionId, "\n\nThe command finished by itself.");
       endResponse(peer, sessionId);
     }
     const held = heldPrompts.get(sessionId);
     heldPrompts.delete(sessionId);
-    if (held) answerPrompt(peer, held);
+    if (held && failed) peer.fail(held, { code: -32603, message: "The follow-up failed." });
+    else if (held) answerPrompt(peer, held);
   }, 25);
 }
 
-function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, text: string): void {
-  const held = heldPrompts.get(sessionId);
-  heldPrompts.set(sessionId, request);
-  if (held) {
-    answerPrompt(peer, held);
-    peer.say(sessionId, `Answer to ${text.split(/[\s>]/u).at(-1)}.`);
-    endResponse(peer, sessionId);
-    return;
-  }
+function startCommand(peer: AcpPeer, sessionId: string, toolCallId: string): void {
   peer.update(sessionId, {
     sessionUpdate: "tool_call",
-    toolCallId: COMMAND,
+    toolCallId,
     title: "ffprobe -",
     kind: "execute",
     status: "in_progress",
     rawInput: { CommandLine: "ffprobe -" },
   });
+}
+
+function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, text: string): void {
+  const held = heldPrompts.get(sessionId);
+  const word = text.split(/[\s>]/u).at(-1);
+  if (word === "refuse") {
+    peer.fail(request, { code: -32603, message: "The agent waits for a permission." });
+    return;
+  }
+  heldPrompts.set(sessionId, request);
+  if (held) {
+    answerPrompt(peer, held);
+    if (word === "slowly") return;
+    if (word === "break") {
+      heldPrompts.delete(sessionId);
+      peer.say(sessionId, "Agent execution error: the model failed.");
+      answerPrompt(peer, request);
+      return;
+    }
+    if (word === "another") startCommand(peer, sessionId, SECOND_COMMAND);
+    peer.say(sessionId, `Answer to ${word}.`);
+    endResponse(peer, sessionId);
+    return;
+  }
+  startCommand(peer, sessionId, COMMAND);
   peer.say(sessionId, "The report is ready.");
   endResponse(peer, sessionId);
   followHeldCommand(peer, sessionId);
