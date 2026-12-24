@@ -846,6 +846,7 @@ export interface TeamApiOptions {
   gitWorktree?: import("./route-git-worktree").GitWorktreeRouteOptions | undefined;
   localRag?: import("../../backend/local-knowledge-index").LocalKnowledgeIndex | undefined;
   agentEvals?: import("../../backend/agent/eval-store").EvalStore | undefined;
+  federation?: import("../cross-server-federation").CrossServerFederation | undefined;
   events?: HostEventsApi | undefined;
   channels?: ChannelService | undefined;
   openbotMcp?: TeamApiOpenBotMcp | undefined;
