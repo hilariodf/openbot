@@ -69,6 +69,23 @@ export function waitForLoading(
   );
 }
 
+export function opensNewDocument(
+  contents: WebContents,
+  navigation: Effect.Effect<void, BrowserOperationError>,
+): Effect.Effect<boolean, BrowserOperationError> {
+  return Effect.suspend(() => {
+    let opened = false;
+    const didNavigate = () => {
+      opened = true;
+    };
+    contents.on("did-navigate", didNavigate);
+    return navigation.pipe(
+      Effect.map(() => opened),
+      Effect.ensuring(Effect.sync(() => contents.off("did-navigate", didNavigate))),
+    );
+  });
+}
+
 export function waitForPageLoad(contents: WebContents, timeoutMs: number): Effect.Effect<void> {
   return Effect.suspend(() =>
     contents.isDestroyed() || !contents.isLoading()
