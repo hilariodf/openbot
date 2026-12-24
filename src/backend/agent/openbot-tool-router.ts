@@ -3428,9 +3428,7 @@ export class OpenBotToolRouter {
         const queued = deliveries.filter((delivery) => delivery.status === "queued");
         const queuedMessages = queued.length;
         const working = this.#hooks.runsTurn(agent.id) || unresolved.has(agent.id);
-        const providerWait = working
-          ? undefined
-          : queued.map((delivery) => this.#hooks.providerWait(agent.id, delivery.id)).find((wait) => wait !== null);
+        const providerWait = working ? null : this.#firstProviderWait(agent.id, queued);
         const activeTurnId =
           this.#conversation.workingSnapshot(agent.id)?.activeTurnId ??
           this.#conversation.workingChannelSnapshots(agent.id).find((snapshot) => snapshot.activeTurnId)
@@ -5806,6 +5804,14 @@ export class OpenBotToolRouter {
     Effect.uninterruptible,
   );
 
+  #firstProviderWait(agentId: string, queued: readonly { id: string }[]): ProviderWait | null {
+    for (const { id } of queued) {
+      const wait = this.#hooks.providerWait(agentId, id);
+      if (wait) return wait;
+    }
+    return null;
+  }
+
   #steerDeliveries(deliveries: QueuedMessageReceipt["deliveries"]) {
     return Effect.forEach(
       deliveries,
@@ -6062,7 +6068,7 @@ const isOwnTurnReason = (steer: AgentMessageSteer): steer is OwnTurnReason =>
 function providerWaitNote({ reason, provider }: ProviderWait): string {
   const name = providerLabel(provider);
   return reason === "sign-in"
-    ? `The recipient's provider, ${name}, needs a sign-in, so the message waits. It starts by itself after the sign-in, so do not send it again. Tell the user to sign in to ${name} in OpenBot.`
+    ? `The recipient's provider, ${name}, needs a sign-in, so the message waits. It starts by itself after the sign-in or on a ready backup model, so do not send it again. Tell the user to sign in to ${name} in OpenBot.`
     : `The recipient's provider, ${name}, restarts when its running tasks end. The message starts by itself after the restart, so do not send it again.`;
 }
 

@@ -694,9 +694,9 @@ export class ProviderRuntime implements ProviderPort {
       setConnecting: (provider) => this.#setProviderConnectionState(provider, "connecting", true),
       clearConnectionState: (provider) => this.#clearProviderConnectionState(provider),
       setFailure: (provider, error, version) => {
-        this.#endSignInRecheck(provider);
         if (error instanceof ProviderWithoutModelsError) this.#setOwnWithoutModels(provider, error.message);
         this.#setProviderConnectionFailure(provider, error, version);
+        this.#giveUpSignInRecheck(provider);
       },
       signedIn: (provider) => this.#hooks.onAccountSignedIn?.(provider, DEFAULT_PROVIDER_ACCOUNT_ID) ?? Effect.void,
     });
@@ -5806,7 +5806,9 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #giveUpSignInRecheck(provider: AgentProvider): void {
-    if (this.#signInRechecks.delete(provider)) this.#hooks.onSignInRecheckEnded?.();
+    if (!this.#signInRechecks.has(provider)) return;
+    this.#endSignInRecheck(provider);
+    this.#hooks.onSignInRecheckEnded?.();
   }
 
   #endSignInRecheck(provider: AgentProvider): void {

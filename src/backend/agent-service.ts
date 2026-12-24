@@ -1764,6 +1764,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#noteListedAfterStart(this.#providers.currentClient(provider));
           if (isCustomProviderHarness(provider)) this.#endpoints.clearReleased(provider, configRevision);
           this.#returnToListedModels(provider);
+          this.#retryHeldMoves();
         },
         onProviderActivated: (provider, configRevision) =>
           Effect.gen({ self: this }, function* () {
@@ -1789,6 +1790,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               }),
             );
             this.#returnToListedModels(provider);
+            this.#retryHeldMoves();
           }),
         onAccountModelsListed: (provider, accountId) =>
           requireProviderDriver(provider).catalog?.partialListAtStart

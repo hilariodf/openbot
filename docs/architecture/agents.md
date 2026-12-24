@@ -2623,7 +2623,7 @@ For each of these waits in a chat or a thread, the `send_message` result gives `
 A setting, a provider or a routine run that stops every steer to the recipient is named first.
 When no turn runs and the message waits for the recipient's provider, `queuedBecause` is `sign-in` or
 `provider-restart` (`ProviderWait`), with a `note` (#37945). There is no reason when a backup model takes
-the message.
+the message at once.
 The person can steer any queued answer into the running turn from the waiting block on desktop, the
 web and mobile; it has no other queue action. That is the person's choice, so it can take one answer
 of a group before the others.
