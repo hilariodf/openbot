@@ -496,11 +496,12 @@ try {
       const support = decodeTeamProtocolSupportV10(response.body);
       assert.ok(support.capabilities.includes(TEAM_CAPABILITY_BASELINE_CAPABILITY));
       assert.ok(support.capabilities.includes(TEAM_LONG_CAPABILITY_LISTS_CAPABILITY));
-      assert.ok(
-        support.capabilities.length < protocol9List.length,
+      const baseline = new Set<string>(TEAM_PROTOCOL_V10_BASELINE_CAPABILITIES);
+      assert.deepEqual(
+        support.capabilities.filter((capability) => baseline.has(capability)),
+        [TEAM_LONG_CAPABILITY_LISTS_CAPABILITY],
         "The protocol 10 `capabilities` list repeats the baseline.",
       );
-      const baseline = new Set<string>(TEAM_PROTOCOL_V10_BASELINE_CAPABILITIES);
       assert.ok(support.absent.every((capability) => baseline.has(capability)));
       assert.deepEqual(
         sorted(support.absent),
