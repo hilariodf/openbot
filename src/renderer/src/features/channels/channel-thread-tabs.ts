@@ -55,7 +55,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
     tabs: readStored()[serverId] ?? {},
     hidden: [],
   });
-  const pendingDeletes = new Map<string, () => void>();
+  const pendingDeletes = new Map<string, () => Promise<void>>();
   const tabsOf = (channelId: string): ChannelTabs => state.tabs[channelId] ?? NO_TABS;
   function update(channelId: string, change: (tabs: ChannelTabs) => ChannelTabs): void {
     const current = snapshot(state.tabs[channelId] ?? NO_TABS);
@@ -134,7 +134,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
       await command("delete", threadId);
       setHidden(threadId, false);
     };
-    pendingDeletes.set(threadId, () => void commit());
+    pendingDeletes.set(threadId, commit);
     const { t } = currentText();
     toast(t("conversation.threads.deleteUndo.title", { title: thread.title }), {
       id: toastId,
@@ -147,9 +147,14 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
       onDismiss: () => void commit(),
     });
   }
-  onCleanup(() => {
-    for (const commit of [...pendingDeletes.values()]) commit();
-  });
+  const finishDeletes = async () => {
+    await Promise.all([...pendingDeletes.values()].map((commit) => commit()));
+  };
+  onCleanup(() => void finishDeletes());
+  const existing = (channelId: string, ids: readonly string[], moved: string) => {
+    const known = new Set(channels.threadsOf(channelId).map((thread) => thread.id));
+    return ids.filter((id) => id !== moved && known.has(id));
+  };
 
   return {
     openIds: (channelId: string): readonly string[] => tabsOf(channelId).open,
@@ -169,7 +174,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
     },
     move: (channelId: string, id: string, index: number) =>
       update(channelId, (tabs) => {
-        const open = without(tabs.open, id);
+        const open = existing(channelId, tabs.open, id);
         open.splice(index, 0, id);
         return { ...tabs, open };
       }),
@@ -185,7 +190,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
       update(channelId, (tabs) => ({ ...tabs, side: without(tabs.side, id) })),
     moveSide: (channelId: string, id: string, index: number) =>
       update(channelId, (tabs) => {
-        const side = without(tabs.side, id);
+        const side = existing(channelId, tabs.side, id);
         side.splice(index, 0, id);
         return { ...tabs, side };
       }),
@@ -198,6 +203,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
     rename: (id: string, title: string) =>
       void channels.commandThread({ type: "rename", operationId: crypto.randomUUID(), threadId: id, title }),
     remove,
+    finishDeletes,
   };
 }
 

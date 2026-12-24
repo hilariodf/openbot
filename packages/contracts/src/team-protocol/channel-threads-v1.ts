@@ -20,7 +20,7 @@ export const CHANNEL_THREADS_ROUTES = {
   command: "/v1/channel-threads/command",
 } as const;
 
-export const CHANNEL_THREADS_SHOWN = 500;
+export const CHANNEL_THREADS_PAGE_SIZE = 500;
 const MEMBER_LIMIT = 500;
 
 const title = string(80);
@@ -61,6 +61,12 @@ const command: AdminDecoder = (value) => {
 };
 
 export const CHANNEL_THREADS_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
-  [CHANNEL_THREADS_ROUTES.list, adminRoute(empty, fields({ threads: list(thread, CHANNEL_THREADS_SHOWN) }))],
+  [
+    CHANNEL_THREADS_ROUTES.list,
+    adminRoute(
+      fields({}, { after: identifier }),
+      fields({ threads: list(thread, CHANNEL_THREADS_PAGE_SIZE) }, { next: identifier }),
+    ),
+  ],
   [CHANNEL_THREADS_ROUTES.command, adminRoute(command, empty)],
 ]);

@@ -31,7 +31,6 @@ import {
   decodeChannelRoutineRun,
   decodeChannelRoutineRuns,
   decodeChannelRoutines,
-  decodeChannelSideThreadList,
   decodeChannelSummaries,
   decodeInstalledSkills,
   decodeRemoteAgentImportPreview,
@@ -192,6 +191,7 @@ import { WORKFLOW_BUILDER_ROUTES } from "@openbot/contracts/team-protocol/workfl
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Schema } from "effect";
 import { base64ToBytes, bytesToBase64 } from "./base64";
+import { decodeChannelThreadPage, readChannelThreadPages } from "./channel-thread-pages";
 import type { RemoteFileUpload, RemoteFileUploadSource } from "./file-upload";
 import { copyTransfer } from "./instance-transfer-copy";
 import {
@@ -1075,7 +1075,8 @@ export function teamChannelsApi(
       return { ...page, channel: image(page.channel) };
     },
     channelCommand: async (command) => image(await post(CHANNEL_ROUTES.command, decodeChannel, command)),
-    listChannelThreads: () => post(CHANNEL_THREADS_ROUTES.list, decodeChannelSideThreadList, {}),
+    listChannelThreads: () =>
+      readChannelThreadPages((input) => post(CHANNEL_THREADS_ROUTES.list, decodeChannelThreadPage, input)),
     channelThreadCommand: (command) => post(CHANNEL_THREADS_ROUTES.command, ignoreResponse, command),
     listChannelMemories: (channelId) => post(CHANNEL_ROUTES.memories, decodeChannelMemories, { channelId }),
     createChannelMemory: (input) => post(CHANNEL_ROUTES.memoryCreate, decodeChannelMemory, input),

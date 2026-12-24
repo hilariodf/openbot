@@ -406,7 +406,7 @@ import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
 import { type ChannelConversationEnvironment, createChannelConversation } from "../channels/channel-conversation";
 import { readChannelSelection, writeChannelSelection } from "../channels/channel-selection";
 import { createChannelThreadTabs } from "../channels/channel-thread-tabs";
-import { sidebarChannelThreads, withThreadActivity } from "../channels/channel-threads";
+import { sidebarChannelThreads, waitingChannelThread, withThreadActivity } from "../channels/channel-threads";
 import { ChannelsControllerProvider } from "../channels/channels-context";
 import { createChannelsController } from "../channels/channels-controller";
 import { globalSearchChannels } from "../channels/global-search-channels";
@@ -604,6 +604,7 @@ const WEB_APP_INFO: AppInfo = { name: "OpenBot", version: "web", platform: "darw
 const QUEUE_EDIT_ACCOUNT_KEY = "openbot.web.queue-edit-account";
 const SEARCH_ROUTINE_REQUESTS = 4;
 const SIDEBAR_WAIT_MS = 5000;
+const THREAD_DELETE_WAIT_MS = 3000;
 
 function newAgentAvatar(): Pick<FirstAgentDraft, "avatarSeed" | "avatarHue" | "avatarColor"> {
   const { avatarSeed, avatarHue } = createFirstAgentDraft();
@@ -1074,7 +1075,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       const host = workspace.state.hosts.find((item) => item.hostId === serverId);
       if (!host) return;
       chatHistory.userOpensServer(serverId);
-      await workspace.connect(host);
+      await connectHost(host);
       if (server()?.id !== serverId) return;
     }
     setMobilePane("conversation");
@@ -1114,7 +1115,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       const host = workspace.state.hosts.find((item) => item.hostId === hostId);
       if (!host) return;
       chatHistory.userOpens({ hostId, kind: "agent", id: agentId });
-      await workspace.connect(host);
+      await connectHost(host);
     }
     if (workspace.state.host?.hostId !== hostId || openStudioProject(agentId)) return;
     if (workspace.state.agents.some((agent) => agent.id === agentId)) {
@@ -1128,7 +1129,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     if (hostId !== workspace.state.host?.hostId) {
       const host = workspace.state.hosts.find((item) => item.hostId === hostId);
       if (!host) return;
-      await workspace.connect(host);
+      await connectHost(host);
     }
     if (workspace.state.host?.hostId === hostId) await channels.open(channelId);
   }
@@ -2040,7 +2041,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     }
     chatHistory.userOpens({ hostId: host.hostId, kind: "agent", id: link.agentId });
     requestChatLink(link);
-    await workspace.connect(host);
+    await connectHost(host);
   }
   async function showLinkedChat(link: ChatLink): Promise<void> {
     if (!workspace.state.agents.some((agent) => agent.id === link.agentId)) {
@@ -2752,7 +2753,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       const host = workspace.state.hosts.find((item) => item.hostId === serverId);
       if (!host) return;
       if (server()?.id !== serverId) chatHistory.userOpensServer(serverId);
-      await workspace.connect(host);
+      await connectHost(host);
       if (server()?.id !== serverId || workspace.state.status !== "online") return;
     }
     setServerSettingsSection(section);
@@ -3062,7 +3063,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     current: () => {
       const hostId = workspace.state.host?.hostId;
       if (!hostId || page() !== "agents" || agentFormOpen()) return null;
-      const channelId = channels.state.selectedId;
+      const { selectedId, draft } = channels.state;
+      const channelId = draft?.id === selectedId ? channels.openChannelId() : selectedId;
       if (channelId) return { hostId, kind: "channel", id: channelId };
       const agentId = workspace.state.selectedId;
       return agentId ? { hostId, kind: "agent", id: agentId } : null;
@@ -3632,6 +3634,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     pausedAgentIds,
     usageLimits: () => (usageLimitsShown() ? (hostUsageLimits()?.usageLimits() ?? {}) : {}),
   };
+  const visibleChannels = createMemo(() =>
+    withThreadActivity(
+      sidebarChannels().filter((channel) => !channel.archived),
+      channels.state.threads,
+    ),
+  );
   const channelThreadsInput = () => {
     const tabs = channelThreadTabs();
     return tabs ? { channels, tabs, waits: threadWaits } : undefined;
@@ -3788,6 +3796,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     showAgents();
     void (edit ? channels.editChannel(id) : channels.open(id));
   }
+  function openSidebarChannel(id: string) {
+    const input = channelThreadsInput();
+    const shown = !tasksOpen() && channels.openChannelId() === id;
+    const waiting = shown || !input || !sidebarChannelThreadModel() ? undefined : waitingChannelThread(input, id);
+    openChannel(waiting ?? id);
+  }
   async function openAddedAgent(agent: AddedAgent) {
     setMobilePane("conversation");
     await workspace.run(async () => {
@@ -3819,12 +3833,21 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     await connectServer(id);
     return workspace.state.host?.hostId === id;
   }
+  async function connectHost(host: Parameters<typeof workspace.connect>[0]): Promise<void> {
+    if (workspace.state.status === "online" && workspace.state.host?.hostId !== host.hostId) {
+      const { promise: waited, resolve } = Promise.withResolvers<void>();
+      const timer = setTimeout(resolve, THREAD_DELETE_WAIT_MS);
+      await Promise.race([channelThreadTabs()?.finishDeletes(), waited]);
+      clearTimeout(timer);
+    }
+    await workspace.connect(host);
+  }
   async function connectServer(id: string): Promise<void> {
     const host = workspace.state.hosts.find((item) => item.hostId === id);
     if (!host) return;
     const current = workspace.state.host?.hostId;
     if (current && current !== id) setPreviousHostId(current);
-    const connect = () => workspace.connect(host);
+    const connect = () => connectHost(host);
     const opened = () => workspace.state.host?.hostId === id;
     await (current && current !== id && !pageLoad()
       ? sweepToServer(connect, opened, () => serverReady(id))
@@ -3843,7 +3866,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       return true;
     }
     if (entry.kind === "channel") {
-      if (!channels.state.channels.some((channel) => channel.id === entry.id && !channel.archived)) return false;
+      const channelId = channels.parentOf(entry.id) ?? entry.id;
+      if (!channels.state.channels.some((channel) => channel.id === channelId && !channel.archived)) return false;
       setMobilePane("conversation");
       showAgents();
       void channels.open(entry.id);
@@ -3952,7 +3976,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   async function connectFollowUpHost(id: string) {
     if (id !== workspace.state.host?.hostId) {
       const host = workspace.state.hosts.find((item) => item.hostId === id);
-      if (host) await workspace.connect(host);
+      if (host) await connectHost(host);
     }
     if (workspace.state.host?.hostId !== id) throw new Error(t("webClient.error.hostChanged"));
     if (workspace.state.status !== "online") throw new Error(t("webClient.error.connectionUnavailable"));
@@ -4290,7 +4314,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                 workspace.run(async () => {
                   void hostedServers.refresh();
                   const host = workspace.state.hosts.find((item) => item.hostId === serverId);
-                  if (host) await workspace.connect(host);
+                  if (host) await connectHost(host);
                 })
               }
               windowPage={page()}
@@ -4662,10 +4686,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       )}
                       agentsConnecting={agentsPending() && !reconnectStopped()}
                       agentsDisconnected={agentsPending() && reconnectStopped()}
-                      channels={sidebarChannels().filter((channel) => !channel.archived)}
+                      channels={visibleChannels()}
                       deletedChannels={sidebarChannels().filter((channel) => channel.archived)}
                       activeChannelId={tasksOpen() ? null : channels.openChannelId()}
-                      onSelectChannel={openChannel}
+                      onSelectChannel={openSidebarChannel}
                       onEditChannel={(id) => openChannel(id, true)}
                       onDeleteChannel={channels.deletionSupported() ? channels.remove : undefined}
                       onRestoreChannel={channels.deletionSupported() ? channels.restore : undefined}

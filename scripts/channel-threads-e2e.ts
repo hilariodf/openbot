@@ -5,13 +5,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type AgentSummary, type ChannelThreadCommand, parseChannelThreadCommand } from "@openbot/contracts/ipc";
+import { CHANNEL_THREADS_PAGE_SIZE } from "@openbot/contracts/team-protocol/channel-threads-v1";
+import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
+import { decodeChannelThreadPage, readChannelThreadPages } from "../packages/team-client/src/channel-thread-pages";
 import { ChannelImages } from "../src/backend/channel-images";
 import { ChannelService } from "../src/backend/channel-service";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { visibleChannelThreads } from "../src/main/team-api/route-channel-threads";
+import { channelThreadPage, visibleChannelThreads } from "../src/main/team-api/route-channel-threads";
 import { visiblePeerChannels, visiblePeerChannelsByIds } from "../src/main/team-api/route-channels";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/channel-threads-e2e");
@@ -47,27 +50,26 @@ const agents = ["lead", "writer", "checker"].map(agent);
 
 const directory = await mkdtemp(join(tmpdir(), "openbot-channel-threads-"));
 
+let drained: Promise<void> = Promise.resolve();
+
 async function open() {
   const database = new OpenBotDatabase(directory);
   await Effect.runPromise(database.initialize());
-  const service = new ChannelService(
-    database,
-    new MailboxStore(directory, join(directory, "shared"), database),
-    new ChannelImages(join(directory, "channel-images")),
-    {
-      agents: () => agents,
-      generate: () => Effect.die(new Error("No routing runs in this test.")),
-      schedule: () => {},
-      interrupt: () => Effect.void,
-      busy: () => false,
-      channelTurnLimit: () => 4,
-      changed: () => {},
-      error: (error) => {
-        throw error;
-      },
+  const mailbox = new MailboxStore(directory, join(directory, "shared"), database);
+  const service = new ChannelService(database, mailbox, new ChannelImages(join(directory, "channel-images")), {
+    agents: () => agents,
+    generate: () => Effect.die(new Error("No routing runs in this test.")),
+    schedule: () => {},
+    interrupt: () => Effect.void,
+    busy: () => false,
+    channelTurnLimit: () => 4,
+    awaitDrain: () => Effect.promise(() => drained),
+    changed: () => {},
+    error: (error) => {
+      throw error;
     },
-  );
-  return { database, service };
+  });
+  return { database, service, mailbox };
 }
 
 async function settled<T>(read: () => T, done: (value: T) => boolean, what: string): Promise<T> {
@@ -86,7 +88,7 @@ const refused = (work: Promise<unknown>) =>
     () => true,
   );
 
-let { database, service } = await open();
+let { database, service, mailbox } = await open();
 const command = (input: Parameters<ChannelService["command"]>[0]) => runCauseEffect(service.command(input, PERSON));
 const thread = (input: ChannelThreadCommand) =>
   runCauseEffect(service.threadCommand(parseChannelThreadCommand(input), PERSON));
@@ -261,9 +263,87 @@ try {
   pass("A rebuild from events gives the same threads", true);
   await Effect.runPromise(service.stop());
   database.close();
-  ({ database, service } = await open());
+  ({ database, service, mailbox } = await open());
   assert.deepEqual({ threads: listed(), first: texts(first), channel: service.store.get(channelId) }, before);
   pass("A restart keeps the threads", true);
+
+  const rulesId = randomUUID();
+  await save(rulesId, ["lead", "writer"], null);
+  const activeId = await create(rulesId, "Active");
+  const archivedId = await create(rulesId, "Archived");
+  await send(activeId, "writer", "Wait for a retry.");
+  await send(archivedId, "writer", "Needs a lead.");
+  const lastTask = (id: string) => {
+    const task = service.store.tasks(id).at(-1);
+    assert.ok(task);
+    return task;
+  };
+  service.store.update(service.store.get(activeId), {
+    tasks: [{ ...lastTask(activeId), state: "waiting", retry: { attempt: 1, limit: 3, at: Date.now() + 600_000 } }],
+  });
+  await command({ type: "set-retry", ...operation(), channelId: rulesId, rule: "wait" });
+  pass(
+    "A new retry rule of the channel ends the waits of its threads",
+    lastTask(activeId).state !== "waiting" || lastTask(activeId).retry?.at == null,
+    JSON.stringify(lastTask(activeId)),
+  );
+  service.store.update(service.store.get(archivedId), {
+    tasks: [
+      {
+        ...lastTask(archivedId),
+        state: "paused",
+        ownerAgentId: null,
+        error: sourceText("error.backend.channelLeadRequired"),
+      },
+    ],
+  });
+  await thread({ type: "archive", ...operation(), threadId: archivedId });
+  await save(rulesId, ["lead", "writer"], "lead");
+  pass(
+    "A new lead does not start the work of an archived thread",
+    lastTask(archivedId).state === "paused",
+    lastTask(archivedId).state,
+  );
+  await runCauseEffect(service.deleteChannel(rulesId));
+
+  const refusedId = randomUUID();
+  await save(refusedId, ["lead", "writer"], "lead");
+  const keptId = await create(refusedId, "Kept");
+  await send(refusedId, "writer", "Start slowly.");
+  await settled(
+    () => service.store.assignments(refusedId),
+    (items) => items.some((item) => item.deliveryId !== null),
+    "an assignment with a delivery",
+  );
+  const getDelivery = mailbox.getDelivery.bind(mailbox);
+  mailbox.getDelivery = (id) => {
+    const found = getDelivery(id);
+    return found && { ...found, delivery: { ...found.delivery, status: "starting" } };
+  };
+  service.store.update(service.store.get(refusedId), {
+    assignments: service.store.assignments(refusedId).map((item) => ({ ...item, state: "starting", turnId: null })),
+  });
+  pass(
+    "A refused channel delete keeps the channel and its threads",
+    (await refused(runCauseEffect(service.deleteChannel(refusedId)))) &&
+      service.store.exists(refusedId) &&
+      service.store.exists(keptId),
+  );
+  mailbox.getDelivery = getDelivery;
+  service.store.update(service.store.get(refusedId), {
+    assignments: service.store.assignments(refusedId).map((item) => ({ ...item, state: "running", turnId: "turn" })),
+  });
+  const gate = Promise.withResolvers<void>();
+  drained = gate.promise;
+  const deleting = runCauseEffect(service.deleteChannel(refusedId));
+  const lateRefused = await refused(create(refusedId, "Too late"));
+  gate.resolve();
+  await deleting;
+  drained = Promise.resolve();
+  pass(
+    "No thread can be made while its channel is deleted",
+    lateRefused && !service.store.exists(refusedId) && service.store.threadIds(refusedId).length === 0,
+  );
 
   service.createMemory({ channelId: first, text: "The launch is on Monday." });
   await thread({ type: "delete", ...operation(), threadId: first });
@@ -273,6 +353,23 @@ try {
       listed().length === 1 &&
       texts(channelId).join() === "Main work." &&
       service.listMemories(channelId).length === 1,
+  );
+  const parent = service.store.get(channelId);
+  for (let index = 0; index < CHANNEL_THREADS_PAGE_SIZE; index += 1)
+    service.store.update(service.store.createThread(randomUUID(), parent, `Many ${index}`));
+  pass("The list has every thread, not only the newest ones", listed().length === CHANNEL_THREADS_PAGE_SIZE + 1);
+  const sizes: number[] = [];
+  const paged = await readChannelThreadPages(async (input) => {
+    const page = decodeChannelThreadPage(
+      JSON.parse(JSON.stringify(channelThreadPage(visibleChannelThreads(service, member, NOBODY), input))),
+    );
+    sizes.push(page.threads.length);
+    return page;
+  });
+  pass(
+    "A joined client reads every thread, one page at a time",
+    sizes.join() === `${CHANNEL_THREADS_PAGE_SIZE},1` && new Set(paged.map(({ id }) => id)).size === listed().length,
+    sizes.join(),
   );
   await runCauseEffect(service.deleteChannel(channelId));
   const leftovers = [

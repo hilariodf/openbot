@@ -16,21 +16,22 @@ export function createChannelSideThreads(
   const known = createMemo(() =>
     tabs.sideIds(channelId).filter((id) => channels.state.threads.some((thread) => thread.id === id)),
   );
-  const views = mapArray(known, (threadId) => ({
-    threadId,
-    view: createChannelConversation({
-      ...environment,
-      channelId: threadId,
-      parentId: channelId,
-      channels: createBesideChannels(channels, threadId),
-    }),
-  }));
+  const views = mapArray(known, (threadId) => {
+    const beside = createBesideChannels(channels, threadId);
+    return {
+      threadId,
+      view: createChannelConversation({ ...environment, channelId: threadId, parentId: channelId, channels: beside }),
+      onRead: () => {
+        if (channels.environment.canMarkRead()) beside.markPageRead();
+      },
+    };
+  });
   return (threadId) => {
     const thread = channels.state.threads.find((entry) => entry.id === threadId);
     const beside = views().find((entry) => entry.threadId === threadId);
     const parent = channels.state.channels.find((channel) => channel.id === channelId);
     if (!thread || !beside || !parent) return undefined;
-    return besideChannelThread(thread, parent.name, beside.view, (error) =>
+    return besideChannelThread(thread, parent.name, beside.view, beside.onRead, (error) =>
       actionToast.error(currentText().errorMessage(error, currentText().t("conversation.threads.error.send")), {
         report: { operation: "turn", source: "action", cause_code: "unknown" },
       }),

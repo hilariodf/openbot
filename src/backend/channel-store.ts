@@ -28,7 +28,6 @@ import {
 } from "@openbot/contracts/ipc";
 import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
-import { CHANNEL_THREADS_SHOWN } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { changesModelContent } from "./channel-history";
@@ -575,12 +574,6 @@ export class ChannelStore {
         const latest = listedChannelMessage(row.latest_json);
         return [{ channel, parentChannelId, latest, updatedAt: latest?.message.createdAt ?? channel.createdAt }];
       })
-      .sort(
-        (left, right) =>
-          Number(left.channel.archived) - Number(right.channel.archived) ||
-          right.updatedAt.localeCompare(left.updatedAt),
-      )
-      .slice(0, CHANNEL_THREADS_SHOWN)
       .map(({ channel, parentChannelId, latest, updatedAt }) => {
         const tasks = this.#taskCountsOf(channel.id, hiddenAgentIdsJson, keepsCounts);
         return {

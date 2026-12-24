@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ed25519": "./src/ed25519.ts",
+    "./channel-thread-pages": "./src/channel-thread-pages.ts",
     "./feedback-approval": "./src/feedback-approval.ts",
     "./approval-tool": "./src/approval-tool.ts",
     "./skill-edits-approval": "./src/skill-edits-approval.ts",

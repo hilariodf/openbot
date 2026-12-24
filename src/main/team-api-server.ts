@@ -3991,6 +3991,10 @@ export class TeamApiServer {
 
   #signalSync(event: AgentEvent): void {
     const changes = event.type === "agents-changed" ? this.#agentsSyncChanges(event.agents) : syncChanges(event);
+    if (event.type === "channels-changed") {
+      const parentId = this.#options.channels?.store.parentId(event.channelId);
+      if (parentId && parentId !== event.channelId) this.#sync.changed(CHANNELS_SYNC_COLLECTION.name, [parentId]);
+    }
     if (!changes.length) return;
     for (const change of changes) {
       if (change === "all") this.#sync.changedAll();

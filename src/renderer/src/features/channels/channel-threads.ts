@@ -30,7 +30,10 @@ function threadStatus(thread: ChannelSideThread, waits: ThreadWaits): ThreadStat
 }
 
 function shownThreads(input: ChannelThreadsInput, channelId: string): ChannelSideThread[] {
-  return input.channels.threadsOf(channelId).filter((thread) => !input.tabs.hidden(thread.id));
+  return input.channels
+    .threadsOf(channelId)
+    .filter((thread) => !input.tabs.hidden(thread.id))
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
 function threadItem(thread: ChannelSideThread, waits: ThreadWaits): ThreadItem {
@@ -44,10 +47,8 @@ function threadItem(thread: ChannelSideThread, waits: ThreadWaits): ThreadItem {
   };
 }
 
-function sortedItems(threads: readonly ChannelSideThread[], waits: ThreadWaits): ThreadItem[] {
-  return threads
-    .map((thread) => threadItem(thread, waits))
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+function threadItems(threads: readonly ChannelSideThread[], waits: ThreadWaits): ThreadItem[] {
+  return threads.map((thread) => threadItem(thread, waits));
 }
 
 export function waitingChannelThread(input: ChannelThreadsInput, channelId: string): string | undefined {
@@ -95,7 +96,7 @@ export function sidebarChannelThreads(
   if (!channels.threadsSupported()) return undefined;
   return {
     threads: (channelId) =>
-      sortedItems(
+      threadItems(
         shownThreads(input, channelId).filter((thread) => !thread.archived),
         input.waits(),
       ),
@@ -124,7 +125,7 @@ export function channelConversationThreads(
   if (!channels.threadsSupported()) return undefined;
   const waits = input.waits();
   const all = shownThreads(input, channelId);
-  const items = sortedItems(
+  const items = threadItems(
     all.filter((thread) => !thread.archived),
     waits,
   );
@@ -159,7 +160,7 @@ export function channelConversationThreads(
   const header: ThreadHeaderProps = {
     threads: items,
     tabs: [...shownIds.flatMap((id) => known.get(id) ?? []), ...draftItem],
-    archived: sortedItems(
+    archived: threadItems(
       all.filter((thread) => thread.archived),
       waits,
     ),
@@ -218,6 +219,7 @@ export function besideChannelThread(
   thread: ChannelSideThread,
   channelName: string,
   view: ChannelConversation,
+  onRead: () => void,
   onSendFailed: (error: string) => void,
 ): SideThread | undefined {
   const agent = view.source.workers()[0]?.agent ?? view.source.voiceAgent() ?? view.mentionAgents()[0];
@@ -259,7 +261,7 @@ export function besideChannelThread(
       return false;
     },
     onStop: view.onStop,
-    onRead: undefined,
+    onRead,
     onRespondApproval: (decision) => view.onRespondToApproval(decision),
     contextState: undefined,
   };

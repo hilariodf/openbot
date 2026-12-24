@@ -86,6 +86,7 @@ export function createBesideChannels(main: ChannelsController, threadId: string)
     writeSelection: () => undefined,
     beforeOpen: () => undefined,
     remote: () => false,
+    canMarkRead: () => false,
     onList: undefined,
   });
   onCleanup(
@@ -332,6 +333,13 @@ export function createChannelsController(env: ChannelsEnvironment) {
         });
     }
   }
+  function markPageRead(page = state.page, id = refreshId): void {
+    if (!page) return;
+    const channelId = page.channel.id;
+    if (page.throughSequence <= (readThrough.get(channelId) ?? 0)) return;
+    readThrough.set(channelId, page.throughSequence);
+    void markRead(channelId, page.throughSequence, id, env.scopeKey());
+  }
   function startPageLoad(view: ChannelsState, loading: boolean): void {
     view.loading = loading;
     if (failedCommand) return;
@@ -433,10 +441,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
         if (parentId && inList(parentId)) void open(parentId);
       }
       if (selected && page && env.canMarkRead()) visitRead = selected;
-      if (selected && page && env.canMarkRead() && page.throughSequence > (readThrough.get(selected) ?? 0)) {
-        readThrough.set(selected, page.throughSequence);
-        void markRead(selected, page.throughSequence, id, account);
-      }
+      if (selected && page && env.canMarkRead()) markPageRead(page, id);
     } catch (error) {
       if (!disposed && account === env.scopeKey() && id === refreshId)
         setState((state) => {
@@ -454,7 +459,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     env.writeSelection(state.draft?.id === channelId ? state.draft.parentChannelId : channelId);
     keepPage(state.page);
     visitRead = null;
-    const kept = keptPages.get(channelId) ?? null;
+    const kept = keptPages.get(channelId) ?? (state.draft?.id === channelId ? draftPage(state.draft) : null);
     keptPages.delete(channelId);
     replaceLoadedPage = kept !== null;
     flush(() =>
@@ -497,6 +502,17 @@ export function createChannelsController(env: ChannelsEnvironment) {
     );
     if (state.selectedId === threadId) env.writeSelection(threadId);
   }
+  function draftPage(draft: { id: string; parentChannelId: string }): ChannelPage | null {
+    const parent = state.channels.find((channel) => channel.id === draft.parentChannelId);
+    if (!parent) return null;
+    const channel: Channel = {
+      ...snapshot(parent),
+      id: draft.id,
+      name: currentText().t("conversation.threads.new"),
+      parentChannelId: draft.parentChannelId,
+    };
+    return { channel, messages: [], tasks: [], olderCursor: null, throughSequence: 0 };
+  }
   function startThread(parentChannelId: string): void {
     const parent = state.channels.find((channel) => channel.id === parentChannelId);
     if (!threadsSupported() || !parent || parent.archived) return;
@@ -504,26 +520,17 @@ export function createChannelsController(env: ChannelsEnvironment) {
       if (state.selectedId !== state.draft.id) void open(state.draft.id);
       return;
     }
-    const id = crypto.randomUUID();
+    const draft = { id: crypto.randomUUID(), parentChannelId };
+    const page = draftPage(draft);
     env.beforeOpen();
     env.writeSelection(parentChannelId);
     keepPage(state.page);
     if (state.draft) keptPages.delete(state.draft.id);
     visitRead = null;
-    const channel: Channel = {
-      ...snapshot(parent),
-      id,
-      name: currentText().t("conversation.threads.new"),
-      parentChannelId,
-    };
     flush(() =>
       setState((state) => {
-        state.draft = { id, parentChannelId };
-        Object.assign(state, {
-          selectedId: id,
-          page: { channel, messages: [], tasks: [], olderCursor: null, throughSequence: 0 },
-          editing: null,
-        });
+        state.draft = draft;
+        Object.assign(state, { selectedId: draft.id, page, editing: null });
         startPageLoad(state, false);
       }),
     );
@@ -630,6 +637,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     const port = env.port();
     const before = state.page?.channel.id === input.channelId ? state.page.throughSequence : null;
     if (state.draft?.id === input.channelId) await createDraftThread(state.draft, input.text);
+    if (account !== env.scopeKey()) throw new Error(currentText().t("channel.error.action"));
     const channel = await port.agent.channelCommand(input);
     if (disposed || account !== env.scopeKey()) return port.agent.readChannel({ channelId: input.channelId });
     const listed = applyChannel(channel);
@@ -887,6 +895,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     startThread,
     dropDraft,
     commandThread,
+    markPageRead: () => markPageRead(),
     environment: env,
     markAllRead,
     agents: env.agents,

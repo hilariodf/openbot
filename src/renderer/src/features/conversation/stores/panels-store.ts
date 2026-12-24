@@ -36,7 +36,7 @@ import type {
 import { agentSkillsMode } from "../installed-skills-source";
 import { decodedPath, SHARED_FOLDER_PATH } from "../message-image-files";
 import { filePreviewQuoteId } from "../quoted-text";
-import { panelOwnerId } from "./composer-store";
+import { currentConversationTarget, panelOwnerId } from "./composer-store";
 
 const { t, errorMessage } = currentText();
 
@@ -500,9 +500,9 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
 
   async function previewAttachment(attachment: AttachmentSummary, place: FileTabPlace = "tab") {
     const ownerAgentId = panelOwnerId(deps.props);
-    if (!ownerAgentId || !canPreviewAttachment(attachment)) return;
+    const target = currentConversationTarget(deps.props);
+    if (!ownerAgentId || !target || !canPreviewAttachment(attachment)) return;
     const threadId = openingThreadId;
-    const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
     const generation = deps.nextFilePreviewGeneration();
     clearFileError(target, threadId);
     try {
@@ -527,10 +527,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
         subscribe: agent.onAttachmentDownload,
       };
     },
-    target: () => {
-      const agentId = panelOwnerId(deps.props);
-      return agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined;
-    },
+    target: () => currentConversationTarget(deps.props),
     onError: (error, target) => deps.setComposerError(errorMessage(error, t("attachment.error.open")), target),
   });
   const attachmentDownloads = attachmentFiles.downloads;
@@ -604,10 +601,10 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     copyWhenMissing?: AttachmentSummary,
   ) {
     const ownerAgentId = panelOwnerId(deps.props);
-    if (!ownerAgentId) return;
+    const target = currentConversationTarget(deps.props);
+    if (!ownerAgentId || !target) return;
     const threadId = openingThreadId;
-    const serverId = deps.props.server?.id ?? "local";
-    const target = { agentId: ownerAgentId, serverId };
+    const { serverId } = target;
     const request = fileRequest(ownerAgentId);
     clearFileError(target, threadId);
     void conversationRuntime(deps.props)
@@ -660,15 +657,14 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     lookup: WorkspaceLinkLookup = {},
   ) {
     const ownerAgentId = panelOwnerId(deps.props);
-    if (!agentId || !ownerAgentId) return;
+    const target = currentConversationTarget(deps.props);
+    if (!agentId || !ownerAgentId || !target) return;
     const threadId = openingThreadId;
     const copy = attachment && (() => openAttachedCopy(attachment, place));
     const after = fallback ?? copy;
     const next = SHARED_FOLDER_PATH.test(path)
       ? () => openSharedFile(decodedPath(path), place, after, undefined, lookup.copyWhenMissing)
       : after;
-    const serverId = deps.props.server?.id ?? "local";
-    const target = { agentId: ownerAgentId, serverId };
     const request = fileRequest(ownerAgentId);
     const agent = conversationRuntime(deps.props).agent;
     clearFileError(target, threadId);
@@ -746,8 +742,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
 
   function openWorkspaceFolder(path: string, agentId = previewWorkspaceAgentId(), place: FileTabPlace = "here") {
     const ownerAgentId = panelOwnerId(deps.props);
-    if (!agentId || !ownerAgentId) return;
-    const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
+    const target = currentConversationTarget(deps.props);
+    if (!agentId || !ownerAgentId || !target) return;
     const generation = deps.nextFilePreviewGeneration();
     deps.setComposerError(null, target);
     void conversationRuntime(deps.props)
@@ -993,9 +989,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function downloadMessageImageFile(file: MessageImageFile, agentId: string | undefined) {
-    const ownerAgentId = panelOwnerId(deps.props);
-    if (!ownerAgentId) return;
-    const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
+    const target = currentConversationTarget(deps.props);
+    if (!target) return;
     const agent = conversationRuntime(deps.props).agent;
     let request: Promise<void>;
     if (file.kind === "shared") request = agent.openSharedFile({ path: file.path, action: "download" });

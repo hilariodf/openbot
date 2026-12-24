@@ -2,11 +2,14 @@ import {
   CHANNEL_CHATS_CAPABILITY,
   type ChannelSideThread,
   canAdministerServer,
+  channelThreadTitle,
   parseChannelThreadCommand,
   type TeamRole,
 } from "@openbot/contracts/ipc";
+import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import {
   CHANNEL_THREADS_CAPABILITY,
+  CHANNEL_THREADS_PAGE_SIZE,
   CHANNEL_THREADS_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -29,7 +32,7 @@ export async function routeChannelThreads(
     throw new HttpError(400, sourceText("error.team.channelsUnsupported"));
   const body = await readJson(request);
   if (url.pathname === CHANNEL_THREADS_ROUTES.list)
-    return json(200, { threads: visibleChannelThreads(channels, member, hiddenAgentIds) });
+    return json(200, channelThreadPage(visibleChannelThreads(channels, member, hiddenAgentIds), body));
   const command = threadCommand(body);
   requireVisibleChannel(
     channels,
@@ -42,7 +45,23 @@ export async function routeChannelThreads(
   return json(200, {});
 }
 
+export function channelThreadPage(visible: readonly ChannelSideThread[], body: unknown) {
+  const after = isDynamicRecord(body) && isString(body.after) ? body.after : null;
+  const rest = visible
+    .filter((thread) => after === null || thread.id > after)
+    .sort((left, right) => (left.id < right.id ? -1 : 1));
+  const threads = rest.slice(0, CHANNEL_THREADS_PAGE_SIZE);
+  const last = threads.at(-1);
+  return { threads, ...(last && rest.length > threads.length ? { next: last.id } : {}) };
+}
+
 function threadCommand(body: unknown) {
+  if (
+    isDynamicRecord(body) &&
+    (body.type === "create" || body.type === "rename") &&
+    !(isString(body.title) && channelThreadTitle(body.title))
+  )
+    throw new HttpError(400, sourceText("error.backend.threadTitleRequired"));
   try {
     return parseChannelThreadCommand(body);
   } catch (error) {

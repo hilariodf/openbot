@@ -140,7 +140,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   const { appFocused } = usePlatform();
   createEffect(
     () => ({
-      messageId: appFocused() ? latestVisibleAgentMessageId(messages) : null,
+      messageId: !appFocused() ? null : thread()?.channel ? messages.at(-1)?.id : latestVisibleAgentMessageId(messages),
       read: thread()?.onRead,
     }),
     ({ messageId, read }) => {

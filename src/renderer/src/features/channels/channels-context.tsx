@@ -80,8 +80,10 @@ export function ChannelsProvider(props: ParentProps) {
           if (command.type === "send" && page?.channel.id === command.channelId) {
             for (const member of page.channel.members) noteAgentRequest(selectionServerId, member.agentId);
           }
-          return base.agent.channelCommand(command);
+          return base.agent.channelCommand(command, selectionServerId);
         },
+        channelThreadCommand: (command) =>
+          base.agent.channelThreadCommand?.(command, selectionServerId) ?? Promise.resolve(),
       },
     };
   };

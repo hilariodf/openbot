@@ -699,7 +699,9 @@ channel ID, as those of a channel are. The row keeps only its title (`name`), ar
 creation time. `ChannelStore` adds the members, the lead, the instructions, the folders and the other
 settings of the parent when it reads the row. A change of the parent thus applies to each thread, and
 `ChannelService` refuses a settings change of a thread. Archive, restore and delete of a channel also
-do the same to its threads. A thread that a person archived before the channel stays archived.
+do the same to its threads. A thread that a person archived before the channel stays archived. A delete
+first stops the work of the channel and of each thread, and then erases them. So a delete that is
+refused erases nothing, and no thread can be made while the channel is deleted.
 
 - `ChannelStore.ids()` gives all rows, for retention, scheduling and restart recovery. `listedIds()`,
   `list()` and `summaries()` give ordinary channels only. Use `ids()` only for work that must reach
@@ -713,10 +715,12 @@ do the same to its threads. A thread that a person archived before the channel s
   view that does not know threads opens the channel.
 - `channel-threads-v1` adds `POST /v1/channel-threads/list` and `/v1/channel-threads/command` (create,
   rename, archive, restore, delete). A member who sees the channel can use them, but only an owner or an
-  admin can delete. Messages go through the channel routes with the thread ID.
+  admin can delete. Messages go through the channel routes with the thread ID. The list has pages of 500
+  threads in the order of their IDs (`next`, `after`), after the host removes the threads of hidden
+  channels. `readChannelThreadPages` reads all of them.
 - A client without the capability never gets a thread as a channel. The host puts the agent contexts of
   the threads in `ChannelSummary.threads` of the parent, so the client shows their approvals and questions
-  in the channel. The phone app, the watch and the browser extension have no thread view, so the capability
+  in the channel. A change of a thread also sends the sync row of its channel to these clients. The phone app, the watch and the browser extension have no thread view, so the capability
   is in `TEAM_COMPUTER_ONLY_CAPABILITIES`.
 - An instance transfer does not carry the threads. The export says so for each channel that has some.
 

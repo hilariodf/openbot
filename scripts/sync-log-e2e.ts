@@ -30,13 +30,18 @@ import {
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import {
   encodeTeamCapabilitiesV10,
+  TEAM_CHANNEL_ATTENTION_CAPABILITY,
   TEAM_CONVERSATION_UNREAD_CAPABILITY,
   TEAM_HISTORY_EXTENT_CAPABILITY,
 } from "@openbot/contracts/team-protocol/current";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
 import { MESSAGE_DELETE_CAPABILITY, MESSAGE_DELETE_ROUTES } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { TEAM_REPLY_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/reply-steps-v1";
-import { SYNC_SNAPSHOT_KEY, type SyncLogSpec } from "@openbot/contracts/team-protocol/sync-collections";
+import {
+  CHANNELS_SYNC_COLLECTION,
+  SYNC_SNAPSHOT_KEY,
+  type SyncLogSpec,
+} from "@openbot/contracts/team-protocol/sync-collections";
 import { SYNC_LOG_META_CAPABILITY } from "@openbot/contracts/team-protocol/sync-log-meta-v1";
 import {
   AGENT_MESSAGES_SYNC_LOG,
@@ -835,6 +840,26 @@ try {
     assert.notEqual(window.olderCursor, null, "The channel window has no older cursor.");
     channelView.apply(window);
     return { rows: window.rows.length, olderCursor: window.olderCursor };
+  });
+
+  await step("A released client gets the agent context of a channel thread in the row of its channel.", async () => {
+    const socket = await openSync(memberToken, undefined, [...SYNC_CAPABILITIES, TEAM_CHANNEL_ATTENTION_CAPABILITY]);
+    const collection = CHANNELS_SYNC_COLLECTION.name;
+    const channelChanges = (incoming: SyncServerMessage): incoming is Changes =>
+      incoming.type === "sync-changes" && incoming.collection === collection;
+    socket.send({ type: "sync-subscribe", collection, have: [], more: false });
+    while (!(await socket.next(channelChanges)).synced);
+    const store = service.channels.store;
+    const thread = store.createThread(randomUUID(), store.get("channel-visible"), "Side");
+    store.update(thread);
+    const { threadId } = store.context(thread.id, visibleAgent.id);
+    service.emit("event", { type: "channels-changed", channelId: thread.id, revision: thread.revision });
+    const change = await socket.next(channelChanges);
+    const keys = change.upserts.map((entry) => entry.key);
+    assert.deepEqual(keys, ["channel-visible"]);
+    assert.ok(JSON.stringify(change.upserts).includes(threadId), "The channel row does not name the thread's context.");
+    await runCauseEffect(service.channels.deleteChannel(thread.id));
+    return { keys };
   });
 
   await step("older: each agent page equals the HTTP page, and the last page has olderCursor null", async () => {

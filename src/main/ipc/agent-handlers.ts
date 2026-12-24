@@ -20,7 +20,6 @@ import {
   decodeAgentSteeringModels,
   decodeChannel,
   decodeChannelPage,
-  decodeChannelSideThreadList,
   decodeChannelSummaries,
   decodeCreditsAskMuted,
   decodeSaveAgentProfileResult,
@@ -288,6 +287,7 @@ import {
 import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/workspace-only-process-limit-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
+import { decodeChannelThreadPage, readChannelThreadPages } from "@openbot/team-client/channel-thread-pages";
 import { meetActionSupported, meetCommand } from "@openbot/team-client/meet-transcript";
 import { retryOperationIds } from "@openbot/team-client/retry-operation-id";
 import { Effect } from "effect";
@@ -1134,11 +1134,13 @@ export function agentIpcHandlers({
         local: () => service.channels.store.sideThreads(host.channelActor().id, true),
         remote: async (serverId) => {
           if (!remoteServers.supportsCapability(serverId, CHANNEL_THREADS_CAPABILITY)) return [];
-          const threads = await runCauseEffect(
-            remoteServers.request(serverId, CHANNEL_THREADS_ROUTES.list, decodeChannelSideThreadList, {
-              method: "POST",
-              body: {},
-            }),
+          const threads = await readChannelThreadPages((body) =>
+            runCauseEffect(
+              remoteServers.request(serverId, CHANNEL_THREADS_ROUTES.list, decodeChannelThreadPage, {
+                method: "POST",
+                body,
+              }),
+            ),
           );
           remoteServers.sync.noteChannelThreads(
             serverId,
