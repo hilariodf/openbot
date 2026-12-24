@@ -84,7 +84,7 @@ function historySearchResult(texts: readonly string[], more: boolean): string {
     ...(more ? { nextCursor: "eyJ2ZXJzaW9uIjoxfQ" } : {}),
     next: "Each chat gives its newest match first. nextCursor continues this chat; a taskId searches another one further.",
   });
-  return historySearchSummary("openbot.history_search", result) ?? result;
+  return historySearchSummary("openbot.history_search", '{"query":"mango","limit":10}', result) ?? result;
 }
 const NO_WORD_MATCH = JSON.stringify({
   messages: [],

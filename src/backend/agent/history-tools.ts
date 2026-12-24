@@ -538,6 +538,7 @@ export class HistoryTools {
       waitingNote?: string;
       nextCursor?: string;
       more: boolean;
+      skippedChats?: number;
       next: string;
     } = {
       messages: [],
@@ -563,13 +564,13 @@ export class HistoryTools {
     const found: Array<{ conversation: SearchConversation; page: SearchPage }> = [];
     let currentCursor: string | null = null;
     let unread = false;
-    let allRead = true;
+    let skippedChats = 0;
     const waiting: WaitingEntry[] = [];
     for (const conversation of ordered) {
       if (found.length > limit) break;
       const page = yield* read(conversation, 1);
       if (page === null) {
-        allRead = false;
+        skippedChats += 1;
         continue;
       }
       if (conversation.threadId === currentThreadId) currentCursor = page.nextCursor;
@@ -578,6 +579,7 @@ export class HistoryTools {
       if (page.messages.length > 0) found.push({ conversation, page });
       else if (page.nextCursor !== null) unread = true;
     }
+    if (skippedChats > 0) result.skippedChats = skippedChats;
     const shown = found.slice(0, limit);
     let spare = limit - shown.length;
     for (const item of shown) {
@@ -618,7 +620,9 @@ export class HistoryTools {
     } else if (currentCursor !== null) result.nextCursor = currentCursor;
     if (result.messages.length === 0 && !result.waiting && !result.more)
       result.next =
-        allRead && after === null && isOneWord(input.query) ? NO_WORD_MATCH : `${NO_MATCH_HINT} ${result.next}`;
+        skippedChats === 0 && after === null && isOneWord(input.query)
+          ? NO_WORD_MATCH
+          : `${NO_MATCH_HINT} ${result.next}`;
     return openBotToolResult(result);
   }).bind(this);
 

@@ -879,7 +879,7 @@ export function toolInputText(item: ThreadItem, redact: (text: string) => string
   if (input === undefined || input === null) return null;
   const raw = isString(input) ? input : JSON.stringify(input);
   if (raw.length > FAILURE_WINDOW) return null;
-  return redact(raw).trim().slice(0, CONVERSATION_TRACE_TEXT_LIMIT) || null;
+  return redact(raw).trim() || null;
 }
 
 export function toolCallName(item: ThreadItem): string | null {

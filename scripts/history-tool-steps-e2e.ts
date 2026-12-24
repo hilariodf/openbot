@@ -166,6 +166,7 @@ try {
   const read = await page("history_read", { messageId: image.id, includeWorkSteps: true });
   assert.match(String(read.messages[0]?.workSteps), /youart\.run_project_workflow .*\(completed\)/);
   assert.equal((await page("history_read", { messageId: image.id })).messages[0]?.matchedTools, undefined);
+  let skippedChats: unknown;
   const nextOf = async (query: string, after?: string) => {
     const response = await runCauseEffect(
       history.searchAll(agent.id, threadId, { query, ...(after ? { after } : {}) }),
@@ -174,9 +175,11 @@ try {
     assert.ok(item?.type === "inputText");
     const result = JSON.parse(item.text);
     assert.ok(isDynamicRecord(result) && result.more === false && typeof result.next === "string");
+    skippedChats = result.skippedChats;
     return result.next;
   };
   const oneWord = await nextOf("mango");
+  assert.equal(skippedChats, undefined);
   assert.match(oneWord, /^This search of your chats is complete\./);
   assert.doesNotMatch(oneWord, /nextCursor|Search again/);
   const suggestsAnother = /Search again with fewer or shorter words\..*nextCursor/;
@@ -204,6 +207,7 @@ try {
   ];
   const unread = await nextOf("mango");
   assert.match(unread, suggestsAnother, "A chat that OpenBot could not read keeps the search open.");
+  assert.equal(skippedChats, 1);
   await mkdir(out, { recursive: true });
   await writeFile(
     join(out, "report.json"),

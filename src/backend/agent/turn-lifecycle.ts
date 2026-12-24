@@ -6831,7 +6831,12 @@ export class TurnLifecycle {
                     item,
                     (text) => redactText(this.#hooks.redactMcp(text)),
                     (text) =>
-                      routineResultSummary(toolCallName(item), text) ?? historySearchSummary(toolCallName(item), text),
+                      routineResultSummary(toolCallName(item), text) ??
+                      historySearchSummary(
+                        toolCallName(item),
+                        toolInputText(item, (input) => input),
+                        text,
+                      ),
                   )
                 : null,
               evidence: completed ? toolEvidence(item) : null,

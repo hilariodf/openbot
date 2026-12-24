@@ -96,11 +96,11 @@ describe("toolInputText", () => {
     }
   });
 
-  it("masks a secret that the cut would divide, and leaves out a very long input", () => {
-    const filler = "x ".repeat((CONVERSATION_TRACE_TEXT_LIMIT - 20) / 2);
-    const text = toolInputText(call({ text: `${filler}${secret}` }), redactInput);
-    expect(text).toContain("•••");
-    expect(text).not.toContain(secret.slice(0, 6));
+  it("keeps a long input whole and masked, and leaves out a very long input", () => {
+    const filler = "x ".repeat(CONVERSATION_TRACE_TEXT_LIMIT);
+    const text = toolInputText(call({ text: `${filler}${secret}`, page: 2 }), redactInput);
+    expect(text).toBe(JSON.stringify({ text: `${filler}•••`, page: 2 }));
+    expect(redactInput(text ?? "")).toBe(text);
     expect(toolInputText(call({ content: "x ".repeat(20_000) }), redactInput)).toBeNull();
   });
 

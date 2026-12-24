@@ -6575,10 +6575,14 @@ try {
       const steps = /<tool-steps>\n([\s\S]*?)\n<\/tool-steps>/.exec(text)?.[1]?.split("\n") ?? [];
       return { steps, explained: text.includes("Compare the inputs") };
     };
-    const search = (limit: number, outcome: { error: string } | { result: string }) => ({
+    const search = (
+      limit: number,
+      outcome: { error: string } | { result: string },
+      scope: Record<string, string> = {},
+    ) => ({
       namespace: "openbot",
       tool: "tool_call",
-      arguments: { name: "openbot.history_search", arguments: { query: "mango", limit } },
+      arguments: { name: "openbot.history_search", arguments: { query: "mango", limit, ...scope } },
       ...outcome,
     });
     const listed = { namespace: "shop", tool: "list_orders", arguments: { page: 1 }, result: "No orders." };
@@ -6606,37 +6610,54 @@ try {
       threads?: string[];
       more?: boolean;
       nextCursor?: string | null;
+      skippedChats?: number;
     }
-    const summarized = async (result: SearchResult) =>
-      (await stepsShown([search(10, { result: JSON.stringify(result) })])).steps[0]?.split(/(?<=\{)"/)[0];
+    const summarized = async (result: SearchResult, scope?: Record<string, string>) =>
+      (await stepsShown([search(10, { result: JSON.stringify(result) }, scope)])).steps[0]?.split(/(?<=\{)"/)[0];
     const summaries = {
       allChats: await summarized({ messages, more: false }),
       allChatsMore: await summarized({ messages, more: true }),
-      oneChat: await summarized({ messages, nextCursor: null }),
-      oneChatMore: await summarized({ messages, nextCursor: "older" }),
+      oneChat: await summarized({ messages, nextCursor: null }, { taskId: "main" }),
+      oneChatMore: await summarized({ messages, nextCursor: "older" }, { taskId: "main" }),
+      timeWindow: await summarized({ messages, more: false }, { after: "24h" }),
+      lastPage: await summarized({ messages, nextCursor: null }, { cursor: "older" }),
+      skippedChat: await summarized({ messages, more: false, skippedChats: 1 }),
       noMatch: await summarized({ messages: [], more: false }),
       chatList: await summarized({ threads: [], nextCursor: null }),
       unknown: await summarized({ messages }),
     };
-    const raw = "- openbot.history_search → {";
+    const shown = (fact: string) => `- openbot.history_search → ${fact}{`;
     assert.deepEqual(summaries, {
-      allChats: "- openbot.history_search → all matches, the tool reports no more: 1 message. {",
-      allChatsMore: "- openbot.history_search → part of the matches, the tool reports more: 1 message. {",
-      oneChat:
-        "- openbot.history_search → all matches in the one chat that this step searched, the tool reports no more: 1 message. {",
-      oneChatMore:
-        "- openbot.history_search → part of the matches in the one chat that this step searched, the tool reports more: 1 message. {",
-      noMatch: raw,
-      chatList: raw,
-      unknown: raw,
+      allChats: shown("all matches, the tool reports no more: 1 message. "),
+      allChatsMore: shown("part of the matches, the tool reports more: 1 message. "),
+      oneChat: shown("only matches in one chat, the tool reports no more: 1 message. "),
+      oneChatMore: shown("part of the matches, the tool reports more: 1 message. "),
+      timeWindow: shown("only matches in a time window, the tool reports no more: 1 message. "),
+      lastPage: shown("only matches in the last page, the tool reports no more: 1 message. "),
+      skippedChat: shown("only matches in the chats that OpenBot could read, the tool reports no more: 1 message. "),
+      noMatch: shown(""),
+      chatList: shown(""),
+      unknown: shown(""),
     });
+    const order = (orderId: number, outcome: { error: string } | { result: string }) => ({
+      namespace: "shop",
+      tool: "update_order",
+      arguments: { orderId, note: "leave at the door ".repeat(60) },
+      ...outcome,
+    });
+    const longInputs = await stepsShown([order(101, { error: "Timed out." }), order(102, { result: "Saved." })]);
+    assert.match(
+      String(longInputs.steps[0]),
+      /^- shop\.update_order with input \{"orderId":101,"note":"leave .*Timed out/,
+    );
+    assert.match(String(longInputs.steps[1]), /^- shop\.update_order with input \{"orderId":102,"note":"leave .*Saved/);
     const secret = await stepsShown([
       { namespace: "shop", tool: "sign_in", arguments: { user: "ada", password: "plum-tree-42" }, error: "Refused." },
     ]);
     assert.deepEqual(secret.steps, [
       '- shop.sign_in with input {"user":"ada","password":"[redacted]"} (failed: Refused.)',
     ]);
-    return { retried, worked, summaries, secret };
+    return { retried, worked, summaries, longInputs, secret };
   });
 
   await check("a restart while a continuation waits completes the request with no new turn", async () => {

@@ -7,7 +7,7 @@ import {
   type ConversationTraceStep,
   isRoutineFields,
 } from "@openbot/contracts/ipc";
-import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
+import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import type { UiBlockSpec } from "@openbot/contracts/ui-blocks";
 import { Schema } from "effect";
 import { isWithin } from "../workspace-paths";
@@ -164,20 +164,38 @@ export function routineResultSummary(tool: string | null, result: string): strin
 
 const HISTORY_SEARCH_TOOL = "openbot.history_search";
 
-export function historySearchSummary(tool: string | null, result: string): string | null {
-  if (tool !== HISTORY_SEARCH_TOOL) return null;
-  let search: unknown;
+function parsedRecord(text: string | null): DynamicRecord | null {
+  if (text === null) return null;
+  let value: unknown;
   try {
-    search = JSON.parse(result);
+    value = JSON.parse(text);
   } catch {
     return null;
   }
-  if (!isDynamicRecord(search) || !Array.isArray(search.messages) || search.messages.length === 0) return null;
+  return isDynamicRecord(value) ? value : null;
+}
+
+export function historySearchSummary(tool: string | null, input: string | null, result: string): string | null {
+  if (tool !== HISTORY_SEARCH_TOOL) return null;
+  const search = parsedRecord(result);
+  if (!search || !Array.isArray(search.messages) || search.messages.length === 0) return null;
   const more = search.more === true || isString(search.nextCursor);
   if (!more && search.more !== false && search.nextCursor !== null) return null;
+  const sent = parsedRecord(input);
+  const limits = [
+    ...(sent ? [] : ["what this step searched"]),
+    ...(sent?.taskId ? ["one chat"] : []),
+    ...(sent?.after ? ["a time window"] : []),
+    ...(sent?.cursor ? ["the last page"] : []),
+    ...(search.skippedChats ? ["the chats that OpenBot could read"] : []),
+  ];
   const found = `${search.messages.length} ${search.messages.length === 1 ? "message" : "messages"}`;
-  const place = typeof search.more === "boolean" ? "" : " in the one chat that this step searched";
-  return `${more ? "part of the matches" : "all matches"}${place}, the tool reports ${more ? "more" : "no more"}: ${found}. ${result}`;
+  const lead = more
+    ? "part of the matches"
+    : limits.length > 0
+      ? `only matches in ${limits.join(", ")}`
+      : "all matches";
+  return `${lead}, the tool reports ${more ? "more" : "no more"}: ${found}. ${result}`;
 }
 
 const clip = (text: string, limit: number) =>
