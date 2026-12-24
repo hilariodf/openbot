@@ -361,8 +361,6 @@ const ACP_OWN_REPLY_SETTLE_MS = 3_000;
 
 const ACP_OWN_REPLY_QUIET_MS = 2 * 60_000;
 
-const ACP_UNMARKED_REPLY_QUIET_MS = 30_000;
-
 const ACP_LATE_REPLY_TEXT_MS = 1_000;
 
 const ACP_WORK_HOLD_POLL_MS = 60_000;
@@ -744,14 +742,8 @@ function resetResponses(turn: AcpTurn): void {
   turn.backgroundEnded = false;
 }
 
-function ownReplyQuietMs(thread: AcpThread, turn: AcpTurn): number {
-  if (turn.ownReply === "ended") return ACP_OWN_REPLY_SETTLE_MS;
-  const endsUnmarked = turn.awaitedOwnReply && thread.promptsOutlivingTurn === 0 && turn.text.trim() !== "";
-  return endsUnmarked ? ACP_UNMARKED_REPLY_QUIET_MS : ACP_OWN_REPLY_QUIET_MS;
-}
-
-function ownReplyQuiet(thread: AcpThread, turn: AcpTurn): boolean {
-  const quietMs = ownReplyQuietMs(thread, turn);
+function ownReplyQuiet(turn: AcpTurn): boolean {
+  const quietMs = turn.ownReply === "ended" ? ACP_OWN_REPLY_SETTLE_MS : ACP_OWN_REPLY_QUIET_MS;
   if (turn.waitingOnUser > 0 || Date.now() - turn.lastActivityAt < quietMs) return false;
   return [...turn.toolItems.values()].every((item) => item.toolKind === "execute");
 }
@@ -4494,7 +4486,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (thread.activeTurn !== turn || turn.completing || turn.stopped) return "none";
       if (turn.steerReplies.length > 0) return "steered";
       if (turn.ownReply !== "none") {
-        if (!ownReplyQuiet(thread, turn)) continue;
+        if (!ownReplyQuiet(turn)) continue;
         if (turn.ownReply !== "reported") return "replied";
         if (thread.promptsOutlivingTurn === 0) return "changed";
         if (this.#earlierCommandRuns(thread)) return "replied";

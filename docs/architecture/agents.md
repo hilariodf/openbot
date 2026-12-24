@@ -2373,8 +2373,7 @@ that sent it. If the CLI refuses the old prompt during the reply after the comma
 error. OpenBot sends no background wake prompt while such an old prompt is open. A reply that comes while a
 command still runs, such as a timer report, keeps the wait. A later turn that fails also keeps it, unless the
 user stopped that turn or OpenBot cancelled the session. After a failed turn no prompt is open, and the CLI
-sends no `usage_update` for its report, so that report ends after `ACP_UNMARKED_REPLY_QUIET_MS` (30 s) with no
-update. Threads, teammate requests, channels, chat apps,
+sends no `usage_update` for its report, so that report ends after `ACP_OWN_REPLY_QUIET_MS` with no update. Threads, teammate requests, channels, chat apps,
 routines and plan continuations keep the turn open, as their result must be complete.
 `scripts/antigravity-background-command-e2e.ts` checks a CLI that holds its prompt.
 

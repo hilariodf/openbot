@@ -275,9 +275,15 @@ async function messageAfterFailedTurn(): Promise<Seen[]> {
 
 async function reportAfterFailedTurn(): Promise<Seen[]> {
   const own = await failTurnDuringCommand("report-after-failure");
+  let shown = "";
+  own.client.on("notification", ({ method, params }: AppServerNotification) => {
+    if (method === "item/agentMessage/delta") shown += getString(params, "delta") ?? "";
+  });
   await own.signal("end");
-  await own.turns(3);
-  assert.equal(finalAnswers(own.seen).at(-1), "The command finished by itself.");
+  await waitFor(
+    () => shown === "The command finished by itself.",
+    "the report of the command shows after a failed turn",
+  );
   assert.equal(await waits(own.client, own.thread), false);
   return own.seen;
 }
