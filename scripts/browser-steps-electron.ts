@@ -941,27 +941,28 @@ async function main(): Promise<void> {
     recordCases("user-back-keeps-slow-page-loading");
 
     phase("user-back-inside-loading-page");
-    await runCauseEffect(host.loadUrl(slow.tab.id, `${origin}/form`));
+    const inPage = await open("/form");
     const loadingPage = await call("navigate", {
-      tabId: slow.tab.id,
+      tabId: inPage.tab.id,
       url: `${origin}/slow-console`,
       timeoutMs: 1_000,
     });
     assert.equal(loadingPage.success, true, text(loadingPage));
-    await slow.contents.mainFrame.executeJavaScript(
+    await inPage.contents.mainFrame.executeJavaScript(
       `for (const view of [1, 2, 3]) history.pushState({}, "", "/slow-console?view=" + view)`,
       true,
     );
     const inPageStartedAt = Date.now();
-    await runCauseEffect(host.navigate(slow.tab.id, "back"));
-    await runCauseEffect(host.navigate(slow.tab.id, "back"));
-    const afterInPageBack = await call("snapshot", { tabId: slow.tab.id, image: "never" });
+    await runCauseEffect(host.navigate(inPage.tab.id, "back"));
+    await runCauseEffect(host.navigate(inPage.tab.id, "back"));
+    const afterInPageBack = await call("snapshot", { tabId: inPage.tab.id, image: "never" });
     measurements.inPageBacksMs = Date.now() - inPageStartedAt;
     assert.equal(afterInPageBack.success, true, text(afterInPageBack));
-    assert.equal(slow.contents.getURL(), `${origin}/slow-console?view=1`);
-    assert.equal(slow.contents.isLoading(), true, "Back inside a page stopped its load.");
+    assert.equal(inPage.contents.getURL(), `${origin}/slow-console?view=1`);
+    assert.equal(inPage.contents.isLoading(), true, "Back inside a page stopped its load.");
     assert(measurements.inPageBacksMs < 5_000, "Back inside a loading page blocked the tab until its load limit.");
     recordCases("user-back-inside-loading-page-keeps-tab-free");
+    await close(inPage.tab.id);
     await close(slow.tab.id);
 
     phase("tab-sleep");
