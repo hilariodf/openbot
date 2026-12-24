@@ -47,6 +47,7 @@ import {
 import { AGENT_BACKGROUND_WORK_CAPABILITY } from "@openbot/contracts/team-protocol/agent-background-work-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { AGENT_PLAN_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-plan-steps-v1";
+import { AGENT_WORKING_LIST_CAPABILITY } from "@openbot/contracts/team-protocol/agent-working-list-v1";
 import { teamProtocolCapabilityLimit } from "@openbot/contracts/team-protocol/capability-limits";
 import {
   AGENT_ERROR_LINK_CAPABILITY,
@@ -764,6 +765,7 @@ try {
       { agentId: duplicate.copyId, taskId: "thread-copy", since: 1_700_000_000_000 },
     ],
     planSteps: [sourcePlanStep, { agentId: duplicate.copyId, turnId: "turn-copy", current: 1, total: 3 }],
+    workingAgents: [{ agentId: source.id }, { agentId: duplicate.copyId }],
   });
 
   async function currentRuntimeSnapshot(capabilities: readonly string[]): Promise<JsonObject> {
@@ -938,6 +940,45 @@ try {
       ...wire,
       snapshot: { ...snapshot, planSteps: [{ botId: source.id, turnId: "turn-source", current: 5, total: 4 }] },
     };
+    assert.equal(decodeTeamProtocolV8BaseCurrentEvent(malformed).kind, "invalid");
+    return { relayed: relayed.status, malformed: "invalid" };
+  });
+
+  await step("agent-working-list-v1: a v10 client gets each working agent that it can see", async () => {
+    const capabilities = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10);
+    assert.ok(capabilities.includes(AGENT_WORKING_LIST_CAPABILITY), "A v10 client does not ask for it.");
+    assert.ok(
+      !teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(AGENT_WORKING_LIST_CAPABILITY),
+      "A protocol 9 client asks for agent-working-list-v1.",
+    );
+    await setCopyAccess("none");
+    try {
+      const wire = await currentRuntimeSnapshot(capabilities);
+      const decoded = decodeTeamProtocolV8BaseCurrentEvent(wire);
+      assert.ok(
+        decoded.kind === "known" && decoded.event.type === "runtime-snapshot",
+        `The v10 snapshot did not decode: ${JSON.stringify(wire)}.`,
+      );
+      assert.deepEqual(decoded.event.snapshot.workingAgents, [{ agentId: source.id }], "Not the visible agent only.");
+      const without = await currentRuntimeSnapshot(
+        capabilities.filter((capability) => capability !== AGENT_WORKING_LIST_CAPABILITY),
+      );
+      assert.ok(!Object.hasOwn(record(without.snapshot, "snapshot"), "workingAgents"), "A client without it got it.");
+      return { workingAgents: decoded.event.snapshot.workingAgents, without: "released" };
+    } finally {
+      await setCopyAccess("manage");
+    }
+  });
+
+  await step("agent-working-list-v1: a WebRTC event follows the capability; a bad value fails closed", async () => {
+    const wire = await currentRuntimeSnapshot(teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10));
+    const relayed = decodeTeamProtocolV8CurrentEvent(createTeamProtocolV8Event(1, wire, { workingAgents: true }));
+    assert.ok(relayed.status === "known" && relayed.event.type === "runtime-snapshot");
+    assert.ok(relayed.event.snapshot.workingAgents?.some((entry) => entry.agentId === source.id));
+    const without = createTeamProtocolV8Event(2, wire, {});
+    assert.ok(without.type === "event" && !JSON.stringify(without.payload).includes("workingAgents"));
+    const snapshot = record(wire.snapshot, "snapshot");
+    const malformed = { ...wire, snapshot: { ...snapshot, workingAgents: [{ botId: 5 }] } };
     assert.equal(decodeTeamProtocolV8BaseCurrentEvent(malformed).kind, "invalid");
     return { relayed: relayed.status, malformed: "invalid" };
   });

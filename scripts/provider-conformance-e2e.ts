@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { SessionUpdate } from "@agentclientprotocol/sdk";
 import { AGENT_PROVIDERS } from "@openbot/contracts/agent-providers";
 import type { AgentProviderId, McpServerConfig } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { isMissingProviderSessionError } from "../src/backend/agent/thread-items";
 import type { AgentClient } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
@@ -489,6 +490,11 @@ async function shownReplies(
     client.off("notification", onNotification);
     assert.equal(turn.status, status, `Unexpected end of the turn for ${JSON.stringify(steps)}`);
     assert.deepEqual(seen, expected);
+    if (steps.includes(MODEL_NOT_FOUND))
+      assert.ok(
+        turn.error?.startsWith(sourceText("error.provider.antigravityModelUnavailable", { detail: "" })),
+        `antigravity: a missing model shows one Gemini message: ${turn.error}`,
+      );
     assert.equal(unfinished.size, 0, "Each reply that starts also completes.");
     turns.push(seen);
   }
@@ -591,6 +597,16 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
   assert.equal(switchedTurn.error, null, `${label}: the turn on the other model succeeds.`);
   assert.equal(switched.status, "completed", `${label}: the turn on the other model completes.`);
   assert.equal(switched.agentModel, "fake-beta", `${label}: the agent runs the selected model.`);
+
+  if (driver.provider === "acp") {
+    const missingModel = await runTurn(client, thread, { model: beta, text: "missing model" });
+    assert.equal(missingModel.status, "failed", `${label}: a missing model fails the turn.`);
+    assert.match(
+      missingModel.error ?? "",
+      /^.+ could not find the model Fake Beta\. Choose another model for this agent, .+\nmodel 'fake-beta' not found$/u,
+      `${label}: a missing model shows a plain message with the reason.`,
+    );
+  }
 
   const antigravity = driver.provider === "antigravity";
   const goalMarkers = antigravity ? await shownReplies(client, thread, beta, GOAL_MARKER_TURNS) : undefined;

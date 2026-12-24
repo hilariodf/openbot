@@ -1,4 +1,5 @@
-import { uptime } from "node:os";
+import { existsSync } from "node:fs";
+import { homedir, uptime } from "node:os";
 import { join, resolve } from "node:path";
 import { parseInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import {
@@ -368,6 +369,14 @@ if (developmentRemoteDebuggingPort) {
 if (configureLinuxPasswordStore()) {
   const desktop = process.env.XDG_CURRENT_DESKTOP ?? "";
   logger.info(`Using gnome-libsecret because Chromium did not select a keyring for "${desktop}".`);
+}
+if (
+  !app.isPackaged &&
+  process.platform === "darwin" &&
+  !existsSync(join(homedir(), "Library", "Keychains", "login.keychain-db"))
+) {
+  app.commandLine.appendSwitch("use-mock-keychain");
+  logger.info("Using a mock keychain because the home folder has no login keychain.");
 }
 if (commandLineUserDataDirectory) {
   app.setPath("userData", resolve(commandLineUserDataDirectory));

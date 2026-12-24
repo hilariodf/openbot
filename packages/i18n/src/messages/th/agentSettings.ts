@@ -81,7 +81,12 @@ export const messages = {
   "agentSettings.backupModels.intro": "เมื่อ {model} ถึงขีดจำกัดการใช้งานก่อนที่ {name} จะเริ่มเขียน {name} จะถามคุณว่าจะใช้โมเดลใด",
   "agentSettings.backupModels.introAutomatic":
     "เมื่อ {model} ถึงขีดจำกัดการใช้งานหรือขีดจำกัดค่าใช้จ่าย {name} จะเปลี่ยนไปใช้โมเดลแรกที่ใช้ได้ตามลำดับ {name} อาจเปลี่ยนด้วยเมื่อ {model} ล้มเหลวเพราะข้อผิดพลาดจากผู้ให้บริการ",
+  "agentSettings.backupModels.introLowUsage":
+    "เมื่อ {model} เหลือขีดจำกัดการใช้งาน {percent} หรือน้อยกว่า {name} จะเริ่มข้อความถัดไปด้วยโมเดลแรกที่ใช้ได้ตามลำดับ และจะกลับไปใช้ {model} หลังจากรีเซ็ต {name} อาจเปลี่ยนด้วยเมื่อ {model} ล้มเหลวเพราะข้อผิดพลาดจากผู้ให้บริการ",
   "agentSettings.backupModels.ask": "ถามก่อนเปลี่ยน",
+  "agentSettings.backupModels.switchAt": "เปลี่ยนเมื่อ",
+  "agentSettings.backupModels.switchAtLimit": "ถึงขีดจำกัด",
+  "agentSettings.backupModels.switchAtPercent": "เหลือ {percent}",
   "agentSettings.backupModels.order": "ลำดับ",
   "agentSettings.backupModels.listLabel": "โมเดลสำรองตามลำดับ",
   "agentSettings.backupModels.position": "โมเดลสำรอง {position}",

@@ -82,7 +82,12 @@ export const messages = {
     "{name} が書き始める前に {model} が使用量の上限に達した場合、{name} はどのモデルを使うかを確認します。",
   "agentSettings.backupModels.introAutomatic":
     "{model} が使用量または支出の上限に達した場合、{name} は順番の中で最初に使えるモデルに切り替えます。{model} がプロバイダーのエラーで失敗した場合も切り替えることがあります。",
+  "agentSettings.backupModels.introLowUsage":
+    "{model} の使用量の上限までの残りが {percent} 以下になると、{name} は次のメッセージを順番の中で最初に使えるモデルで始めます。リセット後は {model} に戻ります。{model} がプロバイダーのエラーで失敗した場合も切り替えることがあります。",
   "agentSettings.backupModels.ask": "切り替える前に確認",
+  "agentSettings.backupModels.switchAt": "切り替える時点",
+  "agentSettings.backupModels.switchAtLimit": "上限に達した時",
+  "agentSettings.backupModels.switchAtPercent": "残り {percent}",
   "agentSettings.backupModels.order": "順番",
   "agentSettings.backupModels.listLabel": "バックアップモデル（順番）",
   "agentSettings.backupModels.position": "バックアップモデル {position}",

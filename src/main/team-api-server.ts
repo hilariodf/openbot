@@ -45,6 +45,7 @@ import { AGENT_BACKGROUND_WORK_CAPABILITY } from "@openbot/contracts/team-protoc
 import {
   AGENT_BACKUP_MODEL_EFFORT_CAPABILITY,
   AGENT_BACKUP_MODELS_CAPABILITY,
+  AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY,
 } from "@openbot/contracts/team-protocol/agent-backup-models-v1";
 import { AGENT_BUILTIN_MEMORY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-builtin-memory-v1";
 import { AGENT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-colors-v1";
@@ -87,6 +88,7 @@ import { AGENT_THREAD_UNREAD_CAPABILITY } from "@openbot/contracts/team-protocol
 import { AGENT_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { AGENT_VOICES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-voices-v1";
 import { AGENT_WAITS_EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-waits-events-v1";
+import { AGENT_WORKING_LIST_CAPABILITY } from "@openbot/contracts/team-protocol/agent-working-list-v1";
 import { ANTIGRAVITY_ACCOUNT_CODE_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/antigravity-account-code-sign-in-v1";
 import { ANTIGRAVITY_CODE_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/antigravity-code-sign-in-v1";
 import { APP_STUDIO_SETTING_CAPABILITY } from "@openbot/contracts/team-protocol/app-studio-setting-v1";
@@ -507,6 +509,10 @@ import {
   CONVERSATION_PAGE_META_SYNC_COLLECTION,
 } from "@openbot/contracts/team-protocol/sync-logs";
 import { decodeSyncClientMessage, SYNC_CAPABILITY, syncName } from "@openbot/contracts/team-protocol/sync-v1";
+import {
+  TEAMMATE_THREADS_CAPABILITY,
+  withRecipientThreads,
+} from "@openbot/contracts/team-protocol/teammate-threads-v1";
 import {
   TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
   withUiBlockAdminActions,
@@ -2489,6 +2495,7 @@ export class TeamApiServer {
         contextUsage: capabilities.has(TEAM_CONTEXT_USAGE_CAPABILITY),
         backgroundWork: capabilities.has(AGENT_BACKGROUND_WORK_CAPABILITY),
         planSteps: capabilities.has(AGENT_PLAN_STEPS_CAPABILITY),
+        workingAgents: capabilities.has(AGENT_WORKING_LIST_CAPABILITY),
         usageTertiary: capabilities.has(TEAM_USAGE_TERTIARY_CAPABILITY),
         usageGroups: capabilities.has(TEAM_USAGE_GROUPS_CAPABILITY),
         usageReadFailed: capabilities.has(TEAM_USAGE_READ_FAILED_CAPABILITY),
@@ -2554,9 +2561,12 @@ export class TeamApiServer {
     const withAnsweringAgents = capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)
       ? withPromptAnsweringAgents(withCloseReasons, source)
       : withCloseReasons;
-    const withVoice = capabilities.has(VOICE_MESSAGE_AUDIO_CAPABILITY)
-      ? withVoiceRecordings(withAnsweringAgents, source)
+    const withThreads = capabilities.has(TEAMMATE_THREADS_CAPABILITY)
+      ? withRecipientThreads(withAnsweringAgents, source)
       : withAnsweringAgents;
+    const withVoice = capabilities.has(VOICE_MESSAGE_AUDIO_CAPABILITY)
+      ? withVoiceRecordings(withThreads, source)
+      : withThreads;
     const withDimensions = capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)
       ? withAttachmentDimensions(withVoice, source, this.#attachmentSizes, this.#thumbhashesFor(capabilities))
       : withVoice;
@@ -2957,7 +2967,7 @@ export class TeamApiServer {
           !connection.capabilities.has("hosted-site-event-markers") ||
           event.snapshot.messages.some((message) => !markerSupported(message.itemType, connection.capabilities)))
       ) {
-        const key = `${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(USAGE_READING_MARKERS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_CLOSE_REASON_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${showsStudioProjects(connection.capabilities)}:${encodingOptions.preserveSemanticTags}`;
+        const key = `${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(USAGE_READING_MARKERS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_CLOSE_REASON_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)}:${connection.capabilities.has(TEAMMATE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${showsStudioProjects(connection.capabilities)}:${encodingOptions.preserveSemanticTags}`;
         let filtered = filteredConversationPayloads.get(key);
         if (!filtered) {
           filtered = encodeEvent(
@@ -4301,6 +4311,7 @@ export class TeamApiServer {
         if (capability === AGENT_HOST_SETTINGS_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
         if (capability === AGENT_BACKUP_MODELS_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
         if (capability === AGENT_BACKUP_MODEL_EFFORT_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
+        if (capability === AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
         if (capability === AGENT_TASK_LIMIT_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
         if (capability === AGENT_NEW_CHAT_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
         if (capability === AGENT_PLAN_CARD_CAPABILITY) return this.#options.admin?.agentHost !== undefined;
@@ -4794,6 +4805,7 @@ const EVENT_ENCODING_CAPABILITIES = [
   TEAM_CONTEXT_USAGE_CAPABILITY,
   AGENT_BACKGROUND_WORK_CAPABILITY,
   AGENT_PLAN_STEPS_CAPABILITY,
+  AGENT_WORKING_LIST_CAPABILITY,
   TEAM_USAGE_GROUPS_CAPABILITY,
   TEAM_USAGE_READ_FAILED_CAPABILITY,
   TEAM_USAGE_READ_FAILED_REASON_CAPABILITY,
@@ -4819,6 +4831,7 @@ const EVENT_ENCODING_CAPABILITIES = [
   TEAM_PROMPT_DETAIL_CAPABILITY,
   TEAM_PROMPT_CLOSE_REASON_CAPABILITY,
   TEAM_PROMPT_ANSWERED_BY_CAPABILITY,
+  TEAMMATE_THREADS_CAPABILITY,
   QUEUE_HOLD_CAPABILITY,
   QUEUE_HOLD_SIGN_IN_CAPABILITY,
   QUEUE_WELCOME_CAPABILITY,

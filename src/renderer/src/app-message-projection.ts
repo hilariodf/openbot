@@ -440,6 +440,7 @@ function chatActionMarker(
       replyToMessageId: message.exchange.replyToMessageId,
       expectsReply: message.exchange.expectsReply !== false,
       ...(message.exchange.senderTaskId === undefined ? {} : { senderTaskId: message.exchange.senderTaskId }),
+      ...(message.exchange.recipientThread === undefined ? {} : { recipientThread: message.exchange.recipientThread }),
     };
   }
   if (isContextResetMarker(message)) return { kind: "context-reset", timestamp: message.createdAt };

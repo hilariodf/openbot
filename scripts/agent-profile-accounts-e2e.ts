@@ -708,7 +708,7 @@ try {
     "A field that update_profile does not take is refused with the fields that its object takes",
     refused(
       extraBackupField,
-      `Remove unsupported profile fields. backupModels takes only: automatic, order. ${entryFields}`,
+      `Remove unsupported profile fields. backupModels takes only: automatic, order, switchAtPercentLeft. ${entryFields}`,
     ) &&
       refused(extraEntryField, `Remove unsupported profile fields. ${entryFields}`) &&
       refused(extraToolField, "Remove unsupported profile fields. update_profile takes only: agentId, name,") &&
@@ -762,6 +762,25 @@ try {
     afterFailures.name === "Worker" &&
       afterFailures.providerAccountId === second.id &&
       JSON.stringify(afterFailures.backupModels) === JSON.stringify(afterUpdate.backupModels),
+  );
+
+  const switchPercents: (number | undefined)[] = [];
+  for (const switchAtPercentLeft of [10, undefined, 0]) {
+    const saved = await callTool("set switch percentage", coordinator.id, "update_profile", {
+      agentId: worker.id,
+      backupModels: {
+        automatic: true,
+        order: [{ provider: "codex", model: MODEL }],
+        ...(switchAtPercentLeft === undefined ? {} : { switchAtPercentLeft }),
+      },
+    });
+    pass("update_profile saves the switch percentage", saved.success, saved.text);
+    switchPercents.push(storedAgent(worker.id).backupModels?.switchAtPercentLeft);
+  }
+  pass(
+    "update_profile sets the switch percentage, keeps it when it is omitted, and 0 removes it",
+    JSON.stringify(switchPercents) === JSON.stringify([10, 10, undefined]),
+    JSON.stringify(switchPercents),
   );
 
   const reset = await callTool("reset", coordinator.id, "update_profile", {

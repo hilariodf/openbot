@@ -227,6 +227,11 @@ serveFakeAcpAgent(
         waiting.set(sessionId, () => peer.reply(request, { stopReason: "cancelled" }));
         return;
       }
+      if (text.trim() === "missing model") {
+        const details = `model '${models.get(sessionId) ?? ""}' not found`;
+        peer.fail(request, { code: -32603, message: "Internal error", data: { details } });
+        return;
+      }
       if (text.trim() === "use tool") {
         void useTool(sessionId, peer).then((result) => {
           peer.say(sessionId, result);

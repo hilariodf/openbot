@@ -87,7 +87,12 @@ export const messages = {
     "Cuando {model} alcanza su límite de uso antes de que {name} empiece a escribir, {name} te pregunta qué modelo usar.",
   "agentSettings.backupModels.introAutomatic":
     "Cuando {model} alcanza su límite de uso o de gasto, {name} cambia al primer modelo disponible del orden. {name} también puede cambiar cuando {model} falla con un error del proveedor.",
+  "agentSettings.backupModels.introLowUsage":
+    "Cuando a {model} le queda {percent} o menos de un límite de uso, {name} empieza el siguiente mensaje con el primer modelo disponible del orden. Vuelve a {model} después del restablecimiento. {name} también puede cambiar cuando {model} falla con un error del proveedor.",
   "agentSettings.backupModels.ask": "Preguntar antes de cambiar",
+  "agentSettings.backupModels.switchAt": "Cambiar con",
+  "agentSettings.backupModels.switchAtLimit": "En el límite",
+  "agentSettings.backupModels.switchAtPercent": "{percent} restante",
   "agentSettings.backupModels.order": "Orden",
   "agentSettings.backupModels.listLabel": "Modelos de respaldo, en orden",
   "agentSettings.backupModels.position": "Modelo de respaldo {position}",

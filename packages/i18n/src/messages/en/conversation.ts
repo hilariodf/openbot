@@ -147,6 +147,7 @@ export const messages = defineMessages("conversation", {
   "conversation.sidePanel.pane.settings": "Agent settings",
   "conversation.sidePanel.pane.question": "Side question",
   "conversation.sidePanel.pane.subagent": "Subagent",
+  "conversation.sidePanel.pane.teammate": "Teammate's thread",
   "conversation.sideQuestion.emptyTitle": "Ask about this chat",
   "conversation.sideQuestion.emptyBody":
     "{name} reads this chat to answer. Nothing here goes back into it. These questions and answers are temporary, and OpenBot does not save them. To keep an answer, ask the question in a thread.",

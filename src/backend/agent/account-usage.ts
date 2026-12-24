@@ -50,6 +50,8 @@ export function normalizeAccountUsage(
   const limits = selectedEntries.map(([id, limit]) => normalizeAccountLimit(id, limit));
   const groups = rateLimits?.groups?.slice(0, MAX_USAGE_GROUPS).map(normalizeUsageGroup);
   if (groups?.length && limits.length === 1 && limits[0]) limits[0] = { ...limits[0], groups };
+  const modelWindows = rateLimits?.modelWindows?.slice(0, MAX_USAGE_GROUPS).map(normalizeUsageGroup);
+  if (modelWindows?.length && limits.length === 1 && limits[0]) limits[0] = { ...limits[0], modelWindows };
   if (rateLimits?.sharedQuotaWith && limits.length === 1 && limits[0])
     limits[0] = { ...limits[0], sharedQuotaWith: rateLimits.sharedQuotaWith };
   const tertiary = normalizeUsageWindow(rateLimits?.tertiary);

@@ -192,6 +192,7 @@ import { isQuietLine } from "./messaging/messaging-prompt";
 import { PendingServerRequests } from "./pending-server-requests";
 import type { ProcessLaunch } from "./process-launch";
 import {
+  type AccountRateLimitGroupResult,
   type AccountRateLimitsReadResult,
   type AccountRateLimitWindowResult,
   type AccountReadResult,
@@ -5750,6 +5751,7 @@ function claudeRateLimits(value: unknown, model: string | null): AccountRateLimi
   return {
     rateLimits: { limitId: "claude", primary, secondary, ...(credits ? { credits } : {}) },
     rateLimitsByLimitId: null,
+    modelWindows: claudeModelWindows(rateLimits),
     ...(modelScoped === undefined && claudeHasOwnWeeklyLimit(model) ? { modelWindowUnknown: true } : {}),
   };
 }
@@ -5759,6 +5761,21 @@ const CLAUDE_WEEK_MINS = 10_080;
 const CLAUDE_BUCKET_FILLER_WORDS = new Set(["only", "model", "models"]);
 
 const claudeModelScopedNames = new Set<string>();
+
+function claudeModelWindows(rateLimits: DynamicRecord): AccountRateLimitGroupResult[] {
+  const scoped = Array.isArray(rateLimits.model_scoped) ? rateLimits.model_scoped : [];
+  return [
+    { name: "Sonnet", value: rateLimits.seven_day_sonnet },
+    ...scoped.map((value) => ({ name: isDynamicRecord(value) ? value.display_name : null, value })),
+  ].flatMap(({ name, value }) => {
+    const window = claudeUsageWindow(value, CLAUDE_WEEK_MINS);
+    if (!window || !isString(name)) return [];
+    const words = claudeNameWords(name).filter((word) => !CLAUDE_BUCKET_FILLER_WORDS.has(word));
+    return words.some((word) => !/^\d+$/.test(word))
+      ? [{ name, models: [words.join(" ")], primary: null, secondary: window }]
+      : [];
+  });
+}
 
 function claudeWeeklyKeys(model: string | null): string[] {
   const name = model?.toLowerCase() ?? "";

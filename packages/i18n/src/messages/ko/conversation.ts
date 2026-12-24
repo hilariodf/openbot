@@ -147,6 +147,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "에이전트 설정",
   "conversation.sidePanel.pane.question": "곁다리 질문",
   "conversation.sidePanel.pane.subagent": "하위 에이전트",
+  "conversation.sidePanel.pane.teammate": "팀원의 스레드",
   "conversation.sideQuestion.emptyTitle": "이 채팅에 대해 물어보세요",
   "conversation.sideQuestion.emptyBody":
     "{name}이(가) 이 채팅을 읽고 답해요. 여기서 나눈 내용은 채팅에 반영되지 않아요. 이 질문과 답변은 임시로만 표시되고 OpenBot에 저장되지 않아요. 답변을 남기려면 스레드에서 질문하세요.",

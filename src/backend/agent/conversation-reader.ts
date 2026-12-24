@@ -165,6 +165,16 @@ export class ConversationReader {
     for (const memberId of members) this.#hooks.emit({ type: "conversation-invalidated", agentId, revision }, memberId);
   }
 
+  keepThreadTurnsRead(
+    agentId: string,
+    threadId: string,
+    turnIds: readonly string[],
+    waitingSince: string | null,
+  ): void {
+    for (const memberId of this.#reads.markTurnsRead(threadId, turnIds, waitingSince, () => false))
+      this.#hooks.emit({ type: "agent-thread-reads-changed", agentId }, memberId);
+  }
+
   readonly markRead = Effect.fn("ConversationReader.markRead")(function* (
     this: ConversationReader,
     agentId: string,

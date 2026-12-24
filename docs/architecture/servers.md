@@ -1436,6 +1436,24 @@ snapshot. The iPhone Live Activity shows "Step N of M" while one agent works. Th
 push and the app's own update read the same value, so the two agree. A host without the capability
 never sends it, so the phone shows no step.
 
+### Working agents
+
+`agent-working-list-v1` (protocol 10) names each agent that works now (see
+`team-protocol/agent-working-list-v1.ts`). It adds `workingAgents` beside the frozen keys of the
+`snapshot` of the `runtime-snapshot` event: one entry with `botId` for each agent that `list_agents`
+calls "working", in any chat, channel or thread. The `work` list of the snapshot stays at 3 agents and
+4 failures: it gives the Dynamic Island and the Live Activity their text. The host adds the field only
+for a connection that advertises the capability, and filters it as the rest of the snapshot.
+
+The channel, messaging and thread services keep the turn events of their own work from the clients. So
+the backend sends a new runtime snapshot when such a turn starts for an agent that is not in the last
+list, and when an agent of the last list stops. A plain turn in the agent's own chat sends no extra
+snapshot, unless a client read the list during the turn.
+
+The sidebar and the avatars of the desktop, the web client and the phone show the agents of the list
+as working. When the field is present, a client does not put work outside the agent's own chat into
+that chat. A host without the capability never sends it, so a client shows what it showed before.
+
 ### Queue window
 
 `queue-window-v1` keeps the queue snapshot of a long-lived agent inside one WebRTC frame. The
@@ -1677,6 +1695,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `agent-host-settings-v1` | Agent Computer Use, local scripts, and messages while it works; reads the host default | `agentAdmin` |
 | `agent-backup-models-v1` | Agent backup models: the order and whether to switch without asking. Unknown providers are refused | `agentAdmin` |
 | `agent-backup-model-effort-v1` | A reasoning effort on each backup model (`order[].reasoningEffort`) in the `agent-backup-models-v1` routes. A client of a host without it hides the effort. When a peer without it saves the list, the host keeps the saved effort of each model that stays in the list. Protocol 10 only | `agentAdmin` |
+| `agent-backup-switch-percent-v1` | The percentage of usage left at which the agent moves to a backup model (`switchAtPercentLeft`) in the `agent-backup-models-v1` routes. A client of a host without it hides "Switch at". When a peer without it saves the list, the host keeps the saved percentage. Protocol 10 only | `agentAdmin` |
 | `agent-task-limit-v1` | Agent task limit: how many tasks run at the same time, 1 to 4, or the host default | `agentAdmin` |
 | `agent-new-chat-v1` | Whether the agent starts a new chat itself when its chat gets long. The read gives the agent's choice or the host default; a change saves the agent's choice. Protocol 9 only | `agentAdmin` |
 | `agent-plan-card-v1` | Whether the agent shows its plan before a long task; reads the value that applies on the host. Protocol 9 only | `agentAdmin` |

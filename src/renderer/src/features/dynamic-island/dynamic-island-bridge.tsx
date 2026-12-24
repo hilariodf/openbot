@@ -1,4 +1,5 @@
 import type { DynamicIslandAction } from "@openbot/contracts/ipc";
+import { queuesWithRuntimeWork } from "@openbot/team-client/dynamic-island-coordinator";
 import { classifyFailure } from "@openbot/telemetry";
 import { useText } from "@openbot/ui/text";
 import { createEffect, onSettled, untrack } from "solid-js";
@@ -32,6 +33,7 @@ export function DynamicIslandBridge() {
   const {
     activeTurns,
     queues,
+    workElsewhere,
     pendingPrompts,
     setPendingPrompts,
     setSubmittedPromptRequests,
@@ -55,7 +57,7 @@ export function DynamicIslandBridge() {
         agents: agentList(),
         hiddenAgentIds: userHiddenAgentIds(),
         activeTurns: activeTurns(),
-        queues: queues(),
+        queues: queuesWithRuntimeWork(queues(), workElsewhere()),
         unreadReplies: unreadReplies(),
         unreadMessageIds: Object.fromEntries(
           Object.entries(conversations).map(([agentId, conversation]) => [

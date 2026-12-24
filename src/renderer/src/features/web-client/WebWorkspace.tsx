@@ -252,7 +252,7 @@ import {
 import { classifyFailure } from "@openbot/telemetry";
 import { toast } from "@openbot/ui";
 import type { GlobalSearchRoutine } from "@openbot/ui/components/GlobalSearch";
-import type { AgentMessage, ComposerThreadMessageMatch } from "@openbot/ui/data";
+import type { AgentMessage, AgentProfile, ComposerThreadMessageMatch } from "@openbot/ui/data";
 import { accountUsageProviderRows } from "@openbot/ui/features/account/account-usage-view";
 import { computeAgentAvatarMoods } from "@openbot/ui/features/agents/agent-avatar-mood";
 import {
@@ -378,6 +378,7 @@ import { serverAgentTemplatePublishCalls } from "../agent-templates/agent-templa
 import { createPublishAgent } from "../agent-templates/PublishAgent";
 import { conversationThreads } from "../agent-threads/conversation-threads";
 import { sidebarAgentThreads } from "../agent-threads/sidebar-agent-threads";
+import { createTeammateThreadLoading, teammateThreads } from "../agent-threads/teammate-threads";
 import {
   agentErrorDetails,
   claimErrorToast,
@@ -1484,6 +1485,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               if (reasoningEffort !== undefined) choice.reasoningEffort = reasoningEffort;
               return choice;
             }),
+            ...(backupModels.switchAtPercentLeft === undefined
+              ? {}
+              : { switchAtPercentLeft: backupModels.switchAtPercentLeft }),
           },
         }),
       getAgentNewChat: (agentId, serverId) =>
@@ -2664,9 +2668,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     },
     ...hostAgentLevels,
   });
-  const canDeleteAgentMessage = (message: AgentMessage) =>
+  const canDeleteAgentMessage = (message: AgentMessage, agentId = workspace.state.selectedId ?? undefined) =>
     readerCanDeleteMessage(message, {
-      deleteAny: deletesAnyAgentMessage(workspace.state.selectedId ?? undefined),
+      deleteAny: deletesAnyAgentMessage(agentId),
       isOwnSender: isOwnAgentChatSender,
     });
   const deleteOpenAgentMessage = (messageId: string) => {
@@ -3189,6 +3193,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         ]),
       ),
       queues: workspace.state.queues,
+      workingAgentIds: new Set(workspace.state.status === "online" ? workspace.state.workingAgentIds : []),
       unreadReplies: Object.fromEntries(
         Object.entries(workspace.state.reads).map(([id, read]) => [id, read.unreadCount]),
       ),
@@ -3322,13 +3327,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       });
     };
   });
-  const compactSelectedTaskContext = createMemo(() => {
-    const agent = workspace.selected();
-    const compactContext = workspace.runtime.compactContext;
-    if (!agent || !compactContext || !workspace.state.capabilities.includes(CONTEXT_COMPACT_CAPABILITY))
-      return undefined;
-    return (taskId: string) => compactContext(agent.id, taskId);
-  });
+  const compactTaskContext = createMemo(() =>
+    workspace.state.capabilities.includes(CONTEXT_COMPACT_CAPABILITY) ? workspace.runtime.compactContext : undefined,
+  );
   const agentDeleteAllowed = () =>
     workspace.state.status === "online" && canAdministerServer(workspace.state.host?.role);
   const deleteSelectedAgentHistory = createMemo(() => {
@@ -3536,6 +3537,18 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     waits: threadWaits,
   });
   createNewestThreadLoading({ tasks: () => agentThreads()?.tasks, agents: () => workspace.state.agents });
+  const shownTeammateThreads = createMemo(() => {
+    const tasks = agentThreads()?.tasks;
+    const tabs = agentThreads()?.tabs;
+    if (!tabs || !tasks?.available()) return undefined;
+    return teammateThreads({
+      tasks,
+      tabs,
+      waits: threadWaits(),
+      canChat: canChatWithAgent,
+      threads: (agentId) => threadsOf(workspace.profiles().find((agent) => agent.id === agentId)),
+    });
+  });
   const hostUsageLimits = createMemo(() => {
     const hostId = workspace.state.host?.hostId;
     if (!hostId) return undefined;
@@ -3600,10 +3613,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       },
     });
   });
-  const threads = createMemo((): ConversationThreads | undefined => {
-    const agent = workspace.selected();
+  const threadsOf = (agent: AgentProfile | undefined): ConversationThreads | undefined => {
     const current = agentThreads();
     if (!agent || !current?.tasks.available()) return undefined;
+    const compactContext = compactTaskContext();
     return conversationThreads({
       canChat: canChatWithAgent(agent.id),
       agent: { id: agent.id, updatedAt: agent.updatedAt ?? agent.time },
@@ -3616,11 +3629,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       onRespondApproval: (item, decision, options) =>
         reportedFailure(() => workspace.approve({ requestId: item.requestId, decision }), options),
       contextStates: () => workspace.state.threadContextStates,
-      onCompactContext: compactSelectedTaskContext(),
+      onCompactContext: compactContext && ((taskId) => compactContext(agent.id, taskId)),
       onOpenMainMessage: (messageId) => openSelectedMessage(agent.id, messageId),
       chatLinks: chatLinks(),
     });
-  });
+  };
+  const threads = createMemo(() => threadsOf(workspace.selected()));
   const openThreadId = () => threads()?.open?.threadId;
   const browserTakeover = createMemo(() => {
     const agent = workspace.selected();
@@ -3667,6 +3681,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       return current.open ? (current.conversation ?? null) : null;
     },
   });
+  createTeammateThreadLoading({ tasks: () => agentThreads()?.tasks, messages: () => view.messages });
   createEffect(
     () => workspace.state.error,
     (error) => {
@@ -5572,6 +5587,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     void select(id);
                   }}
                   agentWaits={agentWaits()}
+                  teammateThreads={shownTeammateThreads()}
                   agentTakeoverTabIds={agentTakeoverTabs()}
                   takeoverTabIds={workspace.state.takeovers.map((request) => request.tabId)}
                   onUpdateAgent={async (agentId, updates) => {

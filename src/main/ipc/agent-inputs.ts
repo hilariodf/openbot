@@ -930,6 +930,9 @@ export function parseUpdateAgent(value: unknown): UpdateAgentInput {
         ...(providerAccountId === undefined ? {} : { providerAccountId }),
         ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
       })),
+      ...(value.backupModels.switchAtPercentLeft === undefined
+        ? {}
+        : { switchAtPercentLeft: value.backupModels.switchAtPercentLeft }),
     };
   }
   if (value.leaveUsageLimit !== undefined) {

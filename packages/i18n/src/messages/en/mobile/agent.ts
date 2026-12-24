@@ -413,7 +413,12 @@ export const messages = defineMessages("mobile.agent", {
     "When {model} reaches its usage limit before {name} starts to write, {name} asks you which model to use.",
   "mobile.agent.backupModels.introAutomatic":
     "When {model} reaches its usage limit or spending limit, {name} switches to the first available model in the order. {name} can also switch when {model} fails with a provider error.",
+  "mobile.agent.backupModels.introLowUsage":
+    "When {model} has {percent} or less of a usage limit left, {name} starts the next message on the first available model in the order. It goes back to {model} after the reset. {name} can also switch when {model} fails with a provider error.",
   "mobile.agent.backupModels.ask": "Ask before switching",
+  "mobile.agent.backupModels.switchAt": "Switch at",
+  "mobile.agent.backupModels.switchAtLimit": "At the limit",
+  "mobile.agent.backupModels.switchAtPercent": "{percent} left",
   "mobile.agent.backupModels.order": "Order",
   "mobile.agent.backupModels.empty": "No order set. {name} offers each available model.",
   "mobile.agent.backupModels.add": "Add backup model",

@@ -43,6 +43,7 @@ import {
   type SyncClientMessage,
   type SyncServerMessage,
 } from "@openbot/contracts/team-protocol/sync-v1";
+import { addRecipientThreads, TEAMMATE_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/teammate-threads-v1";
 import {
   addUiBlockAdminActions,
   TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
@@ -746,6 +747,7 @@ export class RemoteEventStream {
             if (this.#advertises(serverId, TEAM_PROMPT_DETAIL_CAPABILITY)) addPromptQuestionDetails(event, value);
             if (this.#advertises(serverId, TEAM_PROMPT_CLOSE_REASON_CAPABILITY)) addPromptCloseReasons(event, value);
             if (this.#advertises(serverId, TEAM_PROMPT_ANSWERED_BY_CAPABILITY)) addPromptAnsweringAgents(event, value);
+            if (this.#advertises(serverId, TEAMMATE_THREADS_CAPABILITY)) addRecipientThreads(event, value);
             if (this.#advertises(serverId, TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY))
               addUiBlockAdminActions(event, value);
             if (this.#advertises(serverId, TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY))

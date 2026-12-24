@@ -11,7 +11,7 @@ import {
 import { type ChatPageToken, splitChatPages } from "@openbot/contracts/chat-page-links";
 import { type DashboardPageBlocks, dashboardPageBlocks } from "@openbot/contracts/dashboard-page-document";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { dashboardPageActionId, dashboardPageLinkId } from "@openbot/contracts/ipc";
+import { dashboardPageActionId, dashboardPageLinkId, mailLinkAddress } from "@openbot/contracts/ipc";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
 import { replyTables } from "@openbot/contracts/markdown-tables";
 import { lexWrappedReply } from "@openbot/contracts/markdown-wrapper-tags";
@@ -60,6 +60,7 @@ type MarkdownMessageTextProps = Omit<RichMessageTextProps, "showCitationFooter">
   math?: boolean | undefined;
   onAction?: ((action: string, label: string) => void) | undefined;
   actionState?: ((action: string) => MarkdownActionState | undefined) | undefined;
+  mailLinks?: boolean | undefined;
 };
 
 export type MarkdownActionState = "chosen" | "other";
@@ -339,6 +340,7 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       remoteContent: props.remoteContent,
       onAction: props.onAction,
       actionState: props.actionState,
+      mailLinks: props.mailLinks,
       fileDirectory: fileDirectory(),
     }),
   );
@@ -380,6 +382,7 @@ export function MarkdownInlineText(
     onOpenTag: props.onOpenTag,
     linkFavicons: props.linkFavicons,
     remoteContent: props.remoteContent,
+    mailLinks: props.mailLinks,
     fileDirectory: messageFileDirectory(tokens()),
   });
   return <MarkdownInline tokens={tokens()} content={contentProps()} />;
@@ -899,7 +902,10 @@ function MarkdownInline(props: {
                 </Show>
               );
             }
-            const url = safeBrowserUrl(token.href);
+            const url =
+              (props.content.mailLinks === true && /mailto:/iu.test(token.raw) && !isMaskedLinkTarget(token.href)
+                ? mailLinkAddress(token.href)
+                : null) ?? safeBrowserUrl(token.href);
             if (url)
               return (
                 <MessageLink

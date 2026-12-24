@@ -21,6 +21,10 @@ const LEGACY_REPLIES = new Map([
   ["DENIED", REFUSAL],
   ["LIMIT", "Local rate-limited every one of 3 attempts — retry later.\n\nProvider said: HTTP 429: Capacity reached."],
   [
+    "MODEL",
+    "Model 'scripted' isn't available on Local. Pick a different model with /model.\n\nProvider said: HTTP 404: model 'scripted' not found",
+  ],
+  [
     "BUSY",
     "Local returned a server error on all 3 attempts — retry later.\n\nProvider said: HTTP 503: test-secret-value",
   ],

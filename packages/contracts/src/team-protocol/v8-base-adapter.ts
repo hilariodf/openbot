@@ -10,6 +10,7 @@ import { withEventAgentPendingRuntimes } from "./agent-pending-runtime-v1";
 import { withRuntimeSnapshotPlanSteps } from "./agent-plan-steps-v1";
 import { withEventAgentSetupGuide } from "./agent-setup-guide-v1";
 import { withAgentTurnRetry } from "./agent-turn-retry-v1";
+import { withRuntimeSnapshotWorkingAgents } from "./agent-working-list-v1";
 import { restoreBrowserSecretMetadata } from "./browser-secret-v1";
 import { restoreBrowserTakeoverReason } from "./browser-sign-in-v1";
 import { restoreBrowserVaultSkip } from "./browser-vault-skip-v1";
@@ -61,7 +62,10 @@ export function decodeTeamProtocolV8BaseCurrentEvent(value: unknown): TeamProtoc
   if (decoded.kind !== "known") return decoded;
   let current: unknown;
   try {
-    const decodedValue = withEventAgentSetupGuide(copyJsonValue(decoded.event), value);
+    const decodedValue = withRuntimeSnapshotWorkingAgents(
+      withEventAgentSetupGuide(copyJsonValue(decoded.event), value),
+      value,
+    );
     current = withEventPromptMultiSelect(
       withEventConversationPlans(
         restoreBrowserVaultSkip(
@@ -140,6 +144,7 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
     contextUsage?: boolean;
     backgroundWork?: boolean;
     planSteps?: boolean;
+    workingAgents?: boolean;
     usageTertiary?: boolean;
     usageGroups?: boolean;
     usageReadFailed?: boolean;
@@ -176,6 +181,7 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
   const contextUsage = options.contextUsage === true && event.type === "runtime-snapshot";
   const backgroundWork = options.backgroundWork === true && event.type === "runtime-snapshot";
   const planSteps = options.planSteps === true && event.type === "runtime-snapshot";
+  const workingAgents = options.workingAgents === true && event.type === "runtime-snapshot";
   const usageTertiary = options.usageTertiary === true && event.type === "usage-changed";
   const usageGroups = options.usageGroups === true && event.type === "usage-changed";
   const usageReadFailed = options.usageReadFailed === true && event.type === "usage-changed";
@@ -197,6 +203,7 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
       !contextUsage &&
       !backgroundWork &&
       !planSteps &&
+      !workingAgents &&
       !usageTertiary &&
       !usageGroups &&
       !usageReadFailed &&
@@ -225,7 +232,8 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
     : withMultiSelect;
   const withWork = backgroundWork ? withRuntimeSnapshotBackgroundWork(withContext, wireValue, true) : withContext;
   const withSteps = planSteps ? withRuntimeSnapshotPlanSteps(withWork, wireValue, true) : withWork;
-  const withUsage = usageTertiary ? withUsageEventTertiary(withSteps, wireValue, true) : withSteps;
+  const withWorking = workingAgents ? withRuntimeSnapshotWorkingAgents(withSteps, wireValue, true) : withSteps;
+  const withUsage = usageTertiary ? withUsageEventTertiary(withWorking, wireValue, true) : withWorking;
   const withGroups = usageGroups ? withUsageEventGroups(withUsage, wireValue, true) : withUsage;
   const withReadFailed = usageReadFailed ? withUsageEventReadFailed(withGroups, wireValue, true) : withGroups;
   const withReadFailedReason =

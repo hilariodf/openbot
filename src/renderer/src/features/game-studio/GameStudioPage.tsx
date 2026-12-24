@@ -47,6 +47,7 @@ export function GameStudioPage(props: { serverId: string }) {
       agentIds: projects.map((project) => project.id),
       activeTurns: { ...turns.subagentTurns(), ...activeOnly(turns.activeTurns()) },
       queues: turns.queues(),
+      workingAgentIds: new Set(turns.workingAgentIds()),
       unreadReplies: unreadReplies(),
       recentReplies: {},
       ...agentThreadAttention({
