@@ -4203,11 +4203,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       const textToolCallFailure =
         !turn.providerError && !turn.stopped && !turn.answerOptional && response.stopReason === "end_turn"
-          ? (this.#flavor.textToolCallFailure?.(turn.text) ?? null)
+          ? (this.#flavor.textToolCallFailure?.(turn.text, turn.messages.length > 0 || turn.toolItems.size > 0) ?? null)
           : null;
       if (textToolCallFailure !== null) {
         turn.failureCause = "empty_answer";
         turn.providerError = textToolCallFailure;
+        this.#cleanReply(turn, this.#flavor.withoutToolCallEnding);
       }
       const status =
         turn.stoppedAtUsageLimit && !turn.stopped
@@ -5685,7 +5686,22 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
+  #cleanReply(turn: AcpTurn, clean: ((answer: string) => string) | undefined): boolean {
+    const reply = clean?.(turn.text) ?? turn.text;
+    if (reply === turn.text) return false;
+    turn.text = reply;
+    logger.warn("An ACP agent wrote tool-call text in a reply. OpenBot removed it.", {
+      provider: this.provider,
+      version: this.#initialization?.agentInfo?.version ?? null,
+    });
+    return !reply;
+  }
+
   #holdReply(turn: AcpTurn, phase?: "final_answer"): void {
+    if (this.#cleanReply(turn, this.#flavor.withoutLeftoverToolTags)) {
+      this.#endMessage(turn);
+      return;
+    }
     const item = {
       id: turn.itemId,
       type: "agentMessage",
@@ -5836,6 +5852,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (this.#flavor.leadingTaggedThoughts) this.#releaseLeadingThought(thread, turn);
     this.#settleAnswerMarker(thread, turn);
     this.#settleHeldReplies(thread, turn, phase);
+    if (this.#cleanReply(turn, this.#flavor.withoutLeftoverToolTags)) {
+      this.#endMessage(turn);
+      return;
+    }
     const textToolCallAt = turn.textToolCallAt;
     if (textToolCallAt !== null) {
       const held = turn.text.slice(textToolCallAt);

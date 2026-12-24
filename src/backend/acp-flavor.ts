@@ -153,7 +153,9 @@ export interface AcpFlavor {
     label: string,
   ): string | null;
   emptyAnswerError?: RegExp;
-  textToolCallFailure?(answer: string): string | null;
+  textToolCallFailure?(answer: string, worked: boolean): string | null;
+  withoutLeftoverToolTags?(answer: string): string;
+  withoutToolCallEnding?(answer: string): string;
   answerToolCall?: { mayStart(prefix: string): boolean; whole(answer: string): boolean };
   restoreFailure?(
     error: unknown,

@@ -28,6 +28,7 @@ import {
 } from "./agent/provider-diagnostics";
 import { refusedSessionFailure } from "./agent/thread-items";
 import { isRecord, type ThreadItem } from "./protocol";
+import { endsWithToolCall, mayStartToolText, withoutLeftoverToolTags, withoutToolCallEnding } from "./text-tool-call";
 
 const logger = createOpenBotLogger("acp-client");
 
@@ -80,12 +81,6 @@ const OPENCODE_RETRY_CAUSES: ReadonlyMap<string, AcpRetryCause> = new Map([
   ["provider.transport", "unreachable"],
   ["provider.rate-limit", "rateLimited"],
 ]);
-
-const TEXT_TOOL_CALL_TAG = String.raw`(?:[\w.-]+:|[|｜]DSML[|｜])?(?:function_calls?|tool_calls?|invoke|execute)`;
-const TEXT_TOOL_CALL_ENDING = new RegExp(
-  String.raw`(?:^|\n)[ \t]*(?:<${TEXT_TOOL_CALL_TAG}\b[^>]*>[\s\S]*</${TEXT_TOOL_CALL_TAG}>|<｜tool▁calls▁begin｜>[\s\S]*<｜tool▁calls▁end｜>|\[Assistant tool call\]:[ \t]*[\w.-]+\([\s\S]*\))\s*$`,
-  "u",
-);
 
 const JSON_TOOL_CALL_OPENINGS = ["", "```", "```json"].flatMap((fence) =>
   ['{"function":', '{"name":', '{"arguments":'].map((key) => `${fence}${key}`),
@@ -658,11 +653,17 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
     isOpenCodeServerLost(error) ? sourceText("error.provider.opencodeLocalServiceBlocked") : null,
   emptyAnswerFailure: ({ reasoned }) =>
     sourceText(reasoned ? "error.provider.opencodeReasoningWithoutAnswer" : "error.provider.opencodeNoAnswer"),
-  textToolCallFailure: (answer) =>
-    TEXT_TOOL_CALL_ENDING.test(answer) || isJsonToolCall(answer)
-      ? sourceText("error.provider.opencodeToolCallsAsText")
-      : null,
-  answerToolCall: { mayStart: mayStartJsonToolCall, whole: isJsonToolCall },
+  textToolCallFailure: (answer, worked) => {
+    const reply = withoutLeftoverToolTags(answer);
+    const failed = reply.trim() ? endsWithToolCall(reply) || isJsonToolCall(reply) : answer.trim() !== "" && !worked;
+    return failed ? sourceText("error.provider.opencodeToolCallsAsText") : null;
+  },
+  withoutLeftoverToolTags,
+  withoutToolCallEnding,
+  answerToolCall: {
+    mayStart: (prefix) => mayStartJsonToolCall(prefix) || mayStartToolText(prefix),
+    whole: isJsonToolCall,
+  },
   stillStarting: isOpenCodeStarting,
   retryableSessionSetupFailure: (error, detail) => {
     if (OPENCODE_CREDENTIALS_REJECTED.test(detail)) return null;
