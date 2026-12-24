@@ -4839,11 +4839,12 @@ export class TurnLifecycle {
         this.#forgetItemTurns(turnId);
         return;
       }
+      const refusedInGeneral = generalRefusal !== null && refusedFailure === generalRefusal;
       const channelRunsInNewSession =
         refused &&
         !running.produced &&
         reportedError !== undefined &&
-        isLostSessionRefusal(running.client.provider, reportedError) &&
+        (refusedInGeneral || isLostSessionRefusal(running.client.provider, reportedError)) &&
         deliveries.length === 1 &&
         deliveries.every(
           ({ channelId, delivery }) =>
