@@ -419,7 +419,7 @@ interface SideThreads {
   onMove: (id: string, index: number) => void;
 }
 
-export interface SideThreadChannel {
+interface SideThreadChannel {
   name: string;
   rows: AgentMessage[];
   ownMessage: (message: AgentMessage) => boolean;
