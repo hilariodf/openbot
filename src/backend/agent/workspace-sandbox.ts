@@ -1,11 +1,17 @@
 import { access, constants, lstat, readlink, realpath, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, parse, resolve } from "node:path";
-import { type AgentProviderId, type AgentSummary, workspaceAccessEnforced } from "@openbot/contracts/ipc";
+import {
+  type AgentProviderId,
+  type AgentSummary,
+  agentProviderDescriptor,
+  workspaceAccessEnforced,
+} from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Schema } from "effect";
 import { isMissingFileError } from "../file-errors";
 import { isPathInside } from "../path-containment";
+import { probeSandboxCapabilitySync, type SandboxCapability, type SandboxProbeDeps } from "../sandbox-capability";
 
 type SandboxedAgent = Pick<AgentSummary, "id" | "access" | "additionalFolders" | "provider" | "workspacePath">;
 
@@ -317,4 +323,34 @@ export const codexSandboxConfig = Effect.fn("codexSandboxConfig")(function* (
       network_access: true,
     },
   };
+});
+
+export class WorkspaceConfinementUnavailable extends Schema.TaggedError<WorkspaceConfinementUnavailable>()(
+  "WorkspaceConfinementUnavailable",
+  {
+    backend: Schema.Literals(["macos-sandbox-exec", "linux-bwrap", "linux-landlock", "windows-appcontainer", "none"]),
+    reason: Schema.String,
+  },
+) {}
+
+export function describeWorkspaceConfinement(
+  platform: NodeJS.Platform = process.platform,
+  deps?: SandboxProbeDeps,
+): SandboxCapability {
+  return probeSandboxCapabilitySync(deps ? { ...deps, platform } : { platform });
+}
+
+export const assertWorkspaceConfinementAvailable = Effect.fn("assertWorkspaceConfinementAvailable")(function* (
+  agent: Pick<AgentSummary, "access">,
+  provider: AgentProviderId,
+  deps?: SandboxProbeDeps,
+): Effect.fn.Return<void, WorkspaceConfinementUnavailable> {
+  if (!workspaceAccessEnforced(agent)) return;
+  if (agentProviderDescriptor(provider).workspaceEnforcement !== "confined-process") return;
+  const capability = describeWorkspaceConfinement(deps?.platform ?? process.platform, deps);
+  if (capability.available) return;
+  return yield* new WorkspaceConfinementUnavailable({
+    backend: capability.backend,
+    reason: capability.reason ?? sourceText("error.agent.workspaceOnlyMacOnly"),
+  });
 });

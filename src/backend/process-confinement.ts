@@ -7,6 +7,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { workspaceTemporaryPaths } from "./agent/workspace-sandbox";
 import { antigravityAppDataDir, antigravityGeminiHome } from "./antigravity-app-data";
 import { isPathInside } from "./path-containment";
+import { findLinuxBwrapPath, probeSandboxCapabilitySync, type SandboxProbeDeps } from "./sandbox-capability";
 
 export interface ProcessConfinement {
   readonly writableRoots: readonly string[];
@@ -479,22 +480,26 @@ export function confineSpawnTarget(
   confinement: ProcessConfinement,
   state: ProviderStatePaths,
   platform: NodeJS.Platform = process.platform,
+  deps?: SandboxProbeDeps,
 ): SpawnTarget {
-  const writable = [...confinement.writableRoots, ...state.writable, ...workspaceTemporaryPaths(platform)];
+  const fileExists = deps?.fileExists ?? existsSync;
+  const writable = unique([...confinement.writableRoots, ...state.writable, ...workspaceTemporaryPaths(platform)]);
   const excluded = confinement.excludedFolders ?? [];
-  const protectedPaths = [
+  const protectedPaths = unique([
     ...state.protected,
     ...excluded,
     ...confinement.writableRoots.flatMap((root) => PROJECT_SETTINGS.map((name) => join(root, name))),
-  ];
+  ]);
   const held = [
     ...excluded,
     ...confinement.writableRoots.flatMap((root) =>
       PROJECT_SETTINGS.filter((name) => name.includes("/")).map((name) => join(root, name)),
     ),
   ];
-  if (canConfineProcesses(platform)) {
-    if (!existsSync(SANDBOX_EXEC)) throw new ProcessConfinementUnavailableError(unavailable("macOS sandbox-exec"));
+  const probeDeps = deps ? { ...deps, platform } : { platform };
+  const capability = probeSandboxCapabilitySync(probeDeps);
+  if (platform === "darwin" && capability.backend === "macos-sandbox-exec" && capability.available) {
+    if (!fileExists(SANDBOX_EXEC)) throw new ProcessConfinementUnavailableError(unavailable("macOS sandbox-exec"));
     return {
       command: SANDBOX_EXEC,
       args: [
@@ -514,11 +519,40 @@ export function confineSpawnTarget(
       windowsVerbatimArguments: false,
     };
   }
-  throw new ProcessConfinementUnavailableError(sourceText("error.agent.workspaceOnlyMacOnly"));
+  if (platform === "linux" && capability.backend === "linux-bwrap" && capability.available) {
+    const bwrapPath = findLinuxBwrapPath(fileExists);
+    if (!bwrapPath) {
+      throw new ProcessConfinementUnavailableError("Linux bubblewrap (bwrap) is not installed on this host.");
+    }
+    const writableBinds = writable.filter((path) => fileExists(path)).flatMap((path) => ["--bind", path, path]);
+    const protectedRoBinds = protectedPaths
+      .filter((path) => fileExists(path))
+      .flatMap((path) => ["--ro-bind", path, path]);
+    return {
+      command: bwrapPath,
+      args: [
+        "--ro-bind",
+        "/",
+        "/",
+        "--dev",
+        "/dev",
+        "--proc",
+        "/proc",
+        "--die-with-parent",
+        ...writableBinds,
+        ...protectedRoBinds,
+        "--",
+        target.command,
+        ...target.args,
+      ],
+      windowsVerbatimArguments: false,
+    };
+  }
+  throw new ProcessConfinementUnavailableError(capability.reason ?? sourceText("error.agent.workspaceOnlyMacOnly"));
 }
 
-export function canConfineProcesses(platform: NodeJS.Platform = process.platform): boolean {
-  return platform === "darwin";
+export function canConfineProcesses(platform: NodeJS.Platform = process.platform, deps?: SandboxProbeDeps): boolean {
+  return probeSandboxCapabilitySync(deps ? { ...deps, platform } : { platform }).available;
 }
 
 export function workspaceOnlyUnavailable(provider: AgentProviderId): boolean {
