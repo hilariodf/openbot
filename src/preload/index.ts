@@ -57,6 +57,7 @@ import {
   decodeDashboardPageList,
   decodeDashboardRefreshResult,
   decodeDashboardSnapshot,
+  decodeDirectPairingTicket,
   decodeEvalCase,
   decodeEvalCases,
   decodeEvalComparisonReport,
@@ -92,6 +93,7 @@ import {
   decodeInstanceTransferUploadProgress,
   decodeKnowledgeSearchResult,
   decodeLibraryFoldersSnapshot,
+  decodeLocalHostIdentity,
   decodeMachineAlertSettings,
   decodeMcpAccessSnapshot,
   decodeMcpServerConfigs,
@@ -103,6 +105,7 @@ import {
   decodeMcpToolApproval,
   decodeMediaApprovalCreditsSetting,
   decodeMediaApprovalRead,
+  decodeMeshPeerRecords,
   decodeOptionalBrowserComputerSharing,
   decodeOptionalBrowserProxyList,
   decodeOptionalComputerAccessSetting,
@@ -116,6 +119,7 @@ import {
   decodeOptionalSpreadsheetCellValue,
   decodeOptionalStorageDisk,
   decodeOptionalStorageUsage,
+  decodePairMeshPeerResult,
   decodePromptCacheTtlSetting,
   decodePromptSuggestionsSetting,
   decodeProviderAccountCodeLoginStart,
@@ -2195,6 +2199,31 @@ const openbotApi: OpenBotDesktopApi = {
     upsertCase: decodeEvalCase,
     listRuns: decodeEvalRuns,
     runSuite: decodeEvalComparisonReport,
+  }),
+  hostMesh: bridgeGroup(IPC_ENDPOINTS.hostMesh, {
+    getLocalIdentity: decodeLocalHostIdentity,
+    createPairingTicket: decodeDirectPairingTicket,
+    pairPeer: decodePairMeshPeerResult,
+    listPeers: decodeMeshPeerRecords,
+    removePeer: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("removed" in value) || typeof value.removed !== "boolean") {
+        throw new Error("Invalid remove mesh peer response.");
+      }
+      return { removed: value.removed };
+    },
+    assignAgentHost: (value: unknown) => {
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        !("agentId" in value) ||
+        typeof value.agentId !== "string" ||
+        !("hostId" in value) ||
+        typeof value.hostId !== "string"
+      ) {
+        throw new Error("Invalid assign agent host response.");
+      }
+      return { agentId: value.agentId, hostId: value.hostId };
+    },
   }),
 };
 

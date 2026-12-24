@@ -424,6 +424,7 @@ import {
   waylandLayerShellAvailable,
   x11OverlaysShow,
 } from "./linux-wayland-output";
+import { LocalOnlyAuthService } from "./local-only-auth";
 import { localRoutineFeedDocument } from "./local-routine-calendar";
 import {
   formatLocalServerMembersRequest,
@@ -972,6 +973,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   finops: import("../backend/agent/budget-enforcement").BudgetEnforcementService;
   localRag: LocalKnowledgeIndex;
   agentEvals: EvalStore;
+  hostMesh: LocalOnlyAuthService;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2353,6 +2355,10 @@ export async function createApplicationServices({
     ),
   );
   const secretCipher = safeStorageCipher("error.app.secretStorageUnavailable");
+  const hostMesh = new LocalOnlyAuthService({
+    keyPath: join(workspaceData, "local-host-p256.json"),
+    cipher: secretCipher,
+  });
   const customProviders = new CustomProviderStore({
     path: join(app.getPath("userData"), CUSTOM_PROVIDERS_FILE),
     cipher: secretCipher,
@@ -6238,6 +6244,7 @@ export async function createApplicationServices({
     finops,
     localRag,
     agentEvals,
+    hostMesh,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,

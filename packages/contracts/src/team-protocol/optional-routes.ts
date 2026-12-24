@@ -112,6 +112,7 @@ import { HERMES_IMPORT_CODECS } from "./hermes-import-v1";
 import { HOST_ADMIN_CODECS } from "./host-admin-v1";
 import { HOST_AGENT_LIMIT_CODECS } from "./host-agent-limit-v1";
 import { HOST_APPEARANCE_CODECS } from "./host-appearance-v1";
+import { HOST_FEDERATION_CODECS } from "./host-federation-v1";
 import { HOST_KEY_ROTATION_CODECS } from "./host-key-rotation-v1";
 import { HOST_MEMBER_UPDATE_CODECS } from "./host-member-update-v1";
 import { HOST_PERSONALITY_CODECS } from "./host-personality-v1";
@@ -538,6 +539,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...GIT_WORKTREE_CODECS,
   ...LOCAL_RAG_CODECS,
   ...AGENT_EVALS_CODECS,
+  ...HOST_FEDERATION_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

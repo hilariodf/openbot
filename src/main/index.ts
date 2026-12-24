@@ -117,6 +117,7 @@ import { finopsIpcHandlers } from "./ipc/finops-handlers";
 import { gitWorkspaceIpcHandlers } from "./ipc/git-workspace-handlers";
 import { githubConnectorIpcHandlers } from "./ipc/github-connector-handlers";
 import { hostAdminIpcHandlers } from "./ipc/host-admin-handlers";
+import { hostMeshIpcHandlers } from "./ipc/host-mesh-handlers";
 import { hostedServerIpcHandlers } from "./ipc/hosted-server-handlers";
 import { hostedSiteIpcHandlers } from "./ipc/hosted-site-handlers";
 import { instanceTransferIpcHandlers } from "./ipc/instance-transfer-handlers";
@@ -922,6 +923,7 @@ function registerIpcHandlers({
   finops,
   localRag,
   agentEvals,
+  hostMesh,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1316,6 +1318,9 @@ function registerIpcHandlers({
     ...evalIpcHandlers({
       agentEvals,
       remoteServers,
+    }),
+    ...hostMeshIpcHandlers({
+      hostMesh,
     }),
     ...providerAdminIpcHandlers({
       service,

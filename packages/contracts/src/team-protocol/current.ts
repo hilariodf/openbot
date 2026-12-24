@@ -197,6 +197,7 @@ import { TEAM_HISTORY_EXTENT_CAPABILITY } from "./history-extent-v1";
 import { HOST_ADMIN_CAPABILITY } from "./host-admin-v1";
 import { HOST_AGENT_LIMIT_CAPABILITY } from "./host-agent-limit-v1";
 import { HOST_APPEARANCE_CAPABILITY } from "./host-appearance-v1";
+import { HOST_FEDERATION_CAPABILITY } from "./host-federation-v1";
 import { HOST_KEY_ROTATION_CAPABILITY } from "./host-key-rotation-v1";
 import { HOST_MEMBER_UPDATE_CAPABILITY } from "./host-member-update-v1";
 import { HOST_PERSONALITY_CAPABILITY } from "./host-personality-v1";
@@ -598,6 +599,7 @@ export {
   HOST_ADMIN_CAPABILITY,
   HOST_AGENT_LIMIT_CAPABILITY,
   HOST_APPEARANCE_CAPABILITY,
+  HOST_FEDERATION_CAPABILITY,
   HOST_KEY_ROTATION_CAPABILITY,
   HOST_MEMBER_UPDATE_CAPABILITY,
   HOST_RELEASE_CAPABILITY,
@@ -1283,6 +1285,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [GIT_WORKTREE_CAPABILITY, V10],
   [LOCAL_RAG_CAPABILITY, V10],
   [AGENT_EVALS_CAPABILITY, V10],
+  [HOST_FEDERATION_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

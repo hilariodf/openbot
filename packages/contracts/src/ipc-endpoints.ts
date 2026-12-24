@@ -532,6 +532,16 @@ import type { ApplyHermesImportInput, HermesImportPreview } from "./ipc-hermes-i
 import type { HiddenAgentsSnapshot, SetAgentHiddenInput } from "./ipc-hidden-agents";
 import type { HostAgentLimit, HostAgentLimitInput } from "./ipc-host-agent-limit";
 import type { HostAnalytics, HostAnalyticsInput } from "./ipc-host-analytics";
+import type {
+  AssignAgentHostInput,
+  CreatePairingTicketInput,
+  DirectPairingTicket,
+  LocalHostIdentity,
+  MeshPeerRecord,
+  PairMeshPeerInput,
+  PairMeshPeerResult,
+  RemoveMeshPeerInput,
+} from "./ipc-host-mesh";
 import type { HostPersonality } from "./ipc-host-personality";
 import type { HostReleaseStatus } from "./ipc-host-release";
 import type { HostSharedInstructions } from "./ipc-host-shared-instructions";
@@ -2683,6 +2693,18 @@ export const IPC_ENDPOINTS = {
     listRuns: scopedRequest<ListEvalCasesInput, EvalRun[]>()("agent-evals:list-runs"),
     runSuite: scopedRequest<RunEvalSuiteInput, EvalComparisonReport>()("agent-evals:run-suite"),
   },
+  hostMesh: {
+    getLocalIdentity: scopedQuery<LocalHostIdentity>()("host-mesh:get-local-identity"),
+    createPairingTicket: scopedRequest<CreatePairingTicketInput, DirectPairingTicket>()(
+      "host-mesh:create-pairing-ticket",
+    ),
+    pairPeer: scopedRequest<PairMeshPeerInput, PairMeshPeerResult>()("host-mesh:pair-peer"),
+    listPeers: scopedQuery<MeshPeerRecord[]>()("host-mesh:list-peers"),
+    removePeer: scopedRequest<RemoveMeshPeerInput, { removed: boolean }>()("host-mesh:remove-peer"),
+    assignAgentHost: scopedRequest<AssignAgentHostInput, { agentId: string; hostId: string }>()(
+      "host-mesh:assign-agent-host",
+    ),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2766,6 +2788,7 @@ export const IPC_GROUP_PATHS = {
   gitWorkspace: "gitWorkspace",
   localRag: "localRag",
   agentEvals: "agentEvals",
+  hostMesh: "hostMesh",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

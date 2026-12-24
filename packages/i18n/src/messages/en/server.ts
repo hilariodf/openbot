@@ -1105,4 +1105,17 @@ export const messages = defineMessages("server", {
   "server.actionPolicy.ruleAll": "All matching actions",
   "server.actionPolicy.ruleReviewSuffix": " · Review stage required",
   "server.actionPolicy.remove": "Remove",
+  "server.hostMesh.title": "Multi-host mesh",
+  "server.hostMesh.description":
+    "Pair trusted LAN or Tailscale hosts directly with P-256 keys without requiring an account.",
+  "server.hostMesh.unsupported": "This host does not support host-federation-v1.",
+  "server.hostMesh.fingerprint": "Fingerprint: {fingerprint}",
+  "server.hostMesh.generateQr": "Generate pairing QR",
+  "server.hostMesh.qrLabel": "Direct host pairing QR code",
+  "server.hostMesh.expiresAt": "One-time ticket expires at {expiresAt}",
+  "server.hostMesh.emptyPeers": "No paired mesh hosts yet.",
+  "server.hostMesh.peerLatency": "{url} · {ms} ms",
+  "server.hostMesh.online": "Online",
+  "server.hostMesh.offline": "Offline",
+  "server.hostMesh.removePeer": "Remove",
 });

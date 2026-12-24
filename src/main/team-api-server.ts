@@ -718,6 +718,7 @@ import { routeDirect } from "./team-api/route-direct";
 import { routeDiscordAccess } from "./team-api/route-discord-access";
 import { routeEmail } from "./team-api/route-email";
 import { routeEvents } from "./team-api/route-events";
+import { routeFederation } from "./team-api/route-federation";
 import { routeFeedbackWithdraw } from "./team-api/route-feedback-withdraw";
 import { routeFiles } from "./team-api/route-files";
 import { routeFinOps } from "./team-api/route-finops";
@@ -1982,6 +1983,7 @@ export class TeamApiServer {
       if ((await routeGitWorktree(context, this.#options.gitWorktree ?? { enabled: true })) === "handled") return;
       if ((await routeLocalRag(context, this.#options.localRag)) === "handled") return;
       if ((await routeAgentEvals(context, this.#options.agentEvals)) === "handled") return;
+      if ((await routeFederation(context, this.#options.federation)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;

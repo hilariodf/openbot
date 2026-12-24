@@ -4985,6 +4985,27 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       listRuns: async () => clone([]),
       runSuite: async (input) => clone({ suiteId: input.suiteId, candidates: [] }),
     },
+    hostMesh: {
+      getLocalIdentity: async () =>
+        clone({
+          hostId: "host-local-mock",
+          publicKey: "mock-p256-public-key",
+          fingerprint: "00001111222233334444555566667777",
+          mode: "local-only" as const,
+        }),
+      createPairingTicket: async (input) =>
+        clone({
+          hostId: "host-local-mock",
+          endpointUrl: input.endpointUrl,
+          publicKey: "mock-p256-public-key",
+          oneTimeToken: "mock-one-time-token",
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        }),
+      pairPeer: async () => clone({ peerId: "peer-mock", sessionToken: "mock-session-token" }),
+      listPeers: async () => clone([]),
+      removePeer: async () => clone({ removed: true }),
+      assignAgentHost: async (input) => clone({ agentId: input.agentId, hostId: input.hostId }),
+    },
   };
 
   return {
