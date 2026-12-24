@@ -10,7 +10,7 @@ export const messages = {
   "mcp.connect.useKey": "Bunun yerine API anahtarı kullan",
   "mcp.connect.useSignIn": "Bunun yerine oturum aç",
   "mcp.connect.keyDescription":
-    "{name} hesabınızdan bir kimlik bilgisi yapıştırın. OpenBot bununla bağlanır ve {host} üzerinde saklar.",
+    "{name} için kimlik bilgisini yapıştırın. OpenBot bununla bağlanır ve {host} üzerinde saklar.",
   "mcp.connect.thisComputer": "bu bilgisayar",
   "mcp.connect.noCredentialDescription":
     "{name} kimlik bilgisi istemiyor. OpenBot hangi araçları sunduğunu görmek için bir kez bağlanır.",
@@ -51,8 +51,7 @@ export const messages = {
   "mcp.status.noAnswer": "Yanıt yok",
   "mcp.status.didNotStart": "Başlamadı",
   "mcp.status.unreachable": "Ulaşılamıyor",
-  "mcp.server.providerLimitNote":
-    "Yalnızca Claude ve Codex: Çalışma dizini olan bir sunucu diğer sağlayıcılara verilmez.",
+  "mcp.server.providerLimitNote": "Bazı sağlayıcılar bu sunucuyu almaz, çünkü onu bir çalışma dizininde başlatamazlar.",
   "mcp.server.runtimeDownloading":
     "STDIO sunucusunu başlatan çalışma ortamı indiriliyor. İndirme bitene kadar bir sunucu başlamayabilir.",
   "mcp.server.runtimeDownloadingProgress":
@@ -90,7 +89,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "{position}. aktarılan değişkeni sil",
   "mcp.panel.workingDirectory": "Çalışma klasörü",
   "mcp.panel.workingDirectoryDescription":
-    "Claude ve Codex ajanları ile bağlantı testi sunucuyu burada başlatır. Bu sunucuyu her sağlayıcıya vermek için boş bırakın: diğer sağlayıcılar dizin belirleyemez, bu yüzden dizin belirten bir sunucuyu atlarlar.",
+    "Ajanlar ve bağlantı testi sunucuyu burada başlatır. Bu sunucuyu her sağlayıcıya vermek için boş bırakın: bazı sağlayıcılar dizin belirleyemez, bu yüzden dizin belirten bir sunucuyu atlarlar.",
   "mcp.panel.endpointTitle": "Uç nokta",
   "mcp.panel.endpointDescription": "Her sağlayıcı bir HTTP MCP sunucusunu kullanabilir.",
   "mcp.panel.serverUrl": "Sunucu adresi (URL)",
@@ -114,6 +113,13 @@ export const messages = {
   "mcp.panel.useAddress": "Bu adresi kullan",
   "mcp.panel.signInTo": "Oturum aç: {name}",
   "mcp.panel.noSignInNeeded": "{name} oturum açma gerektirmiyor. Zaten çalışıyor.",
+  "mcp.panel.signInAppNeeded":
+    "Oturum açma sunucusu OpenBot'u uygulama olarak kaydedemiyor. Oturum açmak için Oturum açma uygulaması bölümünde bir oturum açma uygulaması ekleyin.",
+  "mcp.panel.signInAppNeededTools": {
+    one: "Sunucu yanıt veriyor ve {count} aracı var. Oturum açma sunucusu OpenBot'u uygulama olarak kaydedemiyor. Oturum açmak için Oturum açma uygulaması bölümünde bir oturum açma uygulaması ekleyin.",
+    other:
+      "Sunucu yanıt veriyor ve {count} aracı var. Oturum açma sunucusu OpenBot'u uygulama olarak kaydedemiyor. Oturum açmak için Oturum açma uygulaması bölümünde bir oturum açma uygulaması ekleyin.",
+  },
   "mcp.panel.signInWaiting": {
     one: "Oturum açmayı tarayıcınızda tamamlayın. OpenBot {count} dakika sonra beklemeyi bırakır.",
     other: "Oturum açmayı tarayıcınızda tamamlayın. OpenBot {count} dakika sonra beklemeyi bırakır.",

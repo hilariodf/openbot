@@ -5,6 +5,7 @@ import {
   type ConversationTraceStep,
   type ConversationTurnTrace,
   isNoAnswerNotice,
+  type QueueDelivery,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
@@ -15,6 +16,7 @@ import type { AgentStore } from "../agent-store";
 import type { AgentThreadRecord, ThreadListPosition } from "../agent-threads/agent-thread-store";
 import { HistoryReferenceUnavailable, type TurnProgressNote } from "../database/agent-history-queries";
 import type { ProviderSession } from "../database/provider-sessions";
+import { stoppedBeforeStart } from "./delivery-content";
 import { capturedNote } from "./handoff-tool-steps";
 import { openBotToolResult } from "./routine-tools";
 import { type ToolOperationFailed, toolStep } from "./tool-operation";
@@ -282,7 +284,27 @@ export const HISTORY_TOOL_DEFINITIONS = [
   },
 ];
 
+type WaitingMessage = Pick<QueueDelivery, "id" | "text" | "createdAt" | "attachments">;
+
+interface WaitingEntry {
+  taskId?: string;
+  messageId: string;
+  createdAt: string;
+  text: string;
+  offset: number;
+  nextOffset: number | null;
+  totalCharacters: number;
+  attachments: string[];
+}
+
+const WAITING_ENTRIES = 3;
+const WAITING_READ_CHARACTERS = 2_000;
+const WAITING_SEARCH_CHARACTERS = 400;
+const WAITING_HINT =
+  "The user sent these messages in that chat. They wait in its queue and start by themselves: do not do their work here.";
+
 interface HistoryToolOptions {
+  waitingMessages?(agentId: string, threadId: string): readonly WaitingMessage[];
   store: AgentStore;
   redact(text: string): string;
   capturedSteps(session: ProviderSession): Effect.Effect<Map<string, string> | null, ToolOperationFailed>;
@@ -305,6 +327,7 @@ interface ThreadEntry {
   lastActivityAt: string | null;
   lastRequest?: string;
   lastReply?: string;
+  waitingMessages?: number;
 }
 
 const REQUEST_EXCERPT = 200;
@@ -326,6 +349,7 @@ interface SearchConversation {
 
 interface SearchPage {
   messages: HistoryEntry[];
+  waiting?: WaitingEntry[];
   nextCursor: string | null;
 }
 
@@ -336,7 +360,7 @@ interface HistoryEntry {
   sentTo?: string[];
   createdAt: string;
   answeredBy?: { id: string; name: string };
-  status?: "interrupted" | "failed";
+  status?: "interrupted" | "failed" | "notStarted";
   questionStatus?: "answered" | "cancelled" | "expired" | "unresolved";
   text: string;
   offset: number;
@@ -390,6 +414,7 @@ export class HistoryTools {
         const kind = !record ? "chat" : record.routineId ? "routine" : record.branch ? "branch" : null;
         const title = record ? excerptText(redact(record.title), REQUEST_EXCERPT) : "Main chat";
         const lastRequest = request ? excerptText(redact(request.text), REQUEST_EXCERPT) : null;
+        const waiting = record ? this.#waitingMessages(agentId, threadId, currentThreadId).length : 0;
         return {
           taskId,
           title,
@@ -400,6 +425,7 @@ export class HistoryTools {
           lastActivityAt: activity.sort().at(-1) ?? null,
           ...(lastRequest && lastRequest !== title ? { lastRequest } : {}),
           ...(reply ? { lastReply: excerptText(redact(reply.text), REPLY_EXCERPT) } : {}),
+          ...(waiting ? { waitingMessages: waiting } : {}),
         };
       };
       const mainThreadId =
@@ -440,8 +466,45 @@ export class HistoryTools {
     return result;
   }).bind(this);
 
-  readonly call = (agentId: string, threadId: string, tool: string, args: unknown) =>
-    this.#page(agentId, threadId, tool, args).pipe(Effect.map(openBotToolResult));
+  readonly call = (
+    agentId: string,
+    threadId: string,
+    tool: string,
+    args: unknown,
+    currentThreadId: string | null = null,
+  ) => this.#page(agentId, threadId, tool, args, currentThreadId).pipe(Effect.map(openBotToolResult));
+
+  #waitingMessages(agentId: string, threadId: string, currentThreadId: string | null): readonly WaitingMessage[] {
+    return threadId === currentThreadId ? [] : (this.#options.waitingMessages?.(agentId, threadId) ?? []);
+  }
+
+  #waitingEntries(
+    messages: readonly WaitingMessage[],
+    terms: readonly string[],
+    size: number,
+    offset = 0,
+  ): WaitingEntry[] {
+    const redact = (text: string) => this.#options.redact(redactSecrets(text));
+    return messages.flatMap((message) => {
+      const text = redact(message.text);
+      const attachments = message.attachments.map((file) => redact(file.name));
+      const match = searchMatch([text, ...attachments].join("\n"), terms);
+      if (match < 0) return [];
+      const start = terms.length && match < text.length ? Math.max(0, match - 100) : offset;
+      const excerpt = text.slice(start, start + size);
+      return [
+        {
+          messageId: message.id,
+          createdAt: message.createdAt,
+          text: excerpt,
+          offset: start,
+          nextOffset: start + excerpt.length < text.length ? start + excerpt.length : null,
+          totalCharacters: text.length,
+          attachments,
+        },
+      ];
+    });
+  }
 
   readonly searchAll = Effect.fn("HistoryTools.searchAll")(function* (
     this: HistoryTools,
@@ -462,7 +525,14 @@ export class HistoryTools {
     if (!ordered.some((conversation) => conversation.threadId === currentThreadId))
       ordered.unshift({ taskId: null, threadId: currentThreadId, record: null });
     const capped = conversations.filter((conversation) => conversation.record !== null).length >= SEARCH_ALL_THREADS;
-    const result: { messages: HistoryEntry[]; nextCursor?: string; more: boolean; next: string } = {
+    const result: {
+      messages: HistoryEntry[];
+      waiting?: WaitingEntry[];
+      waitingNote?: string;
+      nextCursor?: string;
+      more: boolean;
+      next: string;
+    } = {
       messages: [],
       more: capped,
       next: capped
@@ -470,21 +540,30 @@ export class HistoryTools {
         : SEARCH_ALL_NEXT,
     };
     const read = (conversation: SearchConversation, count: number) => {
-      const page = this.#page(agentId, conversation.threadId, "history_search", {
-        query: input.query,
-        limit: count,
-        ...(input.after === undefined ? {} : { after: input.after }),
-      });
+      const page = this.#page(
+        agentId,
+        conversation.threadId,
+        "history_search",
+        {
+          query: input.query,
+          limit: count,
+          ...(input.after === undefined ? {} : { after: input.after }),
+        },
+        currentThreadId,
+      );
       return conversation.threadId === currentThreadId ? page : quietly(page);
     };
     const found: Array<{ conversation: SearchConversation; page: SearchPage }> = [];
     let currentCursor: string | null = null;
     let unread = false;
+    const waiting: WaitingEntry[] = [];
     for (const conversation of ordered) {
       if (found.length > limit) break;
       const page = yield* read(conversation, 1);
       if (page === null) continue;
       if (conversation.threadId === currentThreadId) currentCursor = page.nextCursor;
+      if (conversation.taskId !== null)
+        for (const entry of page.waiting ?? []) waiting.push({ taskId: conversation.taskId, ...entry });
       if (page.messages.length > 0) found.push({ conversation, page });
       else if (page.nextCursor !== null) unread = true;
     }
@@ -507,6 +586,10 @@ export class HistoryTools {
       item.conversation.threadId === currentThreadId || item.conversation.taskId === null
         ? message
         : { taskId: item.conversation.taskId, ...message };
+    if (waiting.length > 0) {
+      result.waiting = waiting.slice(0, WAITING_ENTRIES);
+      result.waitingNote = WAITING_HINT;
+    }
     result.messages = entries.map(entry);
     while (JSON.stringify(openBotToolResult(result)).length > SEARCH_ALL_CHARACTERS && result.messages.length > 1) {
       result.messages.pop();
@@ -522,7 +605,8 @@ export class HistoryTools {
       const cursor = whole ? currentItem.page.nextCursor : template && last ? cursorAt(template, last) : null;
       if (cursor !== null) result.nextCursor = cursor;
     } else if (currentCursor !== null) result.nextCursor = currentCursor;
-    if (result.messages.length === 0 && !result.more) result.next = `${NO_MATCH_HINT} ${result.next}`;
+    if (result.messages.length === 0 && !result.waiting && !result.more)
+      result.next = `${NO_MATCH_HINT} ${result.next}`;
     return openBotToolResult(result);
   }).bind(this);
 
@@ -542,6 +626,7 @@ export class HistoryTools {
     threadId: string,
     tool: string,
     args: unknown,
+    currentThreadId: string | null,
   ) {
     const search = tool === "history_search" ? yield* toolStep(() => searchSchema.parse(args)) : null;
     const read = search ? null : yield* toolStep(() => readSchema.parse(args));
@@ -562,6 +647,16 @@ export class HistoryTools {
     const beforeMessageId = read?.before !== undefined && cursor === null ? read.before : null;
     if (cursor && (cursor.threadId !== threadId || cursor.query !== (query ?? null)))
       throw new Error(sourceText("error.agent.historyUnavailable"));
+    const waitingMessages = cursor || beforeMessageId ? [] : this.#waitingMessages(agentId, threadId, currentThreadId);
+    const waitingRead = waitingMessages.filter((message) => message.id === read?.messageId);
+    if (waitingRead.length > 0)
+      return {
+        messages: [],
+        waiting: this.#waitingEntries(waitingRead, [], WAITING_READ_CHARACTERS, read?.offset),
+        waitingNote: WAITING_HINT,
+        nextCursor: null,
+        order: "newest-first",
+      };
     const scanLimit = search ? SEARCH_SCAN_ROWS : limit;
     const progressNotes = Boolean(search || read?.messageId);
     const selection = {
@@ -597,13 +692,32 @@ export class HistoryTools {
           query: query ?? null,
         }),
       ).toString("base64url");
-    const result: { messages: HistoryEntry[]; nextCursor: string | null; order: string; next?: string } = {
+    const result: {
+      messages: HistoryEntry[];
+      waiting?: WaitingEntry[];
+      waitingNote?: string;
+      nextCursor: string | null;
+      order: string;
+      next?: string;
+    } = {
       messages: [],
       nextCursor: null,
       order: "newest-first",
       ...(read ? { next: READ_CURSOR_HINT } : {}),
     };
     const maximum = search ? 8000 : 16000;
+    const waiting = read?.messageId
+      ? []
+      : this.#waitingEntries(
+          waitingMessages.filter((message) => after === null || message.createdAt >= after),
+          terms,
+          search ? WAITING_SEARCH_CHARACTERS : WAITING_READ_CHARACTERS,
+        ).slice(0, WAITING_ENTRIES);
+    while (JSON.stringify(openBotToolResult({ waiting })).length > maximum / 2) waiting.pop();
+    if (waiting.length > 0) {
+      result.waiting = waiting;
+      result.waitingNote = WAITING_HINT;
+    }
     const sessions = read?.includeWorkSteps ? store.database.listProviderSessions(threadId) : [];
     const captures = new Map<string, Map<string, string> | null>();
     const turnSteps = new Map<string, string | null>();
@@ -664,7 +778,11 @@ export class HistoryTools {
         createdAt: message.createdAt,
         ...(answeredBy ? { answeredBy: { id: answeredBy.id, name: redact(answeredBy.name) } } : {}),
         ...(row.beforeReset ? { beforeNewChat: true as const } : {}),
-        ...(message.status === "interrupted" || message.status === "failed" ? { status: message.status } : {}),
+        ...(stoppedBeforeStart(message)
+          ? { status: "notStarted" as const }
+          : message.status === "interrupted" || message.status === "failed"
+            ? { status: message.status }
+            : {}),
         ...(message.questionPrompt
           ? { questionStatus: message.questionPrompt.resolution?.status ?? ("unresolved" as const) }
           : {}),

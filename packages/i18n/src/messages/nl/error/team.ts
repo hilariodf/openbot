@@ -185,6 +185,7 @@ export const messages = {
     "Deze verbinding ondersteunt de compressiegrootte voor deze provider niet.",
   "error.team.cacheExpiryCompactionUnsupported":
     "Deze verbinding ondersteunt comprimeren voordat de cache verloopt niet.",
+  "error.team.appStudioUnsupported": "Deze verbinding ondersteunt de App Studio-instelling niet.",
   "error.team.backgroundCompactionUnsupported": "Deze verbinding ondersteunt comprimeren op de achtergrond niet.",
   "error.team.promptSuggestionsUnsupported": "Deze verbinding ondersteunt geen suggesties voor het volgende bericht.",
   "error.team.mediaApprovalCreditsUnsupported": "Deze verbinding ondersteunt de creditgoedkeuringsgrens niet.",

@@ -200,6 +200,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Değişiklikler kaydedilemedi. Yeniden deneyin.",
   "mobile.agent.record.testFailed": "Deneme çalıştırması başlatılamadı.",
   "mobile.agent.record.memory": "Bellek",
+  "mobile.agent.record.memoryTooLong":
+    "Anıyı {limit} karaktere kısaltın veya birkaç anıya bölün. Daha uzun bir anı kaydedilmez.",
   "mobile.agent.record.deleteMemoryTitle": "Bellek silinsin mi?",
   "mobile.agent.record.deleteMemoryBody": "Bu bellek kaldırılacaktır.",
   "mobile.agent.record.deleteMemory": "Belleği sil",
@@ -379,6 +381,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "En yüksek",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Kalıcı",
+  "mobile.agent.runtime.effortFixed": "{effort}, {provider} tarafından sabit",
   "mobile.agent.runtime.loadingModels": "Modeller getiriliyor…",
   "mobile.agent.runtime.noModels": "Bu sağlayıcıda kullanılabilecek model yok.",
   "mobile.agent.runtime.searchModels": "Modellerde ara",

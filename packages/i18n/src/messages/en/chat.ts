@@ -1,6 +1,13 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("chat", {
+  "chat.link.copy": "Copy link",
+  "chat.link.copyApp": "Copy app link",
+  "chat.link.copied": "Link copied",
+  "chat.link.copyFailed": "The link could not be copied.",
+  "chat.link.noServer": "You are not a member of the OpenBot server of this chat.",
+  "chat.link.noAgent": "OpenBot cannot find this agent. It was deleted, or you cannot see it.",
+  "chat.link.openFailed": "The chat could not be opened.",
   "chat.meet.modelSection": "Google Meet",
   "chat.meet.model": "Speech-to-text model",
   "chat.meet.modelDetails": "New calls on this host use this model. You can change it during a call.",
@@ -237,6 +244,7 @@ export const messages = defineMessages("chat", {
     "The backup models of this agent do not work with Workspace only on Windows and Linux. To use them, change Permissions to Full access in the agent settings, or add a backup model from Claude or ChatGPT.",
   "chat.marker.marketplaceSuggestion": "Suggested a Marketplace app",
   "chat.marker.settingLink": "Showed a setting",
+  "chat.marker.usageReading": "Checked usage",
   "chat.marker.dashboardPage": "Showed a Dashboard page",
   "chat.marker.customWidgetCreated": "Made the Home Screen widget {name}. Open OpenBot on your phone to add it.",
   "chat.marker.customWidgetUpdated": "Changed the Home Screen widget {name}. Your phone shows the change.",

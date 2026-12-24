@@ -262,6 +262,7 @@ export type PageRailPage =
   | "schedule"
   | "usage"
   | "library"
+  | "game-studio"
   | "providers"
   | "crm"
   | "email"
@@ -276,6 +277,7 @@ export const PAGE_RAIL_PINNABLE_PAGES = [
   "schedule",
   "usage",
   "library",
+  "game-studio",
   "providers",
   "crm",
   "email",
@@ -308,6 +310,7 @@ export interface PageRailProps {
   onPreloadUsage?: (() => void) | undefined;
   onLibrary?: ((button: HTMLElement) => void) | undefined;
   onPreloadLibrary?: (() => void) | undefined;
+  onGameStudio?: ((button: HTMLElement) => void) | undefined;
   onProviders?: ((button: HTMLElement) => void) | undefined;
   onCrm?: ((button: HTMLElement) => void) | undefined;
   onCrmConnectors?: ((button: HTMLElement) => void) | undefined;
@@ -576,6 +579,10 @@ export function PageRail(props: PageRailProps) {
     const onLibrary = props.onLibrary;
     if (onLibrary) {
       list.push({ id: "library", label: t("app.rail.library"), open: onLibrary, preload: props.onPreloadLibrary });
+    }
+    const onGameStudio = props.onGameStudio;
+    if (onGameStudio) {
+      list.push({ id: "game-studio", label: t("app.rail.gameStudio"), open: onGameStudio });
     }
     const onProviders = props.onProviders;
     if (onProviders) {

@@ -6,7 +6,7 @@ import {
   type RoutineRunStatus,
   type UpdateRoutineInput,
 } from "@openbot/contracts/ipc";
-import { isString } from "@openbot/contracts/runtime-values";
+import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { readCommandResults } from "./database/database-core";
 import {
   databaseRow,
@@ -33,6 +33,19 @@ import { latestWebhookReceipt } from "./webhook-route-store";
 
 function quietRunKey(runId: string): string {
   return `routine:quiet-run:${runId}`;
+}
+
+function runWaitsKey(runId: string): string {
+  return `routine:run-waits:${runId}`;
+}
+
+export interface RunWaits {
+  missed: readonly string[];
+  woken: readonly string[];
+}
+
+function waitIds(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter(isString) : [];
 }
 
 function nextAgentReportKey(agentId: string, turnId: string): string {
@@ -193,6 +206,30 @@ export class AgentRoutineStore extends RoutineStore {
         },
       ],
       () => true,
+    );
+  }
+
+  runWaits(runId: string): RunWaits {
+    const saved = this.database.commandResult(runWaitsKey(runId));
+    return isDynamicRecord(saved)
+      ? { missed: waitIds(saved.missed), woken: waitIds(saved.woken) }
+      : { missed: [], woken: [] };
+  }
+
+  saveRunWaits(run: RoutineRun, waits: RunWaits): void {
+    const key = runWaitsKey(run.id);
+    this.database.deleteEventsAndReceipt(key);
+    this.database.dispatch(
+      key,
+      [
+        {
+          aggregateType: this.tables.runAggregate,
+          aggregateId: run.routineId,
+          eventType: "routine.run-waits",
+          payload: { runId: run.id },
+        },
+      ],
+      () => ({ missed: [...waits.missed], woken: [...waits.woken] }),
     );
   }
 

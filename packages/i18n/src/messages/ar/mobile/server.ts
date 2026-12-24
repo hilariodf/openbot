@@ -1816,7 +1816,7 @@ export const messages = {
     "أو استخدم مفتاح Anthropic API. يعمل بدون خطة Claude، وتحتسب Anthropic كل طلب على المفتاح.",
   "mobile.server.providers.claudePlanHint": "يحتاج تسجيل الدخول إلى Claude إلى خطة Claude تتضمن Claude Code.",
   "mobile.server.providers.museKeyInUse":
-    "يستخدم Muse هذا المفتاح، لا تسجيل دخولك. لاستخدام تسجيل الدخول، أزل المفتاح.",
+    "يستخدم Muse Code هذا المفتاح، لا تسجيل دخولك. لاستخدام تسجيل الدخول، أزل المفتاح.",
   "mobile.server.providers.sectionUse": "الاستخدام",
   "mobile.server.providers.useProvider": "استخدام {name}",
   "mobile.server.providers.turnOnToUse": "شغّل {name} لاستخدامه.",
@@ -1976,6 +1976,8 @@ export const messages = {
   "mobile.server.customProviders.modelNameLabel": "الاسم المعروض للنموذج {position}",
   "mobile.server.customProviders.removeModel": "إزالة النموذج {position}",
   "mobile.server.customProviders.addModel": "إضافة نموذج",
+  "mobile.server.customProviders.tooManyModels":
+    "لا يمكن أن تحتوي نقطة النهاية على أكثر من {max} نموذج. عدّل هذه النقطة وأزل النماذج التي لا تحتاج إليها.",
   "mobile.server.customProviders.modelIdRequired": "أدخل معرّف نموذج.",
   "mobile.server.customProviders.modelIdDuplicate": "يدرج هذا المزوّد {id} مسبقًا.",
   "mobile.server.customProviders.modelIdInvalid":
@@ -2030,7 +2032,7 @@ export const messages = {
   "mobile.server.mcp.http": "عنوان URL (HTTP)",
   "mobile.server.mcp.stdioDescription": "يشغّل الخادم هذا الأمر على حاسوب الخادم.",
   "mobile.server.mcp.httpDescription": "يمكن لكل مزوّد استخدام خادم HTTP MCP.",
-  "mobile.server.mcp.providerLimit": "Claude وCodex فقط: لا يحصل المزوّدون الآخرون على خادم له دليل عمل.",
+  "mobile.server.mcp.providerLimit": "لا يحصل بعض المزوّدين على هذا الخادم، لأنه لا يمكنهم تشغيله في دليل عمل.",
   "mobile.server.mcp.command": "الأمر",
   "mobile.server.mcp.commandHint": "البرنامج فقط. ضع كل كلمة بعده في الوسيطات.",
   "mobile.server.mcp.arguments": "الوسيطات",

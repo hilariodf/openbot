@@ -57,6 +57,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} commence quand les fils secondaires sont terminés. D’ici là, les nouveaux messages attendent.",
   "conversation.header.modelKeepRunning": "Garder {running}",
+  "conversation.header.modelSwitching": "Changement…",
   "conversation.sidePanel.label": "Panneau latéral",
   "conversation.sidePanel.open": "Ouvrir le panneau latéral",
   "conversation.sidePanel.close": "Fermer le panneau latéral",
@@ -152,7 +153,8 @@ export const messages = {
   "conversation.sidePanel.pane.question": "Question annexe",
   "conversation.sidePanel.pane.subagent": "Sous-agent",
   "conversation.sideQuestion.emptyTitle": "Question sur ce chat",
-  "conversation.sideQuestion.emptyBody": "{name} lit ce chat pour répondre. Rien d’ici n’est ajouté au chat.",
+  "conversation.sideQuestion.emptyBody":
+    "{name} lit ce chat pour répondre. Rien d’ici n’est ajouté au chat. Ces questions et réponses sont temporaires et OpenBot ne les enregistre pas. Pour garder une réponse, posez la question dans un fil.",
   "conversation.sideQuestion.messages": "Messages de la question annexe",
   "conversation.sideQuestion.placeholder": "Poser une question annexe",
   "conversation.sideQuestion.send": "Envoyer la question annexe",
@@ -165,6 +167,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Réflexion",
   "conversation.voice.phase.speaking": "Parle",
   "conversation.voice.phase.offline": "Non connecté",
+  "conversation.voice.phase.ended": "Appel terminé",
   "conversation.voice.mute": "Couper le micro",
   "conversation.voice.talkMode": "Votre façon de parler",
   "conversation.voice.talkMode.open": "Micro toujours actif",
@@ -187,6 +190,10 @@ export const messages = {
   "conversation.voice.start": "Démarrer une conversation vocale",
   "conversation.voice.end": "Terminer la conversation vocale",
   "conversation.voice.error": "Impossible de démarrer la conversation vocale.",
+  "conversation.voice.ended": "Appel terminé. Maintenez pour parler ou réactivez le micro pour reprendre.",
+  "conversation.voice.endedWordsKept": "Appel terminé. Vos mots non envoyés sont dans la zone de message.",
+  "conversation.voice.wordsKept":
+    "L’agent n’a pas reçu vos derniers mots. Ils sont dans la zone de message de son chat.",
   "conversation.voice.notSent": "Le message n’a pas été envoyé. Parlez à nouveau.",
   "conversation.voice.openSettings": "Réglages de la voix",
   "conversation.voice.replyFailed": "L’agent n’a pas pu répondre. Le chat indique la raison.",

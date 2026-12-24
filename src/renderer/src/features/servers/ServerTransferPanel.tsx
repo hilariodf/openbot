@@ -32,6 +32,7 @@ export function ServerTransferPanel(props: ServerTransferOptions & { serverId: s
         screen={store.state.screen}
         onScreenChange={(screen) => store.setScreen(screen)}
         summary={store.state.summary}
+        restoredExportOptions={store.state.restoredExportOptions}
         exportPhase={store.state.exportPhase}
         exportFileName={store.state.exportFileName}
         exportWarnings={store.state.exportWarnings}

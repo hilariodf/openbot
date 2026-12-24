@@ -192,6 +192,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "変更を保存できませんでした。もう一度お試しください。",
   "mobile.agent.record.testFailed": "テスト実行を開始できませんでした。",
   "mobile.agent.record.memory": "メモリー",
+  "mobile.agent.record.memoryTooLong":
+    "メモリーを{limit}文字以内に短くするか、複数のメモリーに分けてください。これより長いメモリーは保存されません。",
   "mobile.agent.record.deleteMemoryTitle": "メモリーを削除しますか？",
   "mobile.agent.record.deleteMemoryBody": "このメモリーは削除されます。",
   "mobile.agent.record.deleteMemory": "メモリーを削除",
@@ -371,6 +373,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "最大",
   "mobile.agent.runtime.effort.ultra": "ウルトラ",
   "mobile.agent.runtime.effort.persistent": "持続",
+  "mobile.agent.runtime.effortFixed": "{effort}（{provider} が固定）",
   "mobile.agent.runtime.loadingModels": "モデルを読み込んでいます…",
   "mobile.agent.runtime.noModels": "このプロバイダーで利用できるモデルはありません。",
   "mobile.agent.runtime.searchModels": "モデルを検索",

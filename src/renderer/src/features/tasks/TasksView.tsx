@@ -769,6 +769,7 @@ export function TasksView(props: TasksViewProps) {
       messages: () => messages,
       lines: () => undefined,
       activeTurnId: () => hosted()?.activeTurnId,
+      shownRows: shownMessages,
     });
     const turnTrace = useTurnTrace({
       turnSteps,
@@ -898,6 +899,7 @@ export function TasksView(props: TasksViewProps) {
               factsAbove={turnSteps.factsAbove}
               traceAbove={turnTrace}
               activeSteps={turnSteps.activeSteps()}
+              latestStepInChat={turnSteps.latestStepInChat()}
               stepsOpenByDefault={showAgentSteps()}
               sendShortcut={props.sendShortcut}
               messageCard={questionCard}

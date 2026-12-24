@@ -36,6 +36,7 @@ import type {
   WhatsAppSender,
 } from "@openbot/contracts/ipc";
 import {
+  cutMessagingName,
   MESSAGING_CONNECTION_STATES,
   MESSAGING_LIMITS,
   MESSAGING_STATUS_LIMIT,
@@ -1018,7 +1019,7 @@ export class MessagingService {
             ),
           });
         }),
-      )).map((role) => ({ id: role.id, name: roleName(role.name) })),
+      )).map((role) => ({ id: role.id, name: cutMessagingName(role.name, MESSAGING_LIMITS.roleName) })),
     };
   }).bind(this);
 
@@ -1568,7 +1569,7 @@ export class MessagingService {
       platform: record.platform,
       enabled: record.enabled,
       state,
-      workspaceName: record.workspaceName,
+      workspaceName: cutMessagingName(record.workspaceName),
       botUserId: record.botUserId,
       missingScopes: live?.identity?.missingScopes ?? [],
       retryAt: state === "rate_limited" ? (live?.retryAt ?? null) : null,
@@ -3271,12 +3272,6 @@ function refusal(failure: MessagingAdapterError, discordPermissions = DISCORD_PO
       ? cause.code
       : "no_answer";
   return `The platform refused the call: ${code}. Check the connection and place ids with openbot.messaging_list_places.`;
-}
-
-function roleName(name: string): string {
-  if (name.length <= MESSAGING_LIMITS.roleName) return name;
-  const cut = name.slice(0, MESSAGING_LIMITS.roleName);
-  return /[\uD800-\uDBFF]$/u.test(cut) ? cut.slice(0, -1) : cut;
 }
 
 function isQuietAnswer(answer: string): boolean {

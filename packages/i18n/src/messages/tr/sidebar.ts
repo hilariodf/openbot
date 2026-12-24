@@ -50,6 +50,7 @@ export const messages = {
   "sidebar.topbar.forward": "İleri",
   "sidebar.topbar.forwardTo": "{name} sohbetine git",
   "sidebar.empty.noAgents": "Henüz hiç ajan yok",
+  "sidebar.empty.notConnected": "Bağlantı yok",
   "sidebar.empty.firstAgent": "İlk ajanınızı ekleyin",
   "sidebar.section.layoutUnsupported": "Bu sunucu kenar çubuğu düzeni değişikliklerini desteklemiyor.",
   "sidebar.section.actions": "Klasör işlemleri",

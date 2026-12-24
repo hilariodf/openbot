@@ -1105,7 +1105,7 @@ For a page's own `alert` with no watch, the engine calls the reply callback of E
 | Person answers first | `handle_dialog` fails with "This dialog is closed". |
 | Tab closed or browser destroyed | The engine detaches its debugger, so the tab queue drains. Then it cancels every box of the tab, a person's box too, also a box that shows after the close: Electron keeps a box open after its page closes. |
 | `prompt()` | Electron has no prompt box: its own `prompt` throws "prompt() is not supported.". The tab preload replaces `prompt` in each frame where it runs. After a trusted `pointerdown` or `keydown` in that document, the next 3 `prompt()` calls get `null` (Cancel) and write a fixed console marker; with no new input, it throws the same error as Electron's own `prompt`. So a page that asks again until it gets text stops, also when it shows an alert or waits for a request between the prompts, and a page that calls `prompt()` while it loads and then reloads itself loads once. In a child frame, Electron writes its own `prompt` again after the preload, so the preload puts its replacement back at `DOMContentLoaded` when the value is still Electron's native `prompt`. The host turns both into an error note in the agent's action result that says not to try again. After a Cancel, the page code goes on, so the note for the marker says to check the page before the agent reports the result. The note for Electron's error says that the action did not finish, and to tell the user to do the step in their own browser. A person sees no box. |
-| `beforeunload` | `will-prevent-unload` handles it. Not intercepted. |
+| `beforeunload` | No box and no dialog ID. Electron keeps the page and sends `will-prevent-unload` at once. OpenBot never lets the page go by itself, because that loses text that was not saved. A reload, Back, Forward or a new address fails at once: a person reads `error.backend.browserPageKeptOpen`, and an agent reads `NAVIGATION_REFUSED`. When an agent's click or key starts the navigation, the action is a success with `LEAVE_REFUSED_NOTE`. `close_tab` closes the page with no question. |
 
 The agent never gets a dialog id for a dialog that an `evaluate`, `wait_for`, or `fill_fields` call opens,
 or one in a cross-origin frame. A `confirm` there stays native. An `alert` there in an agent tab gets
@@ -1251,7 +1251,8 @@ form's field ids. Another remote client shows the ordinary form. Messaging threa
 
 The browser host owns the protection state and serializes entry behind existing browser work. CDP
 resolves fields before consent and checks the document and origin again before entry. The host
-stops recording, suppresses page diagnostics, blocks inspection and capture, rejects remote input,
+ends a running recording and keeps the part before the entry for `recording_stop` (`stoppedReason:
+"secret-entry"`), suppresses page diagnostics, blocks inspection and capture, rejects remote input,
 and invalidates existing live-view streams. Capture protection remains after same-document navigation
 or an uncertain submission. After a completed submit action without document replacement, the host
 waits up to five seconds, then empties the filled code fields and the `value` attributes of all
@@ -1273,7 +1274,11 @@ shadow root. The `secret-handoff` scenario of `bun run test:browser` covers it a
 `.openbot-build/browser-captcha-after-password.json`.
 The user's live view and takeover stay. The tab refuses a navigation, redirect or popup whose address
 holds the password (as a whole address value when the password is shorter than 8 characters), adds a
-load diagnostic for it, and does not save such an address. Otherwise it loads the current
+load diagnostic for it, and does not save such an address. For a frame on HTTPS and on the same site
+as the page, it ignores the part after `#`, which a browser does not send to a server: some sites sign
+in through a hidden frame this way. It reads the full address when agent code ran on the site of the
+frame, and it checks each redirect, because a redirect keeps the part after `#`. The saved-login fill
+uses the same rule. Otherwise it loads the current
 URL with GET to replace the document without replaying a form POST. Failure retains protection and falls back to takeover. A new document releases it and
 clears navigation history; manual takeover
 completion alone cannot release it. Secrets are not retried. Authentication inside unsupported frames,

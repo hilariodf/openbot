@@ -92,6 +92,10 @@ export const messages = {
     other: "{count} werkruimten hebben aandacht nodig",
   },
   "connector.slack.attentionDescription": "De status hieronder zegt wat je moet doen.",
+  "connector.slack.noAgentTitle": {
+    one: "{count} werkruimte zonder agent",
+    other: "{count} werkruimten zonder agent",
+  },
   "connector.slack.connect": "Verbind Slack",
   "connector.slack.addAgent": "Agent toevoegen",
   "connector.slack.actionFailed": "Slack heeft de wijziging niet geaccepteerd",
@@ -127,6 +131,8 @@ export const messages = {
   "connector.slack.connectStepReturn": "Dit venster gaat verder als Slack klaar is",
   "connector.slack.connectInSlack": "Verbinden in Slack",
   "connector.slack.connectWaiting": "Wachten op Slack. Rond de installatie af in je browser.",
+  "connector.slack.connectFailed":
+    "De verbinding met Slack is niet voltooid. Kies de knop hieronder om het opnieuw te proberen.",
   "connector.slack.agentStepTitle": "Voeg de Slack Orchestrator toe",
   "connector.slack.agentStepDescription":
     "Deze nieuwe agent beantwoordt alles wat mensen naar @OpenBot sturen in {workspace}.",
@@ -171,6 +177,10 @@ export const messages = {
     other: "{count} Discord-servers hebben aandacht nodig",
   },
   "connector.discord.attentionDescription": "De status hieronder zegt wat je moet doen.",
+  "connector.discord.noAgentTitle": {
+    one: "{count} Discord-server zonder agent",
+    other: "{count} Discord-servers zonder agent",
+  },
   "connector.discord.connect": "Verbind Discord",
   "connector.discord.addAgent": "Agent toevoegen",
   "connector.discord.actionFailed": "Discord heeft de wijziging niet geaccepteerd",
@@ -205,6 +215,8 @@ export const messages = {
   "connector.discord.connectStepReturn": "Dit venster gaat verder als Discord klaar is",
   "connector.discord.connectInDiscord": "Verbinden in Discord",
   "connector.discord.connectWaiting": "Wachten op Discord. Rond de autorisatie af in je browser.",
+  "connector.discord.connectFailed":
+    "De verbinding met Discord is niet voltooid. Kies de knop hieronder om het opnieuw te proberen.",
   "connector.discord.agentStepTitle": "Voeg de Discord Orchestrator toe",
   "connector.discord.agentStepDescription":
     "Deze nieuwe agent beantwoordt alles wat mensen naar @OpenBot sturen in {workspace}.",
@@ -270,6 +282,10 @@ export const messages = {
     other: "{count} chats hebben aandacht nodig",
   },
   "connector.telegram.attentionDescription": "De status hieronder zegt wat je moet doen.",
+  "connector.telegram.noAgentTitle": {
+    one: "{count} chat zonder agent",
+    other: "{count} chats zonder agent",
+  },
   "connector.telegram.connect": "Verbind Telegram",
   "connector.telegram.addAgent": "Agent toevoegen",
   "connector.telegram.actionFailed": "Telegram heeft de wijziging niet geaccepteerd",
@@ -362,6 +378,10 @@ export const messages = {
     other: "{count} nummers hebben aandacht nodig",
   },
   "connector.whatsapp.attentionDescription": "De status hieronder zegt wat je moet doen.",
+  "connector.whatsapp.noAgentTitle": {
+    one: "{count} nummer zonder agent",
+    other: "{count} nummers zonder agent",
+  },
   "connector.whatsapp.connect": "Koppel WhatsApp",
   "connector.whatsapp.addAgent": "Agent toevoegen",
   "connector.whatsapp.actionFailed": "WhatsApp heeft de wijziging niet geaccepteerd",

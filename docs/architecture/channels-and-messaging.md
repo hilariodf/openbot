@@ -358,7 +358,8 @@ their replies to that request, so each member gives its own view. This stays tru
 the member wrote its own complete reply or result (not commentary), a follow-up gets the other replies, so it can ask about them. The packet cursor stops before the
 first reply it leaves out, so a later turn of that session gets it. A member that the
 model names but that cannot take work is left out. Invalid or stale routing cannot broadcast a
-request. Routing can select an existing task or indicate that a message needs no answer. It cannot
+request. Routing is stale, and runs again, when the channel settings, the routed task or the open task
+that it continues changed during the routing turn. A change to other work does not make it stale (#37672). Routing can select an existing task or indicate that a message needs no answer. It cannot
 ask a question: the routing model used that outcome to answer the person as Coordinator (#4401). A
 model that still returns the old `question` outcome routes to the lead, so the coordinator posts only
 routing failures. A message that mentions a member that can take work is never idle: routing that
@@ -715,8 +716,8 @@ do the same to its threads. A thread that a person archived before the channel s
   admin can delete. Messages go through the channel routes with the thread ID.
 - A client without the capability never gets a thread as a channel. The host puts the agent contexts of
   the threads in `ChannelSummary.threads` of the parent, so the client shows their approvals and questions
-  in the channel. `createRemoteTeamPeer` sends the capability only for the web client: the phone app and the
-  browser extension have no thread view. Remove that filter for a client when it gets one.
+  in the channel. The phone app, the watch and the browser extension have no thread view, so the capability
+  is in `TEAM_COMPUTER_ONLY_CAPABILITIES`.
 - An instance transfer does not carry the threads. The export says so for each channel that has some.
 
 `bun run test:channel-threads` checks the store, the service and the old-client view.
@@ -737,7 +738,7 @@ do the same to its threads. A thread that a person archived before the channel s
 | Instruction of a task this task waits for | 500 characters (`DEPENDENCY_INSTRUCTION_CHARACTERS`) | `channel-history.ts` |
 | Compaction stops | after 2 compactions in a row that leave 70% or more; a `context_compaction_ineffective` notice. A session under 70% starts the count again | `ContextCompaction` |
 | Compaction stops after failures | after 2 compactions in a row that fail or time out; a `context_compaction_stopped` notice. A completed compaction or a session under 80% starts the count again | `ContextCompaction` |
-| New session after a refused compaction | one time for a message, when ChatGPT refuses (HTTP 403) the compaction that Codex runs in the turn of that message. The session stays when it refuses a compaction that OpenBot started | `TurnLifecycle` |
+| New session after a refused compaction | one time for a message, when ChatGPT refuses (HTTP 403 or a `cyberPolicy` safety block) the compaction that Codex runs in the turn of that message. A `misalignmentPolicyViolation` stops the chat: no new session. The session stays when it refuses a compaction that OpenBot started | `TurnLifecycle` |
 | Retry notice | at the 3rd provider retry; at 50% or more, a compaction before the next turn | `TurnLifecycle` |
 
 - The packet starts with the current assignment. A short assignment comes again at the end, because
@@ -770,6 +771,12 @@ do the same to its threads. A thread that a person archived before the channel s
 - A channel with no lead summarizes with the model of the member that gets the packet.
 - A change to `supersededAt` only does not reset the summary or the contexts. A text edit resets them
   (#3761).
+- When a change or a deletion resets the summary, `ChannelStore.#summaryBefore` takes the newest stored
+  summary that ends before the changed message, so one edit does not summarize the whole channel again
+  (#17978). It reads the `channel.summarized` events back from the current version and stops at the
+  first missing version: a reset to the start has no event, so an older summary can hold changed text.
+  It does not go back past the last "New chat" or a deleted history. With no such summary, the
+  summary starts from the first message again.
 - The summary uses the lead's provider. `backgroundModel` (`src/backend/agent/background-model.ts`)
   selects the provider's light model (Haiku 5.5 for Claude), or its default model when no light model is
   listed, when that price is lower than the price of the lead's model, as a memory review does. When the
@@ -1088,8 +1095,11 @@ transport for its events. `messaging-types.ts` is the seam; the core never reads
 - **Tools.** `messaging_remember`, `messaging_forget_memory` and `messaging_history` are deferred
   `openbot` tools. `OpenBotToolRouter` finds the link from the calling turn's execution thread and
   refuses a call from any other thread; no argument names a connection or a channel. The history
-  tool calls the adapter's `recent` through `MessagingThreads.setHistorySource`. A fact is not saved
-  from a direct message. The two outbound tools, `messaging_list_places` and `messaging_post`, are
+  tool calls the adapter's `recent` through `MessagingThreads.setHistorySource`. A Discord history
+  message carries `mentionsOpenBot` from Signal's `listMessages`, with the live mention check
+  (`false` for a bot author), so a routine can find the mentions (#21880); `recent` keeps a message
+  that has only the mention. An older Signal sends no field, and the result then has none. A fact is
+  not saved from a direct message. The two outbound tools, `messaging_list_places` and `messaging_post`, are
   the exception: the router passes them to `MessagingThreads.outboundTool` from any thread, their
   arguments name an enabled connection and a place, and `MessagingService` answers them through
   `MessagingThreads.setOutbound` with the adapter's `places` and `postAnswer`, after `redactPostText`
@@ -1180,6 +1190,12 @@ the token and does the platform work for the hosts:
   `discord_guild_routes`), the page `/discord/connect` and `openbot://discord-guild`. The sealed grant
   (`@openbot/contracts/discord-guild-grant`, on `host-grant.ts`) names the guild and holds no token.
   Another account gets `discord_guild_taken`.
+- **Install result.** For Slack and Discord, main sends `messaging:install-finished` (platform, server
+  and `accepted`) when an install link is used, or when the link of the newest connect of that server is
+  refused (`src/main/messaging-install-attempts.ts`). The return page opens the link itself and has a button
+  with the same link, so main reports only its first delivery. The web client reports the same result
+  from its tab hand-off. The connect dialog shows an error for a refused link, and after 10 minutes
+  with no result, which is the life of the account service's sign-in state.
 - **Events.** Signal keeps one Gateway connection (`@discordjs/ws`) with the guilds, guild messages
   and direct messages intents, and no privileged intent. It passes on only a guild message that
   mentions the bot or the bot's own role, and a press of an OpenBot button, which it acknowledges to

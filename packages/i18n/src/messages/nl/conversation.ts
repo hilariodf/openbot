@@ -56,6 +56,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} begint als de zijthreads klaar zijn. Tot dan wachten nieuwe berichten.",
   "conversation.header.modelKeepRunning": "{running} houden",
+  "conversation.header.modelSwitching": "Wisselen…",
   "conversation.sidePanel.label": "Zijpaneel",
   "conversation.sidePanel.open": "Zijpaneel openen",
   "conversation.sidePanel.close": "Zijpaneel sluiten",
@@ -152,7 +153,7 @@ export const messages = {
   "conversation.sidePanel.pane.subagent": "Subagent",
   "conversation.sideQuestion.emptyTitle": "Vraag iets over deze chat",
   "conversation.sideQuestion.emptyBody":
-    "{name} leest deze chat om te antwoorden. Niets hiervan gaat terug naar de chat.",
+    "{name} leest deze chat om te antwoorden. Niets hiervan gaat terug naar de chat. Deze vragen en antwoorden zijn tijdelijk en OpenBot bewaart ze niet. Stel de vraag in een thread om een antwoord te bewaren.",
   "conversation.sideQuestion.messages": "Berichten van zijvraag",
   "conversation.sideQuestion.placeholder": "Stel een zijvraag",
   "conversation.sideQuestion.send": "Zijvraag stellen",
@@ -165,6 +166,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Denken",
   "conversation.voice.phase.speaking": "Spreken",
   "conversation.voice.phase.offline": "Niet verbonden",
+  "conversation.voice.phase.ended": "Gesprek beëindigd",
   "conversation.voice.mute": "Microfoon dempen",
   "conversation.voice.talkMode": "Hoe je praat",
   "conversation.voice.talkMode.open": "Microfoon altijd aan",
@@ -187,6 +189,10 @@ export const messages = {
   "conversation.voice.start": "Spraakgesprek starten",
   "conversation.voice.end": "Spraakgesprek beëindigen",
   "conversation.voice.error": "Het spraakgesprek kan niet starten.",
+  "conversation.voice.ended": "Gesprek beëindigd. Houd ingedrukt of zet de microfoon aan om opnieuw te beginnen.",
+  "conversation.voice.endedWordsKept": "Gesprek beëindigd. Je niet-verstuurde woorden staan in het berichtvak.",
+  "conversation.voice.wordsKept":
+    "De agent heeft je laatste woorden niet ontvangen. Ze staan in het berichtvak van zijn chat.",
   "conversation.voice.notSent": "Het bericht is niet verstuurd. Spreek opnieuw.",
   "conversation.voice.openSettings": "Spraakinstellingen",
   "conversation.voice.replyFailed": "De agent kon niet antwoorden. De chat toont de reden.",

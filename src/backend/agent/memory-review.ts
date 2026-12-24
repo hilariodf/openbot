@@ -43,7 +43,7 @@ import {
   skillWriterPrompt,
   writerCanRevise,
 } from "./skill-learning";
-import { reviewedChat, skillSuggestionMessages, skillSuggestionSaved } from "./skill-suggestion";
+import { reviewedChat, skillSuggestionSaved } from "./skill-suggestion";
 
 const logger = createOpenBotLogger("memory-review");
 
@@ -51,6 +51,8 @@ const MEMORY_REVIEW_INTERVAL = 20;
 const MEMORY_REVIEW_IDLE_MS = 15 * 60_000;
 const MEMORY_REVIEW_IDLE_TURNS = 3;
 export const MEMORY_REVIEW_MESSAGES = 200;
+export const ASKED_SKILL_QUESTION_LIMIT = 20;
+const SAVED_SKILL_LINE_LIMIT = 5;
 
 class MemoryReviewFailed extends Schema.TaggedError<MemoryReviewFailed>()("MemoryReviewFailed", {
   cause: Schema.Defect(),
@@ -64,6 +66,7 @@ export interface MemoryReviewOptions {
   createProfileClient(agent: AgentSummary): AgentClient;
   usageObserver(agent: AgentSummary, model: AgentModelOption): GenerationObserver;
   chat(agentId: string, threadId: string | null): readonly ConversationMessage[];
+  skillQuestions(agentId: string): readonly string[];
   turnActive(agentId: string, threadId: string | null): boolean;
   appendSystemMessage(agentId: string, threadId: string | null, message: ConversationMessage): void;
   skills?(agentId: string): Effect.Effect<readonly ReviewSkill[], unknown>;
@@ -466,7 +469,7 @@ export class MemoryReview {
   }
 
   #skillInput(agentId: string, messages: readonly ConversationMessage[]): Effect.Effect<SkillReviewInput | null> {
-    const { skills, skillsFull, redact, skillLearner } = this.#options;
+    const { skills, skillsFull, skillQuestions, redact, skillLearner } = this.#options;
     const mode = this.#options.skillLearning?.() ?? "ask";
     if (!skills || !this.#skillLearningOn()) return Effect.succeed(null);
     const full = skillsFull
@@ -481,7 +484,7 @@ export class MemoryReview {
             description: skill.description === undefined ? undefined : redact(skill.description),
             updatable: skill.updatable,
           })),
-          earlierSuggestions: earlierSkillLines(messages).map(redact),
+          earlierSuggestions: [...skillQuestions(agentId), ...savedSkillLines(messages)].map(redact),
           automatic: mode === "automatic" && skillLearner !== undefined,
           canCreate: !atLimit,
         }),
@@ -643,13 +646,13 @@ function redactedMessage(message: ConversationMessage, redact: (text: string) =>
   };
 }
 
-function earlierSkillLines(messages: readonly ConversationMessage[]): string[] {
-  const suggestions = new Set(skillSuggestionMessages(messages));
-  return messages.flatMap((message) => {
-    if (suggestions.has(message)) return [message.text];
-    const event = skillConversationEvent(message);
-    return event && event.action !== "installed" ? [`Saved a change to the skill "${event.skillName}".`] : [];
-  });
+function savedSkillLines(messages: readonly ConversationMessage[]): string[] {
+  return messages
+    .flatMap((message) => {
+      const event = skillConversationEvent(message);
+      return event && event.action !== "installed" ? [`Saved a change to the skill "${event.skillName}".`] : [];
+    })
+    .slice(-SAVED_SKILL_LINE_LIMIT);
 }
 
 function skillSuggestionMessage(

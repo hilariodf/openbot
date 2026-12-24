@@ -657,6 +657,17 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
     const routineReport = await importedAnswers("claude-routine-report", 24, [buildReport, PLACEHOLDER_ANSWER], {
       deliveryId: QUIET_DELIVERY_ID,
     });
+    const routinePlaceholder = await importedAnswers("claude-routine-placeholder", 26, ["[no output]"], {
+      deliveryId: QUIET_DELIVERY_ID,
+    });
+    const routinePlaceholderTypes = database
+      .readConversation(agentId, threadId)
+      .messages.filter((message) => message.turnId === "claude-routine-placeholder" && message.author === "assistant")
+      .map((message) => message.itemType);
+    const routineInvisible = await importedAnswers("claude-routine-invisible", 27, ["\u200b"], {
+      deliveryId: QUIET_DELIVERY_ID,
+    });
+    const userPlaceholder = await importedAnswers("claude-user-placeholder", 28, ["[no output]"]);
     const routineFailed = await importedAnswers("claude-routine-failed", 25, [PLACEHOLDER_ANSWER], {
       deliveryId: FAILED_DELIVERY_ID,
     });
@@ -805,6 +816,11 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
         claudeWakeThatAMessageJoinedKeepsNoResponseRequested:
           joinedWakes.length === 2 && joinedWakes.every((text) => text === PLACEHOLDER_ANSWER),
         claudeQuietRoutineDropsNoResponseRequested: routineLine.length === 0,
+        claudeQuietRoutineFoldsPlaceholder:
+          routinePlaceholder.join() === "[no output]" &&
+          routinePlaceholderTypes.join() === ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+        claudeQuietRoutineDropsInvisibleAnswer: routineInvisible.length === 0,
+        claudeOtherTurnKeepsPlaceholder: userPlaceholder.join() === "[no output]",
         claudeRoutineReportKeepsOnlyTheReport: routineReport.join() === buildReport,
         claudeFailedRoutineKeepsNoResponseRequested: routineFailed.join() === PLACEHOLDER_ANSWER,
         unfinishedTurnImportsAgain: unfinished.turns === 1,

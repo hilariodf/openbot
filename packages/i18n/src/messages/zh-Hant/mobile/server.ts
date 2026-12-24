@@ -1394,7 +1394,7 @@ export const messages = {
   "mobile.server.providers.claudeKeyAlternative":
     "或使用 Anthropic API 金鑰。沒有 Claude 方案也能用，Anthropic 按金鑰對每個請求計費。",
   "mobile.server.providers.claudePlanHint": "登入 Claude 需要包含 Claude Code 的 Claude 方案。",
-  "mobile.server.providers.museKeyInUse": "Muse 使用此金鑰，而不是你的登入。要使用你的登入，請移除該金鑰。",
+  "mobile.server.providers.museKeyInUse": "Muse Code 使用此金鑰，而不是你的登入。要使用你的登入，請移除該金鑰。",
   "mobile.server.providers.sectionUse": "使用",
   "mobile.server.providers.useProvider": "使用 {name}",
   "mobile.server.providers.turnOnToUse": "請先開啟 {name} 才能使用。",
@@ -1408,6 +1408,7 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "無法更新助手",
   "mobile.server.acpRegistry.removeFailedTitle": "無法移除執行環境",
   "mobile.server.acpRegistry.cancelFailedTitle": "無法取消安裝",
+  "mobile.server.customProviders.tooManyModels": "一個端點的模型數量上限為 {max} 個。請編輯此端點，移除不需要的模型。",
   "mobile.server.customProviders.removeFailedTitle": "無法移除端點",
   "mobile.server.customProviders.unreadableUnnamed": "未命名的端點",
   "mobile.server.customProviders.unreadable":
@@ -1436,7 +1437,7 @@ export const messages = {
   "mobile.server.mcp.http": "網址（HTTP）",
   "mobile.server.mcp.stdioDescription": "伺服器會在其所在的電腦上啟動此命令。",
   "mobile.server.mcp.httpDescription": "所有供應商都能使用 HTTP 型別的 MCP 伺服器。",
-  "mobile.server.mcp.providerLimit": "僅限 Claude 和 Codex：帶工作目錄的伺服器不會提供給其他供應商。",
+  "mobile.server.mcp.providerLimit": "部分供應商無法在工作目錄中啟動此伺服器，因此不會獲得它。",
   "mobile.server.mcp.command": "命令列",
   "mobile.server.mcp.commandHint": "只填程式本身。其後的每個詞放到「引數」中。",
   "mobile.server.mcp.arguments": "引數",

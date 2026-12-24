@@ -47,6 +47,7 @@ export const messages = {
   "sidebar.topbar.forward": "앞으로",
   "sidebar.topbar.forwardTo": "{name}(으)로 이동",
   "sidebar.empty.noAgents": "아직 에이전트가 없어요",
+  "sidebar.empty.notConnected": "연결 안 됨",
   "sidebar.empty.firstAgent": "첫 에이전트 만들기",
   "sidebar.section.layoutUnsupported": "이 서버는 사이드바 레이아웃 변경을 지원하지 않아요.",
   "sidebar.section.actions": "폴더 작업",

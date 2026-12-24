@@ -1031,6 +1031,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Wciśnij klawisze",
   "settings.voice.talkKey.refused": "Dodaj kolejny klawisz",
   "settings.voice.talkKey.reset": "Resetuj",
+  "settings.voice.talkKey.typesNote":
+    "Ten klawisz wpisuje tekst. Nie zaczyna mówienia, gdy kursor jest w polu tekstowym. Dodaj kolejny klawisz, na przykład Ctrl, albo go zresetuj.",
+  "settings.voice.talkKey.pressesNote":
+    "Ten klawisz wpisuje tekst i naciska przyciski. Nie zaczyna mówienia, gdy kursor jest w polu tekstowym lub na przycisku. Dodaj kolejny klawisz, na przykład Ctrl, albo go zresetuj.",
   "settings.tab.keyboard.title": "Klawiatura",
   "settings.tab.keyboard.description": "Zmień skróty klawiszowe na tym urządzeniu.",
   "settings.tab.readAloud.title": "Czytanie na głos",

@@ -184,6 +184,8 @@ export const messages = {
   "error.provider.claudeManagedNotStarted":
     "Claude is gedownload, maar kon niet worden gestart. Download het opnieuw in OpenBot.",
   "error.provider.claudeMissing": "Claude is niet gedownload. Download het in OpenBot om door te gaan.",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    "Deze Claude Code kan de bestanden die OpenBot geeft niet openen. Dit kan gebeuren als hij in WSL draait. Zie je bij Aanbieders ‘Versie van OpenBot gebruiken’ voor Claude, kies dat dan. Zo niet, haal deze Claude Code uit PATH op de computer waarop OpenBot draait en start OpenBot opnieuw.",
   "error.provider.grokOutdated": "Grok CLI {version} is te oud. OpenBot vereist 1.0.5 of nieuwer.",
   "error.provider.grokNotStarted": "Grok CLI is gevonden, maar kon niet worden gestart.",
   "error.provider.grokNotStartedHint":
@@ -203,6 +205,9 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "{provider} reageerde niet op tijd. De computer is misschien bezet. Vernieuw de aanbieders om het opnieuw te proberen.",
   "error.provider.stoppedBeforeStart": "{provider} stopte voordat dit bericht begon. Stuur het bericht opnieuw.",
+  "error.provider.taskStartFailed":
+    "{provider} kon deze taak niet starten. Probeer het opnieuw of herstart {provider} bij Aanbieders.",
+  "error.provider.taskTurnEnded": "{provider} stopte voordat deze taak klaar was. Probeer het opnieuw.",
   "error.provider.sessionStartTimedOut":
     "{provider} opende niet op tijd een nieuwe chat, dus dit bericht is niet begonnen. Open op de computer waarop OpenBot draait Aanbieders, kies {provider} en klik op Herstarten. Probeer het daarna opnieuw.",
   "error.provider.sessionResumeTimedOut":
@@ -254,8 +259,10 @@ export const messages = {
   "error.provider.cliNewVersionNotStarted": "De nieuwe versie is niet gestart.",
   "error.provider.cliBusyReconnect":
     "De {provider} CLI werkt aan een beurt. Wacht tot die klaar is en verbind dan opnieuw.",
-  "error.provider.cliBusySignOut":
-    "De {provider}-CLI verwerkt een beurt. Wacht tot die klaar is en verbreek dan de verbinding.",
+  "error.provider.signOutBusyAgents":
+    "Deze agents gebruiken {provider} nog: {agents}. Stop hun werk of wacht tot het klaar is en verbreek dan de verbinding. Een agent kan de verbinding met de aanbieder die hij gebruikt niet verbreken.",
+  "error.provider.signOutBusyBackground":
+    "OpenBot gebruikt {provider} nog voor werk op de achtergrond. Wacht even en verbreek dan de verbinding.",
   "error.provider.opencodeCredentialsRejected":
     "De modelaanbieder heeft de API-sleutel geweigerd. Corrigeer de OpenCode-sleutel in Instellingen, of de sleutel van de aanbieder met `opencode auth login`. Probeer het daarna opnieuw of kies een ander model.\n{detail}",
   "error.provider.opencodeAuthRequired":
@@ -317,6 +324,8 @@ export const messages = {
     "De modelserver heeft niet genoeg geheugen voor deze chat. Begin een nieuwe chat, of laad het model met een kleinere contextlengte en vul hetzelfde venster in bij de providerinstellingen in OpenBot.",
   "error.provider.opencodeContextTooSmall":
     "Deze chat past niet in het contextvenster van het model. Laad het model in Ollama of LM Studio met een grotere contextlengte, en vul hetzelfde venster in bij de providerinstellingen in OpenBot. Of kies een groter model.",
+  "error.provider.customEndpointContextTooSmall":
+    "Deze chat past niet in het contextvenster van het model. Vul het echte contextvenster van het model in bij de providerinstellingen in OpenBot, of kies een model met een groter venster.",
   "error.provider.opencodeTokensPerMinuteTooSmall":
     "Het abonnement van de modelaanbieder accepteert maar {limit} tokens per minuut. Dit bericht heeft {requested} tokens nodig, omdat het ook de instructies en tools van de agent bevat. Wachten of een korter bericht lost dit niet op. Kies een ander model, of een groter abonnement in het account van de aanbieder.",
   "error.provider.opencodeFreeLimit":
@@ -333,6 +342,10 @@ export const messages = {
     "Het antwoord van het model was drie keer langer dan de outputlimiet, dus de beurt is gestopt. Kies een lager denkniveau of een ander model en stuur je bericht opnieuw.",
   "error.provider.opencodeOutputLimitEndpoint":
     "Het antwoord van het model was drie keer langer dan de outputlimiet, dus de beurt is gestopt. Open in Instellingen Eigen aanbieder, klik bij dit endpoint op Bewerken en stel een grotere Max. output in voor dit model. Of kies een lager denkniveau of een ander model.",
+  "error.provider.opencodeOutputLimitEndpointNoLowerEffort":
+    "Het antwoord van het model was drie keer langer dan de outputlimiet, dus de beurt is gestopt. Open in Instellingen Eigen aanbieder, klik bij dit endpoint op Bewerken en stel een grotere Max. output in voor dit model. Of kies een ander model.",
+  "error.provider.opencodeOutputLimitNoLowerEffort":
+    "Het antwoord van het model was drie keer langer dan de outputlimiet, dus de beurt is gestopt. Kies een ander model en stuur je bericht opnieuw.",
   "error.provider.opencodeContextFull":
     "Deze chat heeft het contextvenster van het model gevuld, dus het model had geen ruimte meer om te antwoorden. Comprimeer de context of start een nieuwe chat en stuur je bericht opnieuw.",
   "error.provider.opencodeReasoningOverlap":
@@ -367,6 +380,8 @@ export const messages = {
     "OpenCode kon de database niet openen, omdat een nieuwere versie van OpenCode deze heeft gewijzigd. Werk OpenCode bij naar versie 2 of nieuwer en probeer het opnieuw.",
   "error.provider.grokDefaultModelNotAllowed":
     "Grok is niet gestart, omdat de instelling allowed_models in de configuratie het standaardmodel niet bevat. Voeg het standaardmodel toe aan allowed_models, of verwijder allowed_models, en probeer het daarna opnieuw.",
+  "error.provider.hermesContextTooSmall":
+    "Hermes is niet gestart, omdat het contextvenster van het standaardmodel kleiner is dan de 64.000 tokens die Hermes nodig heeft. Laad het model in Ollama, LM Studio of een andere lokale server met een grotere contextlengte. Of kies in Hermes een ander standaardmodel. Probeer het daarna opnieuw.",
   "error.provider.opencodeNoAnswer":
     "Het OpenCode-model beëindigde de beurt zonder antwoord. Probeer het opnieuw, of kies een ander model.",
   "error.provider.opencodeSubagentNoAnswer":
@@ -501,6 +516,8 @@ export const messages = {
   "error.provider.mistralSignIn": "Log in met Mistral of stel MISTRAL_API_KEY in om Mistral te gebruiken.",
   "error.provider.hermesMissing": "Hermes Agent is niet geïnstalleerd. Installeer het en probeer het opnieuw.",
   "error.provider.hermesNotStarted": "Hermes Agent kon niet starten. Voer `hermes --version` uit in een terminal.",
+  "error.provider.hermesOutdated":
+    "Hermes Agent {version} kan op Windows geen verbinding maken met OpenBot. Voer `hermes update` uit in een terminal om bij te werken naar 0.23.6 of nieuwer en start daarna OpenBot opnieuw.",
   "error.provider.hermesVersionUnreadable": "De versie van Hermes Agent kan niet worden gelezen.",
   "error.provider.hermesSignIn":
     "Log in met Nous Portal of voer `hermes setup` uit in een terminal om Hermes te gebruiken.",
@@ -616,7 +633,7 @@ export const messages = {
   "error.provider.opencodeCompactionFailed":
     "Het model kon deze lange chat niet samenvatten om ruimte te maken in het contextvenster. OpenBot heeft een nieuwe OpenCode-sessie gestart met de chatgeschiedenis. Probeer het opnieuw. Blijft de fout, kies dan een sterker model.",
   "error.provider.museMcpStartupFault":
-    "Muse kon een MCP-server niet starten en heeft MCP in deze sessie geblokkeerd. OpenBot heeft een nieuwe Muse-sessie gestart met de chatgeschiedenis. Probeer het opnieuw. Blijft de fout, zet dan Computerbesturing of de mislukte MCP-server uit voor deze agent.",
+    "Muse Code kon een MCP-server niet starten en heeft MCP in deze sessie geblokkeerd. OpenBot heeft een nieuwe Muse Code-sessie gestart met de chatgeschiedenis. Probeer het opnieuw. Blijft de fout, zet dan Computerbesturing of de mislukte MCP-server uit voor deze agent.",
   "error.provider.claudeSessionMissing":
     "Claude Code heeft de opgeslagen sessie van deze chat niet gevonden. OpenBot heeft een nieuwe Claude Code-sessie gestart met de chatgeschiedenis. Probeer het opnieuw.",
   "error.provider.claudeMcpHistoryRefused":
@@ -744,6 +761,12 @@ export const messages = {
     "Dit {provider}-account staat al in de lijst ({account}), maar je moet er opnieuw mee inloggen. Kies Opnieuw inloggen bij dit account in Serverinstellingen → Aanbieders.",
   "error.provider.accountNeedsSignInFromBrowser":
     "Google heeft een {provider}-account gebruikt dat al in de lijst staat ({account}), maar waarmee je opnieuw moet inloggen. Kies Opnieuw inloggen bij dit account. Kies Account toevoegen met code om een ander account toe te voegen, en kies daarna het account op de Google-pagina.",
+  "error.provider.claudeAccountAlreadyAdded":
+    "Dit Claude-account is al verbonden. Als je een ander Claude-account wilt toevoegen, meld je dan in je browser af bij de Claude-website en voeg het account opnieuw toe.",
+  "error.provider.codexWorkspaceAlreadyAdded":
+    "De {provider}-werkruimte “{workspace}” is al verbonden. Om een andere werkruimte toe te voegen, klik je opnieuw op Account toevoegen en kies je de andere werkruimte op de aanmeldpagina. Vraagt de pagina niet om een werkruimte, meld je dan eerst af bij chatgpt.com in je browser.",
+  "error.provider.codexAccountAlreadyAdded":
+    "Dit {provider}-account is al verbonden. Om een andere werkruimte toe te voegen, klik je opnieuw op Account toevoegen en kies je de andere werkruimte op de aanmeldpagina. Vraagt de pagina niet om een werkruimte, meld je dan eerst af bij chatgpt.com in je browser.",
   "error.provider.accountDefault": "Het eerste {provider}-account kan niet worden verwijderd.",
   "error.provider.accountUsesKey":
     "Dit {provider}-account gebruikt de opgeslagen API-sleutel en heeft geen inlog. Wijzig de sleutel in Serverinstellingen → Aanbieders.",
@@ -805,47 +828,49 @@ export const messages = {
   "error.provider.piThreadStopped":
     "Pi is onverwacht gestopt voordat deze beurt klaar was. Stuur een bericht om verder te gaan.",
   "error.provider.piModelInvalid": "Kies een Pi-model dat de aanbieder bevat.",
+  "error.provider.piNetwork":
+    "OpenBot kon geen verbinding maken met de modelaanbieder. Controleer de netwerkverbinding van de computer waarop OpenBot draait en probeer het opnieuw.\n{detail}",
   "error.provider.piToolInvalid": "De tool gaf een ongeldig resultaat terug.",
   "error.provider.piSignIn": "Gebruik /login in Pi op de hostcomputer. Sluit Pi als het inloggen klaar is.",
-  "error.provider.museBusy": "De Muse-sessie is bezet.",
-  "error.provider.museStopped": "De Muse-client draait niet.",
-  "error.provider.museUnexpectedProvider": "Muse gaf een onverwachte modelaanbieder terug.",
-  "error.provider.museNoActiveTurn": "Muse heeft geen actieve beurt om bij te sturen.",
-  "error.provider.museInvalidProtocol": "Muse gaf een ongeldig protocolantwoord terug.",
-  "error.provider.museNotStarted": "Muse is niet gestart.",
-  "error.provider.museNativeWindows": "Muse vereist een native uitvoerbaar bestand op Windows.",
-  "error.provider.museStartTimeout": "Het initialiseren van Muse duurde te lang.",
-  "error.provider.museStartStopped": "Muse is gestopt tijdens het initialiseren.",
-  "error.provider.museProtocolVersion": "Niet-ondersteunde protocolversie van Muse.",
-  "error.provider.museHistoryRequired": "Muse moet de sessiegeschiedenis bewaren.",
-  "error.provider.museRequestUnsupported": "Niet-ondersteund serververzoek van Muse.",
+  "error.provider.museBusy": "De Muse Code-sessie is bezet.",
+  "error.provider.museStopped": "De Muse Code-client draait niet.",
+  "error.provider.museUnexpectedProvider": "Muse Code gaf een onverwachte modelaanbieder terug.",
+  "error.provider.museNoActiveTurn": "Muse Code heeft geen actieve beurt om bij te sturen.",
+  "error.provider.museInvalidProtocol": "Muse Code gaf een ongeldig protocolantwoord terug.",
+  "error.provider.museNotStarted": "Muse Code is niet gestart.",
+  "error.provider.museNativeWindows": "Muse Code vereist een native uitvoerbaar bestand op Windows.",
+  "error.provider.museStartTimeout": "Het initialiseren van Muse Code duurde te lang.",
+  "error.provider.museStartStopped": "Muse Code is gestopt tijdens het initialiseren.",
+  "error.provider.museProtocolVersion": "Niet-ondersteunde protocolversie van Muse Code.",
+  "error.provider.museHistoryRequired": "Muse Code moet de sessiegeschiedenis bewaren.",
+  "error.provider.museRequestUnsupported": "Niet-ondersteund serververzoek van Muse Code.",
   "error.provider.museConnectionFailed":
-    "Verbinding met Muse is mislukt. Hervat het gesprek om de opgeslagen geschiedenis te herstellen.",
-  "error.provider.museChatStopped": "Muse is tijdens dit antwoord gestopt. Stuur je bericht opnieuw.",
-  "error.provider.museUnknownSession": "Onbekende Muse-sessie.",
+    "Verbinding met Muse Code is mislukt. Hervat het gesprek om de opgeslagen geschiedenis te herstellen.",
+  "error.provider.museChatStopped": "Muse Code is tijdens dit antwoord gestopt. Stuur je bericht opnieuw.",
+  "error.provider.museUnknownSession": "Onbekende Muse Code-sessie.",
   "error.provider.museInvalidToolResult": "Ongeldig resultaat van een OpenBot-tool.",
-  "error.provider.museMcpRequired": "Muse moet MCP-servers per sessie ondersteunen.",
-  "error.provider.museSessionMismatch": "Muse gaf een andere sessie terug.",
-  "error.provider.museCompactRejected": "Muse heeft het comprimeren niet geaccepteerd.",
-  "error.provider.museTurnMismatch": "Muse gaf een andere beurt terug.",
-  "error.provider.museHistoryMismatch": "De geschiedenis van Muse loopt over sessies heen.",
-  "error.provider.museRecoveryFailed": "Muse kon de ontbrekende events niet herstellen.",
-  "error.provider.museHistoryStalled": "De geschiedeniscursor van Muse is niet verder gegaan.",
-  "error.provider.museApprovalUnavailable": "Muse bood dit goedkeuringsantwoord niet aan.",
-  "error.provider.museHistoryOwner": "De geschiedenis van Muse hoort bij een andere sessie.",
-  "error.provider.museHistoryMissing": "Muse gaf geen sessiegeschiedenis terug.",
-  "error.provider.museEmptyInput": "Muse heeft tekst of een afbeelding nodig.",
-  "error.provider.museMethodUnsupported": "Muse ondersteunt {method} niet.",
-  "error.provider.museTurnFailed": "De Muse-beurt is mislukt.",
+  "error.provider.museMcpRequired": "Muse Code moet MCP-servers per sessie ondersteunen.",
+  "error.provider.museSessionMismatch": "Muse Code gaf een andere sessie terug.",
+  "error.provider.museCompactRejected": "Muse Code heeft het comprimeren niet geaccepteerd.",
+  "error.provider.museTurnMismatch": "Muse Code gaf een andere beurt terug.",
+  "error.provider.museHistoryMismatch": "De geschiedenis van Muse Code loopt over sessies heen.",
+  "error.provider.museRecoveryFailed": "Muse Code kon de ontbrekende events niet herstellen.",
+  "error.provider.museHistoryStalled": "De geschiedeniscursor van Muse Code is niet verder gegaan.",
+  "error.provider.museApprovalUnavailable": "Muse Code bood dit goedkeuringsantwoord niet aan.",
+  "error.provider.museHistoryOwner": "De geschiedenis van Muse Code hoort bij een andere sessie.",
+  "error.provider.museHistoryMissing": "Muse Code gaf geen sessiegeschiedenis terug.",
+  "error.provider.museEmptyInput": "Muse Code heeft tekst of een afbeelding nodig.",
+  "error.provider.museMethodUnsupported": "Muse Code ondersteunt {method} niet.",
+  "error.provider.museTurnFailed": "De Muse Code-beurt is mislukt.",
   "error.provider.museModelUnavailable":
-    "Muse kan dit model niet gebruiken. Muse is mogelijk niet beschikbaar in het land waar deze agent draait, of dit account heeft geen toegang tot het model. Kies een ander model en probeer het opnieuw.\n{detail}",
+    "Muse Code kan dit model niet gebruiken. Muse Code is mogelijk niet beschikbaar in het land waar deze agent draait, of dit account heeft geen toegang tot het model. Kies een ander model en probeer het opnieuw.\n{detail}",
   "error.provider.museSavedKeyFailed":
-    "Muse kon dit verzoek niet voltooien. Muse gebruikt je opgeslagen Meta API-sleutel, niet je login. Vervang de sleutel, of verwijder hem in Instellingen om je login te gebruiken.\n{detail}",
+    "Muse Code kon dit verzoek niet voltooien. Muse Code gebruikt je opgeslagen Meta API-sleutel, niet je login. Vervang de sleutel, of verwijder hem in Instellingen om je login te gebruiken.\n{detail}",
   "error.provider.museProfileUnsupported":
-    "Muse kan geen profiel maken zonder toegang tot externe tools. Gebruik een andere aanbieder om het profiel te maken en kies daarna Muse voor de agent.",
+    "Muse Code kan geen profiel maken zonder toegang tot externe tools. Gebruik een andere aanbieder om het profiel te maken en kies daarna Muse Code voor de agent.",
   "error.provider.museAuthUnverified":
-    "De verificatie van Muse is niet bevestigd. Verbind op de hostcomputer, of stel een Meta-API-sleutel in.",
-  "error.provider.museSignIn": "Log in bij Muse op de hostcomputer om door te gaan.",
+    "De verificatie van Muse Code is niet bevestigd. Verbind op de hostcomputer, of stel een Meta-API-sleutel in.",
+  "error.provider.museSignIn": "Log in bij Muse Code op de hostcomputer om door te gaan.",
   "error.provider.inceptionSignIn": "Voeg een Inception-API-sleutel toe om door te gaan.",
   "error.provider.deepseekSignIn": "Voeg een DeepSeek-API-sleutel toe om door te gaan.",
   "error.provider.openrouterKeyLimit":

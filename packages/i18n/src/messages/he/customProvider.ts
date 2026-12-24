@@ -262,6 +262,8 @@ export const messages = {
   "customProvider.list.label": "נקודות קצה מותאמות אישית",
   "customProvider.list.apiKeySaved": "מפתח API נשמר",
   "customProvider.list.runsOn": "פועל על {name}",
+  "customProvider.list.tooManyModels":
+    "בנקודת קצה יכולים להיות עד {max} מודלים. יש לערוך את נקודת הקצה הזו ולהסיר את המודלים שאינם נחוצים.",
   "customProvider.list.editLabel": "עריכת {name}",
   "customProvider.list.deleteLabel": "מחיקת {name}",
   "customProvider.list.confirmTitle": "להסיר את {name}?",

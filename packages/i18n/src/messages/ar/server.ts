@@ -407,6 +407,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "اعرض صفحة CRM للمالكين والمسؤولين، واسمح للوكلاء بقراءة CRM، وزامن Stripe. عند إيقافه تبقى البيانات.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "اعرض App Studio لجميع أعضاء هذا الخادم. يمكنهم صنع التطبيقات عبر الدردشة. عند إيقافه تبقى التطبيقات. يرى الأعضاء على أجهزة الكمبيوتر الأخرى التغيير عندما يتصلون مرة أخرى.",
+  "server.settings.appStudioLoadFailed": "تعذر تحميل إعداد App Studio لهذا الخادم.",
   "server.settings.backgroundCompaction": "الضغط في الخلفية",
   "server.settings.backgroundCompactionDescription":
     "يُعِدّ وكلاء Claude وPi الضغط أثناء عملهم، فلا تنتظره المحادثة الطويلة. كل ضغط مُعَدّ هو استدعاء إضافي للنموذج.",

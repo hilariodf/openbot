@@ -142,6 +142,13 @@ export const messages = {
     "Não consegui pesquisar na web. Há pesquisas demais em andamento. Peça de novo em um minuto.",
   "status.agent.meetSearchFailed":
     "A pesquisa na web não terminou. Peça de novo. Se falhar outra vez, verifique o ChatGPT em Configurações de servidor → Provedores.",
+  "status.agent.meetStepCamera": "Preparando a câmera do avatar.",
+  "status.agent.meetStepOpen": "Abrindo a reunião.",
+  "status.agent.meetStepName": "Inserindo o nome de convidado {guest}.",
+  "status.agent.meetStepRequest": "Solicitando acesso ao Google Meet como {guest}.",
+  "status.agent.meetNotStarted": "A chamada do Google Meet não começou. Tente novamente em alguns minutos.",
+  "status.agent.meetStoppedAt": "O Google Meet parou nesta etapa: {detail}",
+  "status.agent.meetStoppedWaiting": "O Google Meet parou enquanto {guest} aguardava para participar.",
   "status.agent.browserOpening": "Abrindo uma página da web…",
   "status.agent.browserReading": "Lendo a página da web…",
   "status.agent.browserClicking": "Clicando na página da web…",

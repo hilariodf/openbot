@@ -242,6 +242,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "הסתרת הפלט",
   "mobile.workflow.run.answerYes": "תשובה: כן",
   "mobile.workflow.run.answerNo": "תשובה: לא",
+  "mobile.workflow.run.startWaitRetry": "{provider} לא התחיל לפעול. OpenBot ינסה שוב בשעה {time}.",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} לא מוכן. השלב הזה יתחיל כאשר {provider} יהיה מוכן. כדי לבדוק, יש לפתוח את ספקים במחשב שמריץ את OpenBot.",
   "mobile.workflow.run.inputShortened": "הקלט היה ארוך מדי. השלב הזה לא קיבל את כולו.",
   "mobile.workflow.run.approve": "אישור",
   "mobile.workflow.run.decline": "דחייה",

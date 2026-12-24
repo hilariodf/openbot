@@ -282,6 +282,8 @@ export const messages = {
   "customProvider.list.label": "Własne endpointy",
   "customProvider.list.apiKeySaved": "Klucz API zapisany",
   "customProvider.list.runsOn": "Działa w {name}",
+  "customProvider.list.tooManyModels":
+    "Maksymalna liczba modeli w endpoincie: {max}. Edytuj ten endpoint i usuń modele, których nie potrzebujesz.",
   "customProvider.list.editLabel": "Edytuj: {name}",
   "customProvider.list.deleteLabel": "Usuń: {name}",
   "customProvider.list.confirmTitle": "Usunąć {name}?",

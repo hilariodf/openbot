@@ -368,6 +368,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "向所有者和管理員顯示 CRM 頁面，允許智慧體讀取 CRM，並同步 Stripe。關閉後資料仍會保留。",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "向此伺服器的所有成員顯示 App Studio。他們可以透過聊天製作應用。關閉後應用仍會保留。其他電腦上的成員在重新連線後會看到更改。",
+  "server.settings.appStudioLoadFailed": "無法載入此伺服器的 App Studio 設定。",
   "server.settings.backgroundCompaction": "背景壓縮",
   "server.settings.backgroundCompactionDescription":
     "Claude 和 Pi 助手會在工作時準備壓縮，這樣長對話無需等待壓縮。每次準備的壓縮都會多一次模型呼叫。",

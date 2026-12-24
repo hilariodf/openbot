@@ -55,10 +55,12 @@ const Routine = Schema.Struct({
 });
 
 const MORE_SKILLS = INPUT_LIMITS.agentSkills - FIXED_AGENT_SKILL_LIMIT;
+const MemoryInclusion = Schema.Literals(["essential", "searchable"]);
 
 const Memory = Schema.Struct({
   text: name(INPUT_LIMITS.agentMemoryText),
-  inclusion: Schema.optionalKey(Schema.Literals(["essential", "searchable"])),
+  inclusion: Schema.optionalKey(MemoryInclusion),
+  agentInclusion: Schema.optionalKey(MemoryInclusion),
 });
 
 const Agent = Schema.Struct({

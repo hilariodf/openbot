@@ -149,7 +149,7 @@ export const messages = {
     "{name} executa seus endpoints personalizados. Os modelos deles estão na aba Personalizado.",
   "provider.picker.showCustomModels": "Ver modelos",
   "provider.picker.museNoModels":
-    "O Muse não enviou modelos para esta conta. O Muse pode não estar disponível no país onde este agente é executado. Escolha um modelo de outro provedor.",
+    "O Muse Code não enviou modelos para esta conta. O Muse Code pode não estar disponível no país onde este agente é executado. Escolha um modelo de outro provedor.",
   "provider.picker.customEmpty":
     "Adicione um endpoint compatível com a OpenAI — um servidor de modelos neste computador ou qualquer serviço com URL base e chave.",
   "provider.picker.customPending":
@@ -162,6 +162,7 @@ export const messages = {
   "provider.picker.usageLimitResets": "{limit} · Renova em {time}",
   "provider.picker.usageLimitLabel": "{name}, limite de uso atingido",
   "provider.picker.usageLimitResetsLabel": "{name}, limite de uso atingido, renova em {time}",
+  "provider.picker.thinking": "Raciocínio",
   "provider.picker.effort": "Esforço",
   "provider.picker.effortLabel": "Nível de esforço de raciocínio do agente",
   "provider.picker.effortFixed": "{effort}, definido por {provider}",
@@ -191,9 +192,9 @@ export const messages = {
   "provider.effort.max": "Máximo",
   "provider.effort.ultra": "Ultra",
   "provider.effort.persistent": "Persistente",
-  "provider.museKey.title": "Chave de API da Meta para o Muse",
+  "provider.museKey.title": "Chave de API da Meta para o Muse Code",
   "provider.museKey.description":
-    "Salve uma chave de API da Meta no computador anfitrião ou use a CLI do Muse para entrar.",
+    "Salve uma chave de API da Meta no computador anfitrião ou use a CLI do Muse Code para entrar.",
   "provider.museKey.label": "Chave de API da Meta",
   "provider.geminiKey.title": "Chave de API do Gemini",
   "provider.geminiKey.description":
@@ -307,6 +308,9 @@ export const messages = {
   "provider.account.poolChip": "Grupo",
   "provider.account.poolCount": "Grupo de {accounts}",
   "provider.account.poolInUse": "{pool} · {name} em uso",
+  "provider.settings.defaultModel": "Modelo padrão",
+  "provider.settings.defaultModelHint": "Novos agentes começam com este modelo.",
+  "provider.settings.useRecommended": "Usar recomendado",
   "provider.settings.accountsPooledDescription": "{count} de {max}. Os agentes compartilham estas contas.",
   "provider.settings.disconnectTitle": "Desconectar {name}?",
   "provider.settings.disconnectOthers":
@@ -321,7 +325,8 @@ export const messages = {
   "provider.settings.claudeKeyAlternative":
     "Ou use uma chave de API da Anthropic. Ela funciona sem um plano Claude. A Anthropic cobra cada solicitação na chave.",
   "provider.settings.claudePlanHint": "O login no Claude precisa de um plano Claude que inclua o Claude Code.",
-  "provider.settings.museKeyInUse": "O Muse usa esta chave, não o seu login. Para usar o seu login, remova a chave.",
+  "provider.settings.museKeyInUse":
+    "O Muse Code usa esta chave, não o seu login. Para usar o seu login, remova a chave.",
   "provider.settings.versionInstalledByUser": "{version} · instalada por você",
   "provider.settings.versionDownloaded": "{version} · baixada pelo OpenBot",
   "provider.settings.otherVersionInstalledByUser": "Sem uso: {version} · instalada por você",

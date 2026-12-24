@@ -334,7 +334,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "提一個旁問",
   "mobile.chat.sideQuestion.send": "傳送旁問",
   "mobile.chat.sideQuestion.emptyTitle": "就這段對話提問",
-  "mobile.chat.sideQuestion.emptyBody": "{name} 會讀取這段對話來回答，這裡的內容不會寫回對話。",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} 會讀取這段對話來回答，這裡的內容不會寫回對話。這些問題和回答是臨時的，OpenBot 不會儲存。",
   "mobile.chat.sideQuestion.error": "助手沒有回覆。你的問題已回到下方的輸入框。",
   "mobile.chat.sideQuestion.delete": "刪除旁問",
   "mobile.chat.sideQuestion.deleteTitle": "刪除這個旁問？",
@@ -848,6 +849,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "撤銷",
   "mobile.chat.appSuggestion.notAllowed": "只有伺服器所有者或管理員可以連線 {name}。",
   "mobile.chat.appSuggestion.unavailable": "此伺服器無法連線 {name}。",
+  "mobile.chat.appSuggestion.needsMac": "{name} 僅在執行 OpenBot 的 Mac 上可用。",
   "mobile.chat.mcpSignIn.signInNamed": "登入 {name}",
   "mobile.chat.mcpSignIn.signedIn": "已登入",
   "mobile.chat.skillSuggestion.saveNamed": "將 {name} 儲存為技能",

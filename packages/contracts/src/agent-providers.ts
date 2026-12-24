@@ -382,9 +382,9 @@ const AGENT_PROVIDER_DESCRIPTOR_TABLE = {
   },
   muse: {
     id: "muse",
-    displayName: "Muse",
-    cliName: "Muse CLI",
-    onboardingDescription: "Included with OpenBot",
+    displayName: "Muse Code",
+    cliName: "Muse Code CLI",
+    onboardingDescription: "Muse Code plan or Meta API key",
     signInMessage: "Sign in to Muse on the host computer to continue.",
     installGuideLink: null,
     defaultModel: "",

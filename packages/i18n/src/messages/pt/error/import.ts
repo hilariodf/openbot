@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: {skipped} memórias foram ignoradas porque estão vazias ou têm mais de {limit} caracteres.",
   "error.import.memoryLimit": "{name}: somente as primeiras {limit} memórias foram importadas.",
+  "error.import.memoryInclusionReset":
+    "{name}: o OpenBot não conseguiu restaurar quais memórias são usadas em cada conversa, então as escolheu de novo.",
   "error.import.manifestMissing": "A exportação precisa incluir {manifest}.",
   "error.import.skillFolderMissing": "{name}: a pasta de habilidade {skill} não tem SKILL.md.",
   "error.import.avatarSkipped": "{name}: o avatar foi ignorado porque não é um PNG, JPEG ou WebP com menos de 512 KB.",

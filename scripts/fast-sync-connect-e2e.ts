@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
-import { AGENT_SKILL_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-skill-limit-v1";
-import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
+import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import {
+  TEAM_COMPUTER_ONLY_CAPABILITIES,
   TEAM_WEB_CLIENT_PROTOCOL,
   teamCapabilitiesForProtocol,
   teamCapabilityLists,
@@ -207,11 +207,6 @@ function requestPath(data: string): string | null {
   const frame = jsonRecord(data);
   if (frame?.type !== "request" || !isDynamicRecord(frame.payload)) return null;
   return isString(frame.payload.path) ? frame.payload.path : null;
-}
-
-function capabilityFrames(link: { toHost: readonly { data: string }[] }) {
-  const naming = (capability: string) => link.toHost.filter((frame) => frame.data.includes(`"${capability}"`)).length;
-  return { current: naming(AGENT_SKILL_LIMIT_CAPABILITY), channelThreads: naming(CHANNEL_THREADS_CAPABILITY) };
 }
 
 function requestHasCapabilities(data: string): boolean {
@@ -737,7 +732,10 @@ interface FastSyncReport {
     desktop: Awaited<ReturnType<typeof measureDesktopEarlyEvents>>;
     shared: Awaited<ReturnType<typeof measureSharedPeerEarlyEvents>>;
   };
-  ticketChange?: Record<"valid" | "wrong", Awaited<ReturnType<typeof measureSharedPeerTicketChange>>>;
+  ticketChange?: Record<
+    "valid" | "wrong" | "extension" | "web",
+    Awaited<ReturnType<typeof measureSharedPeerTicketChange>>
+  >;
   inlineCapabilityAck?: Awaited<ReturnType<typeof measureSharedPeerInlineCapabilities>>;
   reductions?: { reconnectOpenToSynced: number; reconnectCutToSynced: number; coldConnect: number };
   security?: Awaited<ReturnType<typeof runSecurityCase>>[];
@@ -1052,7 +1050,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
         },
       },
     },
-    { clientKind: "phone", clientProtocol: TEAM_WEB_CLIENT_PROTOCOL },
+    { clientKind: "phone" },
   );
   link.holdConfirmation = true;
   const connected = await Promise.race([
@@ -1087,22 +1085,26 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
     hostDisconnects: link.hostDisconnects,
     states: updates.map((update) => update.state),
   };
-  await peer.execute({
-    id: "shared-early-read",
-    type: "request",
-    method: "GET",
-    path: TEAM_API_ROUTES.agents.all,
-    body: null,
-  });
-  const announced = capabilityFrames(link);
   await Promise.race([peer.dispose().catch(() => undefined), delay(SECURITY_WAIT_MS)]);
   await link.close();
   sharedLink = null;
   signal.stop(true);
-  return { ...outcome, capabilityFrames: announced };
+  return outcome;
 }
 
-async function measureSharedPeerTicketChange(host: HostContext, hostSignature: "valid" | "wrong") {
+function offeredStudioCapabilities(link: SharedHostLink): string[] {
+  return link.toHost.flatMap(({ data }) => {
+    const frame = authFrame(data);
+    const offered = frame?.type === "auth-complete" ? frame.compatibilityRequest?.capabilities : undefined;
+    return (offered ?? []).filter((capability) => TEAM_COMPUTER_ONLY_CAPABILITIES.has(capability));
+  });
+}
+
+async function measureSharedPeerTicketChange(
+  host: HostContext,
+  hostSignature: "valid" | "wrong",
+  clientKind: TeamClientKind = "phone",
+) {
   const sockets = new Set<ServerWebSocket<{ id: number }>>();
   const signal = Bun.serve<{ id: number }>({
     port: 0,
@@ -1165,7 +1167,7 @@ async function measureSharedPeerTicketChange(host: HostContext, hostSignature: "
         async onSyncEvent() {},
       },
     },
-    { clientKind: "phone" },
+    { clientKind, hostProtocols: { get: () => TEAM_PROTOCOL_V10, set: () => undefined } },
   );
   let ticketsAtAuthReady = 0;
   link.changeAuthReady = async (data) => {
@@ -1184,7 +1186,13 @@ async function measureSharedPeerTicketChange(host: HostContext, hostSignature: "
     );
   const connected = await Promise.race([connect, delay(EARLY_EVENT_WAIT_MS * 2).then(() => "timeout")]);
   const completions = link.toHost.filter((frame) => authFrame(frame.data)?.type === "auth-complete").length;
-  const outcome = { connected, ticketsAtAuthReady, completions, opens: link.opens };
+  const outcome = {
+    connected,
+    ticketsAtAuthReady,
+    completions,
+    opens: link.opens,
+    studioCapabilities: offeredStudioCapabilities(link),
+  };
   await Promise.race([peer.dispose().catch(() => undefined), delay(SECURITY_WAIT_MS)]);
   await link.close();
   sharedLink = null;
@@ -1286,7 +1294,6 @@ async function measureSharedPeerInlineCapabilities(host: HostContext) {
     readStatus: firstRead.status ?? null,
     rpcRequests: rpcRequests.length,
     requestsWithCapabilities: rpcRequests.filter((frame) => requestHasCapabilities(frame.data)).length,
-    capabilityFrames: capabilityFrames(link),
   };
   const request = (path: string) =>
     peer.execute({ id: randomUUID(), type: "request", method: "GET", path, body: null, timeoutMs: 600 });
@@ -1576,7 +1583,9 @@ try {
   const sharedInlineCaps = await measureSharedPeerInlineCapabilities(host);
   const ticketChange = await measureSharedPeerTicketChange(host, "valid");
   const wrongSignature = await measureSharedPeerTicketChange(host, "wrong");
-  result.ticketChange = { valid: ticketChange, wrong: wrongSignature };
+  const extension = await measureSharedPeerTicketChange(host, "valid", "extension");
+  const web = await measureSharedPeerTicketChange(host, "valid", "web");
+  result.ticketChange = { valid: ticketChange, wrong: wrongSignature, extension, web };
   result.earlyEvents = { desktop: desktopEarly, shared: sharedEarly };
   result.inlineCapabilityAck = sharedInlineCaps;
   check(
@@ -1608,6 +1617,15 @@ try {
       wrongSignature.ticketsAtAuthReady === 2 &&
       wrongSignature.completions === 0,
     JSON.stringify(wrongSignature),
+  );
+
+  check(
+    "only a web peer asks the host for App Studio data, not a phone or an extension",
+    [ticketChange, extension, web].every((outcome) => outcome.connected === "connected") &&
+      ticketChange.studioCapabilities.length === 0 &&
+      extension.studioCapabilities.length === 0 &&
+      web.studioCapabilities.length === TEAM_COMPUTER_ONLY_CAPABILITIES.size,
+    JSON.stringify({ phone: ticketChange, extension, web }),
   );
 
   const reconnectReduction = 1 - fast.fastestOpenToSyncedMs / legacy.fastestOpenToSyncedMs;
@@ -1664,13 +1682,6 @@ try {
       sharedInlineCaps.rpcRequests === 1 &&
       sharedInlineCaps.requestsWithCapabilities === 0,
     JSON.stringify(sharedInlineCaps),
-  );
-  check(
-    "only the web client says that it shows channel threads, a phone does not",
-    sharedInlineCaps.capabilityFrames.channelThreads > 0 &&
-      sharedEarly.capabilityFrames.current > 0 &&
-      sharedEarly.capabilityFrames.channelThreads === 0,
-    JSON.stringify({ web: sharedInlineCaps.capabilityFrames, phone: sharedEarly.capabilityFrames }),
   );
   check(
     "fast reconnects do not subscribe twice",

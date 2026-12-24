@@ -9,7 +9,7 @@ import type { ChannelService } from "../channel-service";
 import { isDamagedDatabaseCode } from "../database/database-check-worker";
 import type { IndexRepairResult } from "../database/index-repair";
 import { causeHelpers } from "../effect-boundary";
-import type { MailboxStore } from "../mailbox-store";
+import type { MailboxStore, RemovedAgentWork } from "../mailbox-store";
 import type { MessagingThreads } from "../messaging/messaging-threads";
 import { isRecord } from "../protocol";
 import type { ContextCompaction } from "./context-compaction";
@@ -32,6 +32,8 @@ export type ProviderHistoryChoice = "delete" | "keep";
 
 export interface AgentRemovalHooks {
   emit(event: AgentEvent): void;
+  emitQueue(agentId: string): void;
+  taskAnswerLost(agentId: string, taskId: string): void;
   listAgents(): AgentSummary[];
   cancelPlan(agentId: string): void;
   deleteTasks(agentId: string): Effect.Effect<void, AgentRemovalFailed>;
@@ -375,6 +377,7 @@ export class AgentRemoval {
     let stage = "provider-files";
     let orchestratorOf: readonly string[] = [];
     let processKeptForWork = false;
+    let threadsWithoutAnswer: RemovedAgentWork["tasks"] = [];
     const removal = yield* Effect.exit(
       Effect.gen({ self: this }, function* () {
         for (const session of providerSessions)
@@ -386,9 +389,11 @@ export class AgentRemoval {
         stage = "tasks";
         yield* this.#hooks.deleteTasks(agent.id);
         stage = "mailbox";
-        yield* this.#mailbox
+        const removedWork = yield* this.#mailbox
           .deleteAgentData(agent.id, this.#channels.store.allContextThreads())
           .pipe(toAgentRemovalFailed);
+        threadsWithoutAnswer = removedWork.tasks;
+        yield* Effect.sync(() => this.#refreshQueues(removedWork.queueAgentIds));
         stage = "channel-contexts";
         yield* this.#hooks.clearChannelContexts(agent.id);
         stage = "api-keys";
@@ -450,6 +455,9 @@ export class AgentRemoval {
         }),
       ),
     );
+    yield* Effect.sync(() => {
+      for (const { agentId, taskId } of threadsWithoutAnswer) this.#hooks.taskAnswerLost(agentId, taskId);
+    });
     const removedHistory = Exit.isSuccess(removal)
       ? sessionHistory
       : sessionHistory.filter(
@@ -477,6 +485,16 @@ export class AgentRemoval {
       this.#compaction.forgetAgent(agent.id);
     });
   });
+
+  #refreshQueues(agentIds: readonly string[]): void {
+    for (const agentId of agentIds) {
+      try {
+        this.#hooks.emitQueue(agentId);
+      } catch (error) {
+        this.#logger.warn("Could not refresh a queue after an agent was deleted.", removalErrorCode(error));
+      }
+    }
+  }
 
   readonly closeBrowserTabs = Effect.fn("AgentRemoval.closeBrowserTabs")(function* (
     this: AgentRemoval,

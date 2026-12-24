@@ -13,7 +13,14 @@ const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
 const RECORDING_STOP_BYTES = MAX_RECORDING_BYTES - 10 * 1024 * 1024;
 const MAX_CONCURRENT_RECORDINGS = 2;
 const MAX_AGGREGATE_RECORDING_BYTES = 200 * 1024 * 1024;
-const stoppedReasonSchema = Schema.Literals(["requested", "duration-limit", "size-limit", "tab-closed", "error"]);
+const stoppedReasonSchema = Schema.Literals([
+  "requested",
+  "duration-limit",
+  "size-limit",
+  "secret-entry",
+  "tab-closed",
+  "error",
+]);
 const recorderResultSchema = Schema.Struct({
   durationMs: Schema.Number,
   reason: stoppedReasonSchema,
@@ -288,11 +295,32 @@ export class BrowserRecorder {
     return result;
   });
 
+  readonly endBeforeSecret = Effect.fn("BrowserRecorder.endBeforeSecret")(function* (
+    this: BrowserRecorder,
+    tabId: string,
+  ): Effect.fn.Return<void> {
+    const session = this.#sessions.get(tabId);
+    if (!session) return;
+    yield* this.#finalizeSession(session, "secret-entry").pipe(
+      Effect.catch(({ cause }) =>
+        Effect.sync(() => {
+          const reason = cause instanceof Error ? cause.message : String(cause);
+          this.#errors.set(
+            tabId,
+            new Error(
+              `OpenBot ended this recording before a password, code or card entry and could not save it. ${reason}`,
+            ),
+          );
+        }),
+      ),
+    );
+  });
+
   readonly discard = Effect.fn("BrowserRecorder.discard")(function* (
     this: BrowserRecorder,
     tabId: string,
     reason: BrowserRecordingArtifact["stoppedReason"] = "tab-closed",
-  ): Effect.fn.Return<void, BrowserOperationError> {
+  ): Effect.fn.Return<BrowserRecordingArtifact | undefined, BrowserOperationError> {
     const session = this.#sessions.get(tabId);
     if (session) {
       const finalization = session.finalizing;
@@ -306,8 +334,18 @@ export class BrowserRecorder {
         yield* this.#discardSession(session, true);
       }
     }
+    const ended = this.#artifacts.get(tabId);
     this.#artifacts.delete(tabId);
     this.#errors.delete(tabId);
+    return ended;
+  });
+
+  readonly discardWithVideo = Effect.fn("BrowserRecorder.discardWithVideo")(function* (
+    this: BrowserRecorder,
+    tabId: string,
+  ): Effect.fn.Return<void, BrowserOperationError> {
+    const ended = yield* this.discard(tabId);
+    if (ended) yield* browserCall(() => rm(ended.path, { force: true }));
   });
 
   readonly destroy = Effect.fn("BrowserRecorder.destroy")(function* (
@@ -352,7 +390,9 @@ export class BrowserRecorder {
     const artifactBytes = [...this.#artifacts.values()].reduce((total, artifact) => total + artifact.bytes, 0);
     const reservedBytes = activeRecordings * MAX_RECORDING_BYTES;
     if (artifactBytes + reservedBytes + MAX_RECORDING_BYTES > this.#maxAggregateBytes) {
-      throw new Error(`Browser recordings can use up to ${this.#maxAggregateBytes} bytes in total.`);
+      throw new Error(
+        `Browser recordings can use up to ${this.#maxAggregateBytes} bytes in total. Call recording_stop on each tab whose recording ended.`,
+      );
     }
     this.#starting.add(tabId);
   }
@@ -541,7 +581,11 @@ function stopScript(reason: BrowserRecordingArtifact["stoppedReason"]): string {
 }
 
 function parseStoppedReason(value: string): BrowserRecordingArtifact["stoppedReason"] {
-  return value === "duration-limit" || value === "size-limit" || value === "tab-closed" || value === "error"
+  return value === "duration-limit" ||
+    value === "size-limit" ||
+    value === "secret-entry" ||
+    value === "tab-closed" ||
+    value === "error"
     ? value
     : "requested";
 }

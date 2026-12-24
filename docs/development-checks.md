@@ -92,6 +92,14 @@ preload builds load from `node_modules` at run time. A package that the renderer
 main build bundles (the `@openbot/*` workspaces), goes in `devDependencies`: Vite puts its code in
 `out/`, and a copy in `app.asar` only makes each download and hosted server wake larger.
 
+Electron stays at 45.8.0 until a release fixes
+[electron/electron#56405](https://github.com/electron/electron/issues/56405). Do not merge an update
+to 45.8.1 or 45.8.2, also not from Dependabot. Their Chromium patch `cherry-pick-0eaf4124b068` makes a
+debug check fatal, and the window stops when a style read finds a size container in content that
+`content-visibility` skips (#36334). Version 45.8.0 does not have the security fixes of 45.8.1 and
+45.8.2, so update as soon as a fixed release exists. Before the update, load the test page of that
+issue in the new version: the page must show "did not crash".
+
 The Signal Dockerfile installs from a pruned checkout with one manifest copy per workspace.
 CI does not build that image. When you change workspace dependencies, make sure that the copied
 manifests cover the workspace dependency graph.

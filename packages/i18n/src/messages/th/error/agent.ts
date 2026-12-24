@@ -92,6 +92,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนเปลี่ยนผู้ให้บริการ",
   "error.agent.waitForTasksBeforeProviderChange": "งานของเอเจนต์นี้กำลังทำงานอยู่ รอให้งานเสร็จสิ้นหรือหยุดงานก่อนเปลี่ยนผู้ให้บริการ",
   "error.agent.waitBeforeClearContext": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนเริ่มแชทใหม่",
+  "error.agent.stopBeforeClearContext":
+    "เอเจนต์กำลังทำงาน หรือมีข้อความรออยู่ในคิว ให้หยุดเอเจนต์และลบข้อความที่รออยู่ หรือรอจนกว่าจะเสร็จ แล้วจึงเริ่มแชทใหม่",
   "error.agent.waitBeforeCompactContext": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนย่อบริบท",
   "error.agent.waitBeforeDeleteHistory": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนลบประวัติ",
   "error.agent.compactContextUnavailable": "เอเจนต์นี้ย่อบริบทตอนนี้ไม่ได้",
@@ -109,6 +111,8 @@ export const messages = {
   "error.agent.copyNameFailed": "OpenBot สร้างชื่อที่ไม่ซ้ำสำหรับสำเนาเอเจนต์ไม่สำเร็จ",
   "error.agent.endpointRemoved": "เอนด์พอยต์ที่เอเจนต์นี้ใช้ถูกนำออกแล้ว เลือกโมเดลอื่นให้เอเจนต์นี้",
   "error.agent.turnStalled": "{provider} หยุดตอบสนอง OpenBot จึงจบรอบนี้ ส่งข้อความอีกครั้ง หรือเลือกโมเดลอื่น",
+  "error.agent.endpointUnreachable":
+    "คอมพิวเตอร์ที่รันเอเจนต์นี้เชื่อมต่อกับ {provider} ไม่ได้ OpenBot จึงจบรอบนี้ ตรวจสอบว่า {provider} ทำงานอยู่และคอมพิวเตอร์นี้เข้าถึงได้ หรือเลือกโมเดลอื่น",
   "error.agent.stepStalled": "ขั้นตอน “{detail}” ไม่มีความคืบหน้าเป็นเวลานาน OpenBot จึงจบรอบนี้ ส่งข้อความอีกครั้ง",
   "error.agent.promptCancelled": "{provider} ยกเลิกข้อความนี้ก่อนที่จะเริ่ม ส่งข้อความอีกครั้ง",
   "error.agent.toolLoopStopped": "{provider} ทำขั้นตอนที่ล้มเหลวซ้ำหลายครั้ง OpenBot จึงหยุดรอบนี้ ส่งข้อความอีกครั้ง หรือเลือกโมเดลอื่น",

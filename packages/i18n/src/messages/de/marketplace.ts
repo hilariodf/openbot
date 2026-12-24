@@ -505,7 +505,7 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.log":
     "Füge eine Zusammenfassung der heutigen Arbeit zu meiner Notiz Arbeitsprotokoll hinzu.",
   "marketplace.plugin.obsidian.hint.apiKey":
-    "Öffne in Obsidian Settings > Local REST API und kopiere den API-Schlüssel.",
+    "Öffne in Obsidian Einstellungen > Community-Erweiterungen > Durchsuchen. Installiere und aktiviere dort „Local REST API with MCP“ von Adam Coddington. Kopiere dann den API-Schlüssel aus den Einstellungen der Erweiterung.",
   "marketplace.plugin.resend.tagline": "Transaktions-E-Mails",
   "marketplace.plugin.resend.description":
     "Mit Resend senden Agenten Transaktions-E-Mails und prüfen die Zustellung über eine API. Ein API-Schlüssel aus dem Resend-Dashboard wird dem lokalen Server als eine Umgebungsvariable übergeben.",

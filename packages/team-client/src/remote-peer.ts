@@ -28,6 +28,7 @@ import {
   FILE_REQUEST_ID_CAPABILITY,
   hasTeamProtocolV10Lists,
   TEAM_BOOTSTRAP_CAPABILITIES,
+  TEAM_COMPUTER_ONLY_CAPABILITIES,
   TEAM_PROTOCOL_V2_CHANNELS,
   TEAM_PROTOCOL_V2_MAX_FILE_BYTES,
   TEAM_PROTOCOL_V10,
@@ -49,7 +50,6 @@ import {
   teamCapabilityListKey,
   WIRE_SAVINGS_CAPABILITIES,
 } from "@openbot/contracts/team-protocol/capability-session-v1";
-import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import {
   CONDITIONAL_READ_CAPABILITY,
@@ -2515,8 +2515,8 @@ export function createRemoteTeamPeer(
     return [
       ...baseCapabilities.filter(
         (capability) =>
+          (options.clientKind === "web" || !TEAM_COMPUTER_ONLY_CAPABILITIES.has(capability)) &&
           (options.conditionalReads || capability !== CONDITIONAL_READ_CAPABILITY) &&
-          (options.clientKind === "web" || capability !== CHANNEL_THREADS_CAPABILITY) &&
           (wireSavings || !WIRE_SAVINGS_CAPABILITIES.has(capability)) &&
           (checksConnection ||
             state.hostCapabilities.includes(FILE_REQUEST_ID_CAPABILITY) ||

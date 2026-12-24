@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "リンクをコピー",
+  "chat.link.copyApp": "アプリのリンクをコピー",
+  "chat.link.copied": "リンクをコピーしました",
+  "chat.link.copyFailed": "リンクをコピーできませんでした。",
+  "chat.link.noServer": "このチャットの OpenBot サーバーのメンバーではありません。",
+  "chat.link.noAgent": "OpenBot はこのエージェントを見つけられません。削除されたか、表示する権限がありません。",
+  "chat.link.openFailed": "チャットを開けませんでした。",
   "chat.activity.workingOnIt": "作業しています…",
   "chat.activity.thinking": "よく考えています…",
   "chat.activity.connectingDots": "点と点をつないでいます…",
@@ -207,6 +214,7 @@ export const messages = {
     "Windows と Linux では、このエージェントの予備モデルは「ワークスペースのみ」では動作しません。使うには、エージェント設定で権限を「フルアクセス」に変更するか、Claude または ChatGPT の予備モデルを追加してください。",
   "chat.marker.marketplaceSuggestion": "マーケットプレイスのアプリを提案しました",
   "chat.marker.settingLink": "設定を表示しました",
+  "chat.marker.usageReading": "使用量を確認しました",
   "chat.marker.dashboardPage": "ダッシュボードのページを表示しました",
   "chat.marker.customWidgetCreated":
     "ホーム画面ウィジェット「{name}」を作成しました。スマートフォンで OpenBot を開いて追加してください。",

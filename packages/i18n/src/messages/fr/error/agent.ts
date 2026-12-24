@@ -116,6 +116,8 @@ export const messages = {
     "Des tâches de cet agent sont en cours. Attendez qu’elles se terminent ou arrêtez-les avant de changer de fournisseur.",
   "error.agent.waitBeforeClearContext":
     "Attendez la fin du tour actif et de la file d’attente avant de commencer une nouvelle discussion.",
+  "error.agent.stopBeforeClearContext":
+    "L’agent travaille, ou des messages attendent dans sa file d’attente. Arrêtez l’agent et retirez les messages en attente, ou attendez qu’il termine. Puis commencez une nouvelle discussion.",
   "error.agent.waitBeforeCompactContext":
     "Attendez la fin du tour actif et de la file d’attente avant de compacter le contexte.",
   "error.agent.waitBeforeDeleteHistory":
@@ -139,6 +141,8 @@ export const messages = {
     "Le point de terminaison utilisé par cet agent a été supprimé. Choisissez un autre modèle pour lui.",
   "error.agent.turnStalled":
     "{provider} ne répond plus, donc OpenBot a terminé ce tour. Renvoyez le message ou choisissez un autre modèle.",
+  "error.agent.endpointUnreachable":
+    "L’ordinateur qui exécute cet agent ne peut pas se connecter à {provider}, donc OpenBot a terminé ce tour. Vérifiez que {provider} fonctionne et que cet ordinateur peut l’atteindre, ou choisissez un autre modèle.",
   "error.agent.stepStalled":
     "L’étape « {detail} » n’a pas progressé pendant longtemps, donc OpenBot a terminé ce tour. Renvoyez le message.",
   "error.agent.promptCancelled": "{provider} a annulé ce message avant son début. Renvoyez le message.",

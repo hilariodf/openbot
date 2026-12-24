@@ -1,5 +1,9 @@
+import { withoutStudioProjects } from "@openbot/contracts/game-studio";
 import { INSTALL_SERVER_SCRIPT_URL } from "@openbot/contracts/hosted-servers";
 import {
+  type AgentModelId,
+  type AgentProviderId,
+  type AgentReasoningEffort,
   type CentralAuthUser,
   LOCAL_SERVER_ID,
   LOCAL_SERVER_LIMIT,
@@ -91,6 +95,7 @@ import { codexLiveAccess as codexLiveAccessOf } from "./features/speech/codex-li
 import { useUpdates } from "./features/updates/updates-context";
 import { useWhatsNew } from "./features/updates/whats-new-context";
 import { usePlanLimitRows } from "./features/usage/plan-limit-rows";
+import { useUsage } from "./features/usage/usage-context";
 import { serverNearWalletApi } from "./features/vault/near-wallet-port";
 import { createLinkAccountStore } from "./features/vault/stores/link-account-store";
 import { createNearWalletStore } from "./features/vault/stores/near-wallet-store";
@@ -626,6 +631,7 @@ function TransferSignInDialogs() {
 function ServerSettings() {
   const windowPage = useWindowPage();
   const usageRows = usePlanLimitRows();
+  const usage = useUsage();
   const platform = usePlatform();
   const {
     servers,
@@ -669,10 +675,12 @@ function ServerSettings() {
     customAgentsServerId,
     hostCustomAgents,
   } = useProviders();
+  const listAgentsWithoutGames = async (serverId: string) =>
+    withoutStudioProjects(await appPort().agent.listAgents(serverId));
   const listModelAgents = (serverId: string) =>
     listAgentsWithAccounts(
       servers().find((candidate) => candidate.id === serverId),
-      () => appPort().agent.listAgents(serverId),
+      () => listAgentsWithoutGames(serverId),
       appPort().providerAdmin.accounts,
     );
   const localEndpoints = useCustomProviders();
@@ -789,7 +797,7 @@ function ServerSettings() {
           ? createNearWalletStore(() => serverNearWalletApi(serverId))
           : undefined,
       nearAgents,
-      listAgents: () => appPort().agent.listAgents(serverId),
+      listAgents: () => listAgentsWithoutGames(serverId),
     };
   });
   const copyOptions = (): ServerCopyOptions | undefined => {
@@ -839,7 +847,12 @@ function ServerSettings() {
     return {
       get defaultProvider() {
         const state = setupState();
-        return local && state ? { ...state, save: saveSetup } : undefined;
+        if (!local || !state) return undefined;
+        return {
+          ...state,
+          save: (provider: AgentProviderId, model?: AgentModelId | null, effort?: AgentReasoningEffort) =>
+            saveSetup(provider, model, {}, undefined, effort),
+        };
       },
       get agentStatus() {
         return agentStatus();
@@ -1016,6 +1029,7 @@ function ServerSettings() {
           ? currentText().t("app.host.thisMac")
           : currentText().t("app.host.thisComputer")
         : server.name,
+    opensApps: !platform.secondaryWindow && usage.gameStudioAvailable(server),
     onOpenAgent: (agentId) => openOnServer(server, agentId, () => selectAgent(agentId)),
     onShowMessage: (agentId, messageId) =>
       openOnServer(server, agentId, () => selectGlobalSearchMessage(agentId, messageId)),
@@ -1130,6 +1144,7 @@ function ServerSettings() {
           hostPromptCacheTtl={{}}
           claudeUserSetup={{}}
           promptSuggestions={{}}
+          appStudio={{ calls: usage.appStudioSetting }}
           backgroundCompaction={{}}
           voiceAudio={{}}
           compactionSizes={{}}
@@ -1137,7 +1152,7 @@ function ServerSettings() {
           hostModelVisibility={{}}
           hostDefaultProvider={{}}
           agentAccess={{
-            listAgents: () => appPort().agent.listAgents(server().id),
+            listAgents: () => listAgentsWithoutGames(server().id),
             folders: () => (server().id === activeServer()?.id ? sidebarLayout() : undefined),
           }}
           openbotMcp={appPort().agent}

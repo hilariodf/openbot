@@ -1,3 +1,4 @@
+import type { ChatLink } from "@openbot/contracts/chat-links";
 import type { EmailLink } from "@openbot/contracts/email-links";
 import type {
   AddedAgent,
@@ -7,14 +8,19 @@ import type {
   WorkflowNotificationOpenedEvent,
 } from "@openbot/contracts/ipc";
 import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
+import { MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { currentText } from "@openbot/ui/text";
 import { onSettled } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { appPort } from "../../app-port";
+import { useNavigation } from "../../navigation";
 import { usePlatform } from "../../platform";
 import { createSimpleContext } from "../../simple-context";
+import { useTurns } from "../../turns";
+import { agentTakeoverTabIds } from "../agents/agent-thread-attention";
 import { useAgents } from "../agents/agents-context";
+import { cancelChatLinkRequest, requestChatLink, setChatLinkOpener } from "../chat-links/chat-link-requests";
 import { useConversationController } from "../conversation/conversation-controller-context";
 import { useDirectMessages } from "../conversation/direct-messages-context";
 import { requestEmailThread, setEmailLinkOpener } from "../email/email-link-requests";
@@ -46,7 +52,9 @@ const ServerSelection = createSimpleContext({
       serverOpenTiming,
     } = useServerSwitch();
     const { agentList, agentSetupOpen, creatingAgent } = useAgents();
-    const { stopComposerTyping } = useConversationController();
+    const { stopComposerTyping, setBrowserTakeoverPageRequest } = useConversationController();
+    const { pendingPrompts } = useTurns();
+    const { selectAgent } = useNavigation();
     const { setDirectTyping } = useDirectMessages();
     const { secondaryWindow } = usePlatform();
     const windowPage = useWindowPage();
@@ -64,6 +72,7 @@ const ServerSelection = createSimpleContext({
       const analytics = desktopAnalytics.scope();
       const previousServerId = servers().find((server) => server.active)?.id;
       const switchingServers = Boolean(previousServerId && previousServerId !== serverId);
+      if (switchingServers) cancelChatLinkRequest();
       if (switchingServers) setBrowserVisibilitySuspended(true);
       if (switchingServers && recoverAuthoritativeServer) {
         serverOpenTiming.begin(servers().find((server) => server.id === serverId));
@@ -148,8 +157,22 @@ const ServerSelection = createSimpleContext({
       setSkillsMarketplaceOpen(false);
     }
 
+    function waitingBrowserTabOf(event: NotificationOpenedEvent): string | undefined {
+      const takeovers = Object.values(pendingPrompts()).flatMap((prompt) =>
+        prompt?.type === "browser-takeover-requested" && prompt.request.threadId === event.threadId
+          ? [prompt.request]
+          : [],
+      );
+      return agentTakeoverTabIds(agentList(), takeovers)[event.agentId];
+    }
+
     async function openNotifiedAgent(event: NotificationOpenedEvent): Promise<void> {
       const onServer = servers().find((server) => server.active)?.id === event.serverId;
+      const waitingTabId = onServer && !event.channelId ? waitingBrowserTabOf(event) : undefined;
+      if (waitingTabId && selectAgent(event.agentId, MAIN_THREAD_ID)) {
+        setBrowserTakeoverPageRequest({ agentId: event.agentId, tabId: waitingTabId });
+        return;
+      }
       if (!onServer && !(await selectServer(event.serverId, false))) return;
       if (event.channelId) {
         setPendingChannelSelection(event.channelId);
@@ -171,16 +194,53 @@ const ServerSelection = createSimpleContext({
       windowPage.openWorkflows(null, event);
     }
 
-    async function openLinkedEmail(link: EmailLink): Promise<void> {
+    async function selectLinkedServer(
+      linkedServerId: string,
+      noServer: "email.link.noServer" | "chat.link.noServer",
+    ): Promise<string | null> {
       const localId = hostStatus().serverId ?? (await serversPort().host.getStatus()).serverId;
-      const serverId = link.serverId === localId ? LOCAL_SERVER_ID : link.serverId;
+      const serverId = linkedServerId === localId ? LOCAL_SERVER_ID : linkedServerId;
       const known = servers().length > 0 ? servers() : await serversPort().servers.list();
       if (!known.some((server) => server.id === serverId)) {
-        actionToast.error(currentText().t("email.link.noServer"));
-        return;
+        actionToast.error(currentText().t(noServer));
+        return null;
       }
       const onServer = servers().find((server) => server.active)?.id === serverId;
-      if (!onServer && !(await selectServer(serverId, false))) return;
+      return onServer || (await selectServer(serverId, false)) ? serverId : null;
+    }
+
+    async function openLinkedChat(link: ChatLink): Promise<void> {
+      if (agentSetupOpen() && creatingAgent()) {
+        chatLinkFailed();
+        return;
+      }
+      const serverId = await selectLinkedServer(link.serverId, "chat.link.noServer");
+      if (serverId !== null) requestChatLink({ ...link, serverId });
+    }
+
+    function chatLinkFailed(): void {
+      actionToast.error(currentText().t("chat.link.openFailed"));
+    }
+
+    onSettled(() => {
+      if (secondaryWindow)
+        return setChatLinkOpener((link) => void appPort().chatLinks.openInMainWindow(link).catch(chatLinkFailed));
+      const open = (link: ChatLink) => void openLinkedChat(link).catch(chatLinkFailed);
+      const stopOpener = setChatLinkOpener(open);
+      const stopEvents = appPort().chatLinks.onOpen(open);
+      void appPort()
+        .chatLinks.takePending()
+        .then((link) => link && open(link))
+        .catch(() => undefined);
+      return () => {
+        stopOpener();
+        stopEvents();
+      };
+    });
+
+    async function openLinkedEmail(link: EmailLink): Promise<void> {
+      const serverId = await selectLinkedServer(link.serverId, "email.link.noServer");
+      if (serverId === null) return;
       requestEmailThread({ serverId, accountId: link.accountId, messageId: link.messageId });
       windowPage.openEmail(null);
     }

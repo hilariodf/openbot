@@ -10,6 +10,7 @@ import {
 } from "@openbot/contracts/conversation-narration";
 import type { AgentMessage } from "@openbot/ui/data";
 import { formatMessageTime } from "../../app-message-projection";
+import { withoutWaitWakes } from "./routine-run-timeline";
 import { liftedVisualIds, sameList, type TurnAnswer, type TurnAnswerLookup, turnAnswers } from "./turn-steps";
 
 export type NarrationItemFilter = (
@@ -195,14 +196,16 @@ export function naturalThreadRows(
   held: (message: AgentMessage) => boolean,
   showAcpNotes: boolean,
 ): AgentMessage[] {
-  return threadRows(messages, provider, agentChatUpdate(showAcpNotes)).filter((message) => !held(message));
+  return threadRows(withoutWaitWakes(messages), provider, agentChatUpdate(showAcpNotes)).filter(
+    (message) => !held(message),
+  );
 }
 
 export function classicThreadRows(
   messages: readonly AgentMessage[],
   provider: AgentProviderRef | undefined,
 ): AgentMessage[] {
-  return threadRows(messages, provider, visualUpdate);
+  return threadRows(withoutWaitWakes(messages), provider, visualUpdate);
 }
 
 export function placeTurnRowsByTime(rows: readonly AgentMessage[], turns: readonly AgentMessage[][]): AgentMessage[] {

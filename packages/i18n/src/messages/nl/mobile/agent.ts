@@ -194,6 +194,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Kan de wijzigingen niet opslaan. Probeer het opnieuw.",
   "mobile.agent.record.testFailed": "Kan de testrun niet starten.",
   "mobile.agent.record.memory": "Herinnering",
+  "mobile.agent.record.memoryTooLong":
+    "Kort de herinnering in tot {limit} tekens of verdeel hem over meerdere herinneringen. Een langere herinnering wordt niet opgeslagen.",
   "mobile.agent.record.deleteMemoryTitle": "Herinnering verwijderen?",
   "mobile.agent.record.deleteMemoryBody": "Deze herinnering wordt verwijderd.",
   "mobile.agent.record.deleteMemory": "Herinnering verwijderen",
@@ -370,6 +372,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Max",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Doorlopend",
+  "mobile.agent.runtime.effortFixed": "{effort}, vastgezet door {provider}",
   "mobile.agent.runtime.loadingModels": "Modellen laden…",
   "mobile.agent.runtime.noModels": "Geen modellen beschikbaar voor deze aanbieder.",
   "mobile.agent.runtime.searchModels": "Modellen zoeken",

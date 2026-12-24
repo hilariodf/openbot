@@ -131,6 +131,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "לא הצלחתי לחפש באינטרנט. פועלים יותר מדי חיפושים. בקשו ממני שוב בעוד דקה.",
   "status.agent.meetSearchFailed":
     "החיפוש באינטרנט לא הסתיים. בקשו ממני שוב. אם הוא ייכשל שוב, בדקו את ChatGPT בהגדרות השרת ← ספקים.",
+  "status.agent.meetStepCamera": "מכין את מצלמת האווטאר.",
+  "status.agent.meetStepOpen": "פותח את הפגישה.",
+  "status.agent.meetStepName": "מזין את שם האורח {guest}.",
+  "status.agent.meetStepRequest": "מבקש גישה ל-Google Meet בשם {guest}.",
+  "status.agent.meetNotStarted": "שיחת Google Meet לא התחילה. אפשר לנסות שוב בעוד כמה דקות.",
+  "status.agent.meetStoppedAt": "Google Meet נעצר בשלב הזה: {detail}",
+  "status.agent.meetStoppedWaiting": "Google Meet נעצר בזמן ש-{guest} המתין להצטרף.",
   "status.agent.browserOpening": "פותח דף אינטרנט…",
   "status.agent.browserReading": "קורא את דף האינטרנט…",
   "status.agent.browserClicking": "לוחץ בדף האינטרנט…",

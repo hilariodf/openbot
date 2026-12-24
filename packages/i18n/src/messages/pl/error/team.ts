@@ -183,6 +183,7 @@ export const messages = {
     "To połączenie nie obsługuje rozmiaru kompaktowania dla tego dostawcy.",
   "error.team.cacheExpiryCompactionUnsupported":
     "To połączenie nie obsługuje kompaktowania przed wygaśnięciem pamięci podręcznej.",
+  "error.team.appStudioUnsupported": "To połączenie nie obsługuje ustawienia App Studio.",
   "error.team.backgroundCompactionUnsupported": "To połączenie nie obsługuje kompaktowania w tle.",
   "error.team.promptSuggestionsUnsupported": "To połączenie nie obsługuje sugestii następnej wiadomości.",
   "error.team.mediaApprovalCreditsUnsupported": "To połączenie nie obsługuje progu zatwierdzania kredytów.",

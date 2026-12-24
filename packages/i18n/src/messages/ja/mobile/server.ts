@@ -1473,7 +1473,7 @@ export const messages = {
     "または Anthropic API キーを使います。Claude プランがなくても使えます。各リクエストはキーに請求されます。",
   "mobile.server.providers.claudePlanHint": "Claude へのサインインには、Claude Code を含む Claude プランが必要です。",
   "mobile.server.providers.museKeyInUse":
-    "Muse はサインインではなく、このキーを使います。サインインを使うには、キーを削除してください。",
+    "Muse Code はサインインではなく、このキーを使います。サインインを使うには、キーを削除してください。",
   "mobile.server.providers.sectionUse": "使用",
   "mobile.server.providers.useProvider": "{name} を使う",
   "mobile.server.providers.turnOnToUse": "{name} を使うにはオンにしてください。",
@@ -1487,6 +1487,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "エージェントを更新できませんでした",
   "mobile.server.acpRegistry.removeFailedTitle": "ランタイムを削除できませんでした",
   "mobile.server.acpRegistry.cancelFailedTitle": "インストールをキャンセルできませんでした",
+  "mobile.server.customProviders.tooManyModels":
+    "1 つのエンドポイントに登録できるモデルは {max} 個までです。このエンドポイントを編集して、不要なモデルを削除してください。",
   "mobile.server.customProviders.removeFailedTitle": "エンドポイントを削除できませんでした",
   "mobile.server.customProviders.unreadableUnnamed": "名前のないエンドポイント",
   "mobile.server.customProviders.unreadable":
@@ -1519,7 +1521,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "サーバーは、サーバーのコンピューターでこのコマンドを起動します。",
   "mobile.server.mcp.httpDescription": "すべてのプロバイダーが HTTP MCP サーバーを使えます。",
   "mobile.server.mcp.providerLimit":
-    "Claude と Codex のみ: 作業ディレクトリがあるサーバーは、ほかのプロバイダーには渡されません。",
+    "一部のプロバイダーは作業ディレクトリでサーバーを起動できないため、このサーバーは渡されません。",
   "mobile.server.mcp.command": "コマンド",
   "mobile.server.mcp.commandHint": "プログラムだけを入力します。続く語は引数に入力してください。",
   "mobile.server.mcp.arguments": "引数",

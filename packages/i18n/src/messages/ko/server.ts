@@ -374,6 +374,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "소유자와 관리자에게 CRM 페이지를 보여 주고, 에이전트가 CRM을 읽게 하며, Stripe를 동기화합니다. 끄더라도 데이터는 남습니다.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "이 서버의 모든 멤버에게 App Studio를 보여 줍니다. 채팅으로 앱을 만들 수 있습니다. 끄더라도 앱은 남습니다. 다른 컴퓨터의 멤버는 다시 연결할 때 변경 사항을 봅니다.",
+  "server.settings.appStudioLoadFailed": "이 서버의 App Studio 설정을 불러오지 못했어요.",
   "server.settings.backgroundCompaction": "백그라운드 압축",
   "server.settings.backgroundCompactionDescription":
     "Claude와 Pi 에이전트는 작업하는 동안 압축을 준비해서 긴 채팅이 압축을 기다리지 않아요. 준비한 압축마다 모델 호출이 한 번 더 발생해요.",

@@ -47,6 +47,7 @@ import { createThreadQuestionCard } from "./ThreadQuestionCard";
 import { createTurnSteps } from "./turn-steps";
 import { createTurnStreamHold } from "./turn-stream-hold";
 import { useTurnTrace } from "./turn-trace";
+import { useThreadUsageReadingCard } from "./UsageReadingChatCard";
 
 export function ConversationThread() {
   const {
@@ -148,6 +149,7 @@ export function ConversationThread() {
     pagePlaced: (messageId) => placedPages().replyByPage.has(messageId),
     drawnAsPage: (message) => shownVisualReply(message, conversationRuntime(props).visualPage) !== null,
     activeTurnId: () => props.threads?.open?.activeTurnId,
+    shownRows: shownMessages,
   });
   const turnTrace = useTurnTrace({
     turnSteps,
@@ -266,6 +268,7 @@ export function ConversationThread() {
   );
   const marketplaceCard = useThreadMarketplaceSuggestionCard();
   const settingLinkCard = useThreadSettingLinkCard();
+  const usageReadingCard = useThreadUsageReadingCard();
   const dashboardPageCard = useThreadDashboardPageCard();
   const paymentRecordCard = useThreadNearPaymentCard();
   const visualReplyCard = useThreadVisualReplyCard(
@@ -414,6 +417,7 @@ export function ConversationThread() {
               mcpSignInCard(message) ??
               marketplaceCard(message) ??
               settingLinkCard(message) ??
+              usageReadingCard(message) ??
               dashboardPageCard(message) ??
               paymentRecordCard(message) ??
               questionCard(message)
@@ -424,6 +428,7 @@ export function ConversationThread() {
             factsAbove={turnSteps.factsAbove}
             traceAbove={turnTrace}
             activeSteps={turnSteps.activeSteps()}
+            latestStepInChat={turnSteps.latestStepInChat()}
             backgroundWorkSince={threadBackgroundWorkSince(current().threads.open?.id)}
             stepsOpenByDefault={showAgentSteps()}
             sendShortcut={deviceSendShortcut(props.platform)}

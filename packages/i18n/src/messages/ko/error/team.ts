@@ -176,6 +176,7 @@ export const messages = {
   "error.team.claudeCompactWindowUnsupported": "이 연결은 Claude 압축 크기를 지원하지 않아요.",
   "error.team.contextCompactionSizesUnsupported": "이 연결은 이 제공자의 압축 크기를 지원하지 않아요.",
   "error.team.cacheExpiryCompactionUnsupported": "이 연결은 캐시가 만료되기 전 압축을 지원하지 않아요.",
+  "error.team.appStudioUnsupported": "이 연결은 App Studio 설정을 지원하지 않아요.",
   "error.team.backgroundCompactionUnsupported": "이 연결은 백그라운드 압축을 지원하지 않아요.",
   "error.team.promptSuggestionsUnsupported": "이 연결은 다음 메시지 제안을 지원하지 않습니다.",
   "error.team.mediaApprovalCreditsUnsupported": "이 연결은 크레딧 승인 한도를 지원하지 않아요.",

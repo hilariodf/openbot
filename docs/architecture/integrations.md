@@ -1267,7 +1267,12 @@ window.
   stored. The worker
   answers the presence (the open web tabs, the active tab first, at most 50), and tells the page with
   the connection when a tab opens, closes or changes. A command groups its tab on attach, unless the tab
-  is in another group.
+  is in another group. The presence also has the tabs that a page of a site made with a script, such as
+  a report or a print view: a `blob:` tab of a web origin (sent as `blob:<origin>`), and an
+  `about:blank` tab that another tab opened. It does not attach to a tab to make the list. Chrome gives
+  `openerTabId` when a page makes a tab, but clears it when another tab opens or the opener closes. So the
+  worker keeps the IDs of opened tabs in `chrome.storage.session` until they close. A blank tab that
+  the person opens has no opener and is not in the list.
 - **Connection** (`src/client-browser-link.ts`). The page that holds the server connection (the side
   panel, else the offscreen page) sends the presence when it changes (at most once in 5 s, and an
   unchanged presence only every 30 s) and at once after a reconnection. It passes each `client-browser-command` event to the worker and posts the worker's
@@ -1277,6 +1282,13 @@ window.
   puts the tab into the OpenBot group of its window, and detaches after 30 s with no command. Page
   scripts run in one isolated world per tab, made again after a navigation. `snapshot` keeps a map from
   each `ref` to its element in that world, where page scripts cannot change it. A command gets `not-found` for a closed tab.
+  A command on a tab that a script made uses the origin of the page as its address for each approval.
+  For `about:blank`, the executor attaches with no group and no overlay and reads `window.origin` in
+  the isolated world: `securityOrigin` of the frame tree is empty until the page is written. A page
+  with no web origin (a sandboxed frame made it, or the person opened the blank tab) is refused. After
+  each approval, the executor reads the origin again, and stops when the tab went to another site.
+  `reload` is refused there, because it can erase the page. `scripts/browser-extension-frames-e2e.ts`
+  checks this in Chromium.
   `select` sets the option in the page and sends `input` and `change`. It does not click, because
   Chrome can show the list of a `<select>` outside the page. It finds an option by the text that the
   snapshot shows, then by its value, because the agent does not see the values. It fails on a missing,
@@ -1337,8 +1349,10 @@ window.
   parameter. `chrome.debugger` cannot stop downloads (`Page.setDownloadBehavior` is a browser-level
   command that an extension may not send), so the worker uses `chrome.downloads.onDeterminingFilename`:
   for 30 s after an agent acts on a site, Chrome holds each new download from that site (by referrer or
-  address) until the person answers. Allow once lets it go on; Deny or no answer cancels it. Chrome
-  waits only 15 s for a listener (`determine_filename_timeout_` in Chromium's `downloads_api.cc`), then
+  address; a `blob:` address counts as its origin) until the person answers. A `blob:` page sends
+  no referrer, so a `data:` file or a file of another origin does not name the site there. For a tab that
+  a script made, `Page.downloadWillBegin` of the attached debugger names the tab before
+  `onDeterminingFilename` runs, so the download counts for the site of that tab. A `data:` download of the person on another page does not ask. Allow once lets it go on; Deny or no answer cancels it. Chrome waits only 15 s for a listener (`determine_filename_timeout_` in Chromium's `downloads_api.cc`), then
   saves the file while the card still waits, and `chrome.downloads.cancel` has no effect on a complete
   download. So the worker reads the state of the download after the cancel. When the file is already
   saved, Deny deletes it (`chrome.downloads.removeFile`). No answer keeps it, because it can be a

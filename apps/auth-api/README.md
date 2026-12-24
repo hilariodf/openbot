@@ -552,6 +552,11 @@ to `LANDING`. The more specific Cloudflare routes serve static files directly. T
 route takes precedence over `/app*`. A query string on `/app` stays in the browser. The browser
 continues to use the same origin for its session cookie and `/api/browser/*` requests.
 
+Cloudflare applies the one-year cache rule in `_headers` to each path under `/app-assets/assets/`, also
+to a 404. During a deployment, a location can serve the new page before its new files. Thus
+`apps/web/worker.ts` answers each request that has no file with a 404 and `no-store`, so a browser
+does not keep the failure. Requests for files that exist do not run this Worker.
+
 The production account build uses `@openbot/i18n/source-english` for API messages. It excludes
 the browser translation loader from the server router. The landing site and browser app keep
 the translated catalogs. The combined development server keeps its normal language settings.

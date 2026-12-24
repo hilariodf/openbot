@@ -1518,7 +1518,7 @@ export const messages = {
     "Ou utilisez une clé d’API Anthropic. Elle fonctionne sans forfait Claude. Anthropic facture chaque requête à la clé.",
   "mobile.server.providers.claudePlanHint": "La connexion à Claude demande un forfait Claude qui inclut Claude Code.",
   "mobile.server.providers.museKeyInUse":
-    "Muse utilise cette clé, pas votre connexion. Pour utiliser votre connexion, supprimez la clé.",
+    "Muse Code utilise cette clé, pas votre connexion. Pour utiliser votre connexion, supprimez la clé.",
   "mobile.server.providers.sectionUse": "Utilisation",
   "mobile.server.providers.useProvider": "Utiliser {name}",
   "mobile.server.providers.turnOnToUse": "Activez {name} pour l'utiliser.",
@@ -1532,6 +1532,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "Impossible de mettre à jour l’agent",
   "mobile.server.acpRegistry.removeFailedTitle": "Impossible de supprimer le runtime",
   "mobile.server.acpRegistry.cancelFailedTitle": "Impossible d’annuler l’installation",
+  "mobile.server.customProviders.tooManyModels":
+    "Un point de terminaison ne peut pas avoir plus de {max} modèles. Modifiez celui-ci et retirez les modèles dont vous n’avez pas besoin.",
   "mobile.server.customProviders.removeFailedTitle": "Impossible de supprimer le point de terminaison",
   "mobile.server.customProviders.unreadableUnnamed": "Point de terminaison sans nom",
   "mobile.server.customProviders.unreadable":
@@ -1564,7 +1566,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "Le serveur lance cette commande sur l’ordinateur du serveur.",
   "mobile.server.mcp.httpDescription": "Tous les fournisseurs peuvent utiliser un serveur MCP HTTP.",
   "mobile.server.mcp.providerLimit":
-    "Claude et Codex uniquement : les autres fournisseurs ne reçoivent pas un serveur qui a un dossier de travail.",
+    "Certains fournisseurs ne reçoivent pas ce serveur, car ils ne peuvent pas le démarrer dans un répertoire de travail.",
   "mobile.server.mcp.command": "Commande",
   "mobile.server.mcp.commandHint": "Le programme uniquement. Mettez chaque mot qui suit dans Arguments.",
   "mobile.server.mcp.arguments": "Arguments",

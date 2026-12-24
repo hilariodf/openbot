@@ -263,6 +263,50 @@ async function checkWrapperTags(page: Page) {
   report.checks.push("The mobile parser hides the same tags in agent replies, also while a reply arrives.");
 }
 
+async function checkNestedMarkdown(page: Page) {
+  const readme = "# Setup\n\n```bash\nnpm install\n```\n\nThen run it.\n\nOpen the app.\n\nSign in.";
+  const tagged = `${readme}\n\n<p align="center">\nLogo\n</p>`;
+  const block = (text: string) => ["```markdown", text, "```"].join("\n");
+  const replies = [
+    { body: `Here is the README:\n\n${block(readme)}\n\nDone.\n\nAsk me for more.`, codes: [readme], after: "Done." },
+    { body: `${block(tagged)}\n\nDone.`, codes: [tagged], after: "Done." },
+    { body: `${block(readme)}\n\nRun:\n\n\`\`\`bash\nnpm start\n\`\`\``, codes: [readme, "npm start"], after: "Run:" },
+    { body: "```md\n```bash\n```\n\nBetween.\n\n```js\nrun();\n```", codes: ["```bash", "run();"], after: "Between." },
+  ];
+  const blocks = page.getByRole("region", { name: /code block/iu });
+  for (const { body, codes, after } of replies) {
+    await reply(page, "Next reply");
+    await blocks.first().waitFor({ state: "detached" });
+    const lines = body.split("\n");
+    for (const end of lines.keys()) await reply(page, lines.slice(0, end + 1).join("\n"), true);
+    for (const streaming of [true, false]) {
+      await reply(page, body, streaming);
+      await page.getByRole("paragraph").filter({ hasText: after }).waitFor();
+      await blocks.filter({ hasText: codes.at(-1)?.split("\n").at(-1) ?? "" }).waitFor();
+      assert.equal(await blocks.count(), codes.length);
+    }
+    for (const [index, code] of codes.entries())
+      await checkCopy(blocks.nth(index).getByRole("button", { name: "Copy code" }), code);
+
+    const raws = (tokens: readonly { raw: string }[]) => tokens.map((token) => token.raw);
+    for (let end = 1; end < body.length; end += 1) {
+      const part = body.slice(0, end);
+      assert.deepEqual(raws(parseStreamingChatMarkdown(part, true)), raws(parseFinishedChatMarkdown(part, true)));
+    }
+    for (const parse of [parseStreamingChatMarkdown, parseFinishedChatMarkdown]) {
+      const tokens = parse(body, true, true);
+      assert.deepEqual(
+        tokens.flatMap((token) => (token.type === "code" ? [token.text] : [])),
+        codes,
+      );
+      assert.ok(tokens.some((token) => token.type === "paragraph" && token.raw.trim() === after));
+    }
+  }
+  report.checks.push(
+    "A Markdown sample with a code block in it stays one block and copies whole. Separate blocks stay separate.",
+  );
+}
+
 async function checkImageAfterTable(page: Page) {
   const story = "conversation-messagebody--named-image-file";
   await open(page, story);
@@ -411,6 +455,7 @@ try {
   await checkStreaming(page);
   await checkTableBoundaries(page);
   await checkWrapperTags(page);
+  await checkNestedMarkdown(page);
   await checkLongReply(page);
   await checkImageAfterTable(page);
   await page.setViewportSize({ width: 380, height: 820 });

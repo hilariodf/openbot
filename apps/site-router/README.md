@@ -28,6 +28,19 @@ R2 bindings do not have a per-binding read-only mode. The router has no mutation
 
 `ACCOUNT_ORIGIN` in `wrangler.jsonc` is the account service origin. `/_openbot/report` redirects to `<ACCOUNT_ORIGIN>/report-site?hostname=<hostname>`, and error pages link to it. For local `wrangler dev`, set your own origin in `.dev.vars`. Without a valid value, the report route returns `503`. Error responses are plain text. A request whose `Accept` header lists `text/html` gets a small HTML page with the same status and cache headers and a strict `Content-Security-Policy`.
 
+## Game engine files
+
+Shared App Studio games made with Godot load the engine from `/_openbot/game-engine/<version>/` on each host name. The router reads the files from `engine/<version>/` in the site bucket, where they are stored compressed (9.5 MB). The lifecycle rule applies only to `sites/`, so the engine files stay.
+
+Before you release a desktop version with **Share with friends**:
+
+1. Deploy the router.
+2. Upload the engine with `bun run sites:engine --bucket=openbot-sites --remote`. Do this again for each new engine version, before the app release that uses it. Keep the older versions: published games use them.
+3. Open `https://play.openbot.site/_openbot/game-engine/4.8/boot.js` and confirm that it loads.
+4. Deploy the Auth API, which accepts sites of up to 10 MB.
+
+For a local account service, add `--bucket=openbot-sites-test --persist="$PWD/apps/auth-api/.wrangler/state"` in place of `--remote`.
+
 Set the three launch switches as protected production Worker variables in Cloudflare. Production deploys use `--keep-vars`, so later releases do not overwrite these values with repository defaults. An absent value remains disabled. Set `SITE_PUBLISH_ENABLED` to `false` on the Auth API to stop new uploads and activations. Set `SITE_SERVE_ENABLED` to `false` on the router to stop public serving. The admin endpoint `POST /v1/sites/admin/:siteId/block` blocks one site. `DELETE` on the same endpoint removes the block when the deployment is still valid. A block writes the route object and the block marker at once. If that write fails, the Auth API cron repairs it, and that cron runs each 5 minutes.
 
 Create a dedicated GitHub production-environment secret named `CLOUDFLARE_SITE_ROUTER_DEPLOY_TOKEN`. Restrict it to deployment of the public router Worker and its binding configuration. Do not reuse the Auth API token. Set the protected production-environment variable `SITE_HOSTING_EXPECTED_ENABLED` to `false` before launch and to `true` when public serving is enabled. Production verification fails when this variable is absent or when the router response does not match the expected state.

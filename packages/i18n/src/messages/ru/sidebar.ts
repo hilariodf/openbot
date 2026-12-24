@@ -57,6 +57,7 @@ export const messages = {
   "sidebar.topbar.forward": "Вперёд",
   "sidebar.topbar.forwardTo": "Вперёд к {name}",
   "sidebar.empty.noAgents": "Агентов ещё нет",
+  "sidebar.empty.notConnected": "Нет подключения",
   "sidebar.empty.firstAgent": "Создайте своего первого агента",
   "sidebar.section.layoutUnsupported": "Этот сервер не поддерживает изменение структуры боковой панели.",
   "sidebar.section.actions": "Действия с папкой",

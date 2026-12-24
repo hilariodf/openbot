@@ -127,6 +127,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "我无法搜索网页。正在运行的搜索过多。请一分钟后再让我搜索。",
   "status.agent.meetSearchFailed":
     "网页搜索未完成。请再让我搜索一次。如果仍然失败，请在“服务器选项 > 提供商”中检查 ChatGPT。",
+  "status.agent.meetStepCamera": "正在准备头像摄像头。",
+  "status.agent.meetStepOpen": "正在打开会议。",
+  "status.agent.meetStepName": "正在输入访客名称 {guest}。",
+  "status.agent.meetStepRequest": "正在以 {guest} 的身份请求加入 Google Meet。",
+  "status.agent.meetNotStarted": "Google Meet 通话未能开始。请几分钟后重试。",
+  "status.agent.meetStoppedAt": "Google Meet 在此步骤停止：{detail}",
+  "status.agent.meetStoppedWaiting": "{guest} 等待加入时，Google Meet 已停止。",
   "status.agent.browserOpening": "正在打开网页…",
   "status.agent.browserReading": "正在读取网页…",
   "status.agent.browserClicking": "正在点击网页…",

@@ -141,6 +141,13 @@ export const messages = {
     "Web'de arama yapamadım. Çalışan çok fazla arama var. Bir dakika sonra yeniden isteyin.",
   "status.agent.meetSearchFailed":
     "Web araması tamamlanmadı. Yeniden isteyin. Yine başarısız olursa Sunucunun ayarları → Model sağlayıcıları bölümünde ChatGPT'yi kontrol edin.",
+  "status.agent.meetStepCamera": "Avatar kamerası hazırlanıyor.",
+  "status.agent.meetStepOpen": "Toplantı açılıyor.",
+  "status.agent.meetStepName": "Konuk adı {guest} giriliyor.",
+  "status.agent.meetStepRequest": "{guest} olarak Google Meet erişimi isteniyor.",
+  "status.agent.meetNotStarted": "Google Meet görüşmesi başlamadı. Birkaç dakika sonra tekrar deneyin.",
+  "status.agent.meetStoppedAt": "Google Meet şu adımda durdu: {detail}",
+  "status.agent.meetStoppedWaiting": "{guest} katılmayı beklerken Google Meet durdu.",
   "status.agent.browserOpening": "Web sayfası açılıyor…",
   "status.agent.browserReading": "Web sayfası okunuyor…",
   "status.agent.browserClicking": "Web sayfasında tıklanıyor…",

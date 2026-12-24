@@ -194,6 +194,7 @@ import {
 } from "./chat-swipe-gesture";
 import { ChatTagActionsContext, useTaggedTabOpener } from "./chat-tag-actions";
 import { CHAT_TEXT_STYLES } from "./chat-text-styles";
+import { ChatUsageReadingCard } from "./chat-usage-reading-card";
 import { ChatVideoGeneration } from "./chat-video-generation";
 import { HistoryShownContext } from "./use-history-shown";
 import { KeptOpenContext } from "./use-kept-open";
@@ -1025,6 +1026,8 @@ const MessageRow = memo(function MessageRow({
       <ChatAppSuggestion key={message.id} serverId={serverId} messageId={message.id} appId={message.appId} />
     ) : message.kind === "proactivity-setting" ? (
       <ProactivitySetting key={message.id} serverId={serverId} />
+    ) : message.kind === "usage-reading" ? (
+      <ChatUsageReadingCard key={message.id} serverId={serverId} usage={message.usage} />
     ) : message.kind === "mcp-sign-in" ? (
       <ChatMcpSignIn key={message.id} serverId={serverId} messageId={message.id} mcpServerId={message.mcpServerId} />
     ) : message.kind === "skill-suggestion" ? (

@@ -121,6 +121,12 @@ export const messages = {
     "אף חבר בערוץ הזה לא יכול לדחוס לפי בקשה. חברים שתומכים בזה דוחסים את ההקשר שלהם אוטומטית כשהוא כמעט מלא.",
   "error.backend.channelCompactProviderUnavailable":
     "הספק של חברי הערוץ לא עובד כרגע. יש לרענן את הספקים, ואז לדחוס שוב את הערוץ.",
+  "error.backend.channelCompactSessionUnavailable":
+    "החברים לא הצליחו לפתוח את שיחת הערוץ שלהם כדי לדחוס אותה. יש לשלוח הודעה בערוץ, ואז לדחוס אותו שוב.",
+  "error.backend.channelCompactStartFailed":
+    "הספק של חברי הערוץ לא התחיל את הדחיסה. יש לדחוס את הערוץ שוב מאוחר יותר, או להתחיל שיחה חדשה.",
+  "error.backend.channelMemberCompactNotStarted":
+    "הסוכן הזה לא הצליח לדחוס את שיחת הערוץ שלו. שאר חברי הערוץ דחסו את השיחות שלהם. יש לדחוס את הערוץ שוב מאוחר יותר.",
   "error.backend.channelArchived": "יש לשחזר את הערוץ הזה לפני שליחת הודעות או שינוי משימות.",
   "error.backend.channelArchiveRunning": "יש לעצור את העבודה הפעילה בערוץ הזה ואז למחוק אותו.",
   "error.backend.channelReferenceUnavailable": "הודעת הערוץ שאליה מפנים אינה זמינה.",
@@ -353,6 +359,8 @@ export const messages = {
     "OpenBot לא מצא את Paper. יש להתקין את Paper Desktop במחשב שבו פועל OpenBot. יש להפעיל את Paper Desktop, לפתוח קובץ ואז להתחבר שוב. אפשר גם לחבר את האפליקציה Paper Cloud, שפועלת בלי Paper Desktop.",
   "error.backend.mcpProviderLimit":
     "הסוכן הזה יכול להשתמש רק במספר מוגבל של שרתי MCP. כדי להשתמש בשרת הזה, כבו שרת MCP שהסוכן לא צריך.",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "סוכן במצב סביבת עבודה בלבד לא יכול להפעיל שרת MCP בספריית עבודה. יש לנקות את ספריית העבודה של השרת, או לבחור גישה מלאה בהגדרות הסוכן.",
   "error.backend.mcpRegistrationRefused":
     "שרת ההתחברות עדיין אינו מקבל את OpenBot כאפליקציה. החשבון שלך אינו הסיבה. יש להשתמש בדרך חיבור אחרת, כמו שרת MCP מקומי.",
   "error.backend.mcpRegistrationUnavailable":
@@ -379,6 +387,8 @@ export const messages = {
     "OpenBot לא הצליח לקרוא את פרטי ההתחברות של השרת הזה. יש לבדוק את כתובת השרת ולנסות שוב.",
   "error.backend.mcpSignInAnswerUnreadable":
     "שרת ההתחברות שלח תשובה ש-OpenBot לא יכול לקרוא. אם השירות נותן לך מפתח API או טוקן, יש להוסיף אותו להגדרות של השרת הזה ולבדוק שוב את החיבור.",
+  "error.backend.mcpSignInMetadataInvalid":
+    "השרת הזה שלח פרטי התחברות ש-OpenBot לא יכול להשתמש בהם. ייתכן שהשרת לא יודע את הכתובת שלו: באפליקציה שמפעילה את השרת, יש להגדיר את כתובת ה-URL שלו ולהתחבר שוב. לחלופין, אם השירות נותן לך מפתח API או טוקן, יש להוסיף אותו בכותרות ולבדוק שוב את החיבור.",
   "error.backend.mcpServerExited": "השרת נעצר לפני שענה. יש להריץ את הפקודה במסוף כדי לראות את השגיאה שלו.",
   "error.backend.mcpServerExitedWithOutput": "השרת נעצר לפני שענה. הוא כתב: {detail}",
   "error.backend.mcpServerExitedWithCode": "השרת נעצר עם קוד יציאה {code} לפני שענה. הוא כתב: {detail}",
@@ -409,6 +419,8 @@ export const messages = {
     "{provider} לא הצליח להפעיל את שרת ה-MCP {name}. יש לפתוח את {name} בחנות, אפליקציות, ולבחור Test connection כדי לראות את הסיבה.",
   "error.backend.mcpServerFailedInProvider":
     "{provider} לא הצליח להפעיל את שרת ה-MCP {name}. הכלים שלו אינם זמינים ל-{provider}. {provider} מפעיל את השרת בעצמו, ולכן בדיקת החיבור ב-OpenBot יכולה לעבור. יש להתחיל צ׳אט חדש כדי לנסות שוב.",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "{provider} לא הצליח להפעיל את שרת ה-MCP {name}, כי השרת קיבל יותר מדי בקשות. יש להמתין כמה דקות ואז להתחיל צ׳אט חדש כדי לנסות שוב.",
   "error.backend.mcpServerTimedOutInProvider":
     "{provider} לא הצליח להפעיל את שרת ה-MCP {name}, כי השרת לא ענה בזמן. יש להתחיל צ׳אט חדש כדי לנסות שוב.",
   "error.backend.mcpServerUnavailableInProvider":
@@ -433,6 +445,8 @@ export const messages = {
     "אין שרת שעונה בכתובת {address} במחשב הזה. יש להפעיל את השרת, או להדליק אותו באפליקציה שמריצה אותו, ולנסות שוב.",
   "error.backend.mcpServerBlocked":
     "המחשב הזה חסם את החיבור אל השרת. יש לבדוק את חומת האש או את תוכנת האבטחה ולנסות שוב.",
+  "error.backend.mcpServerCookieCheck":
+    "השרת הזה דורש בדיקת דפדפן ששומרת קובץ Cookie. OpenBot לא יכול לשמור את הקובץ הזה, ולכן הוא לא יכול להתחבר. יש לבקש מבעל השרת להסיר את הבדיקה הזו עבור הכתובת הזו, או להשתמש בכתובת אחרת.",
   "error.backend.mcpServerIncompatible":
     "משהו ענה בכתובת הזו, אבל לא כשרת MCP דרך Streamable HTTP. יש לבדוק את ה-URL ולעדכן את האפליקציה שמריצה את השרת.",
   "error.backend.mcpServerKeyNotAccepted": "השרת לא קיבל את מפתח ה-API. יש לבדוק את המפתח ולנסות שוב.",
@@ -556,6 +570,8 @@ export const messages = {
   "error.backend.browserProxyComputerLocalAddress":
     "המחשב שהפרופיל הזה משתמש בו פותח רק אתרים ציבוריים. הוא לא פותח כתובות ברשת מקומית, ולכן הדף לא נפתח.",
   "error.backend.browserCertificateUntrusted": "תעודת האבטחה של האתר הזה אינה מהימנה, ולכן הדף לא נפתח.",
+  "error.backend.browserPageKeptOpen":
+    "הדף נשאר פתוח כי יש בו שינויים שלא נשמרו. אפשר לשמור אותם, או לסגור את הלשונית כדי לוותר עליהם.",
   "error.backend.browserLowMemory":
     "בשרת הזה נותר מעט זיכרון, ולכן הדפדפן אינו יכול לפתוח לשונית נוספת. יש לסגור לשונית או להמתין לסיום העבודה של סוכנים אחרים.",
   "error.backend.browserNoMemory":

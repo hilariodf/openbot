@@ -4,6 +4,7 @@ import { browserRefusesPasskeys, OPENBOT_BROWSER_NAMESPACE } from "../browser-to
 import { ROUTINE_INSTRUCTION_RULE } from "../routine-tool-schema";
 import { CUSTOM_WIDGET_GUIDANCE } from "./custom-widget-tools";
 import { PROACTIVITY_GUIDANCE, PROACTIVITY_TOOL } from "./proactivity-tools";
+import { READ_USAGE_TOOL } from "./usage-tool";
 
 export interface ToolGuidanceOptions {
   passwordVault?: boolean;
@@ -63,7 +64,7 @@ function browserGuidance(tool: string, options: ToolGuidanceOptions): string[] {
     "After a submit in the same document, OpenBot keeps the page and password and clears codes; evaluate and recording are off in that tab and its popup or opener until it navigates, but snapshots and ref actions work. A submit does not prove the sign-in: take a fresh snapshot and ask for the next step, such as a code, with submit_secret. If the tool gives a correction, check the page and correct the call. Never repeat a refused or uncertain submission. After takeover, take a fresh snapshot and resume the task.",
     ...(options.passwordVault
       ? [
-          `Before username, password or authenticator entry, call ${OPENBOT_BROWSER_NAMESPACE}.list_logins once per sign-in site and tab. Type the matching username and use its id as loginId in submit_secret for the password, code or both. Credit the saved login for the fill. If several match, use the named account or ask. If none match, omit loginId for user input. After evaluate, navigate direction=reload before typing.`,
+          `Before username, password or authenticator entry, call ${OPENBOT_BROWSER_NAMESPACE}.list_logins once per sign-in site and tab. Type the matching username and use its id as loginId in submit_secret for password, code or both. Credit the saved login for fills. If several, use the named account or ask. If none, or the user picks a new password, omit loginId. After evaluate, navigate direction=reload before typing.`,
         ]
       : []),
   ].join("\n");
@@ -231,6 +232,8 @@ function openbotGuidance(namespace: string, tool: string): string {
       return "Gmail search_threads costs 10 calls: use one precise search and reuse its results. Send email with openbot.send_gmail_draft after create_draft; it always shows a Send card, so do not ask to confirm in text. Read attachments after openbot.save_gmail_attachments.";
     case "send_outlook_draft":
       return "Send Outlook email with openbot.send_outlook_draft after Outlook Mail create_draft; it shows a Send card, so do not ask to confirm in text.";
+    case READ_USAGE_TOOL:
+      return "For a limit that the user set, read before each large step, not in a loop. To go on after a reset, create a one-time routine.";
     case "interrupt_agent":
       return "openbot.list_agents reports each agent's status, queuedMessages, turnStartedAt, and lastActivityAt. openbot.interrupt_agent takes the agent id and a short reason. It stops only a turn that works on your message, cancels your requests still queued for that agent, and sends the agent a notice. Do not interrupt work only because it is slow.";
     case "list_agents":

@@ -22,6 +22,7 @@ import { itemTypeCountsAsUnread } from "@openbot/contracts/conversation-read";
 import type { CreditMediaModel } from "@openbot/contracts/credit-media";
 import { FEEDBACK_CHECK_CAPABILITY, feedbackChatPath } from "@openbot/contracts/feedback";
 import { defaultFollowUpPreferences } from "@openbot/contracts/follow-up-preferences";
+import { GAME_STUDIO_PROFILE, type StudioShareInput } from "@openbot/contracts/game-studio";
 import { ATTACHMENT_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   AGENT_TEMPLATE_LIMITS,
@@ -30,7 +31,6 @@ import {
   AGENT_PROVIDERS,
   AGENT_RUNTIME_SNAPSHOT_BYTES_LIMIT,
   type AgentEvent,
-  type AgentModelId,
   type AgentModelOption,
   type AgentPromptResolution,
   type AgentProviderId,
@@ -57,6 +57,7 @@ import {
   type CustomAgentResult,
   type CustomAgentSummary,
   type CustomProviderResult,
+  CUSTOM_PROVIDER_LIMITS,
   type CustomProviderSummary,
   type UnreadableCustomProvider,
   DEFAULT_AGENT_DEFAULTS,
@@ -66,6 +67,7 @@ import {
   dashboardPageEvent,
   dashboardPageEventItemType,
   dashboardPageLinkId,
+  decodeCustomProviderResult,
   decodeHostPasswordManagerList,
   decodeHostPasswordManagerStatus,
   decodeHostProviderAccountModels,
@@ -213,6 +215,10 @@ import {
   AGENT_MEMORY_RESTORE_ROUTE,
 } from "@openbot/contracts/team-protocol/agent-memory-archive-v1";
 import {
+  AGENT_MODEL_FIXED_EFFORT_CAPABILITY,
+  AGENT_MODEL_FIXED_EFFORT_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-model-fixed-effort-v1";
+import {
   AGENT_MODEL_INPUTS_CAPABILITY,
   AGENT_MODEL_INPUTS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-model-inputs-v1";
@@ -276,6 +282,7 @@ import {
 } from "@openbot/contracts/team-protocol/agent-thread-unread-v1";
 import { AGENT_THREADS_CAPABILITY, AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { AGENT_UPDATE_CAPABILITY, AGENT_UPDATE_ROUTES } from "@openbot/contracts/team-protocol/agent-update-v1";
+import { AGENT_POOL_ROOM_CAPABILITY } from "@openbot/contracts/team-protocol/agent-pool-room-v1";
 import {
   AGENT_USAGE_LIMIT_CAPABILITY,
   AGENT_USAGE_LIMIT_CODECS,
@@ -351,6 +358,14 @@ import {
   BROWSING_MEMORY_ROUTES,
 } from "@openbot/contracts/team-protocol/browsing-memory-v1";
 import {
+  APP_STUDIO_SETTING_CAPABILITY,
+  APP_STUDIO_SETTING_CODECS,
+  APP_STUDIO_SETTING_ROUTES,
+} from "@openbot/contracts/team-protocol/app-studio-setting-v1";
+import { STUDIO_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/studio-history-v1";
+import { STUDIO_SHARE_CAPABILITY, STUDIO_SHARE_CODEC, STUDIO_SHARE_ROUTE } from "@openbot/contracts/team-protocol/studio-share-v1";
+import { SYNC_CAPABILITY } from "@openbot/contracts/team-protocol/sync-v1";
+import {
   BACKGROUND_COMPACTION_CAPABILITY,
   BACKGROUND_COMPACTION_CODECS,
   BACKGROUND_COMPACTION_ROUTES,
@@ -365,6 +380,7 @@ import {
   CHANNEL_COMPACT_AVAILABILITY_ROUTE,
   decodeChannelCompactAvailability,
 } from "@openbot/contracts/team-protocol/channel-compact-availability-v1";
+import { CHANNEL_COMPACT_START_CAPABILITY } from "@openbot/contracts/team-protocol/channel-compact-start-v1";
 import {
   CHANNEL_FOLDERS_CAPABILITY,
   CHANNEL_FOLDERS_ROUTES,
@@ -439,6 +455,7 @@ import {
   TEAM_USAGE_READ_FAILED_CAPABILITY,
   TEAM_USAGE_READ_FAILED_REASON_CAPABILITY,
   teamCapabilitiesForProtocol,
+  TEAM_WATCH_CAPABILITIES,
   teamCapabilityHeaders,
 } from "@openbot/contracts/team-protocol/current";
 import {
@@ -446,6 +463,11 @@ import {
   CUSTOM_AGENTS_CODECS,
   CUSTOM_AGENTS_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-agents-v1";
+import {
+  CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY,
+  CUSTOM_PROVIDER_ALL_MODELS_CODECS,
+  CUSTOM_PROVIDER_ALL_MODELS_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-all-models-v1";
 import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_CODECS,
@@ -736,6 +758,8 @@ import {
   PROVIDER_ACCOUNTS_CODECS,
   PROVIDER_ACCOUNTS_ROUTES,
 } from "@openbot/contracts/team-protocol/provider-accounts-v1";
+import { DEFAULT_MODEL_CAPABILITY, DEFAULT_MODEL_ROUTES } from "@openbot/contracts/team-protocol/default-model-v1";
+import type { ProviderDefaultSetting } from "../src/main/team-api/dependencies";
 import {
   PROVIDER_DEFAULT_CAPABILITY,
   PROVIDER_DEFAULT_ROUTES,
@@ -825,6 +849,7 @@ import { ROUTINE_THREAD_TURN_CAPABILITY } from "@openbot/contracts/team-protocol
 import { ROUTINES_ONCE_CAPABILITY, ROUTINES_ONCE_ROUTES } from "@openbot/contracts/team-protocol/routines-once-v1";
 import { SERVER_RECAP_CAPABILITY, SERVER_RECAP_ROUTES } from "@openbot/contracts/team-protocol/server-recap-v1";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/setting-link-markers-v1";
+import { USAGE_READING_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/usage-reading-markers-v1";
 import {
   SIDE_QUESTION_CAPABILITY,
   SIDE_QUESTION_ROUTES,
@@ -962,6 +987,7 @@ import { createOpenBotLogger, replaceSecretValueGroup, teeLogLines } from "@open
 import { planLimitRows } from "@openbot/team-client/plan-limits";
 import { buildRoutineCalendar } from "@openbot/team-client/routine-calendar";
 import { RoutineInputError } from "@openbot/team-client/routine-schedule";
+import { updateCustomProvider } from "@openbot/team-client/team-admin-requests";
 import { Deferred, Effect } from "effect";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { runClientBrowserTool, withClientTabs } from "../src/backend/agent/client-browser-tools";
@@ -1031,6 +1057,7 @@ import { BitwardenConnectorStore } from "../src/main/bitwarden-connector-store";
 import { createBrowserProfileService } from "../src/main/browser-profile-service";
 import { BrowsingMemoryPreferenceStore } from "../src/main/browsing-memory-preference-store";
 import { BusyMessageModePreferenceStore } from "../src/main/busy-message-mode-preference-store";
+import { appStudioControl, createAppStudioPreferenceStore } from "../src/main/app-studio-preference-store";
 import {
   backgroundCompactionControl,
   createBackgroundCompactionPreferenceStore,
@@ -1056,6 +1083,7 @@ import {
 } from "../src/main/context-compaction-sizes-preference-store";
 import { createCustomProviderChanges } from "../src/main/custom-provider-changes";
 import { type CustomProviderFailure, CustomProviderStore } from "../src/main/custom-provider-store";
+import { decodeCustomProviders } from "../src/preload/app-decoding";
 import { DashboardPagePublisher, type DashboardPageSites } from "../src/main/dashboard-page-publisher";
 import { withPageTheme } from "../src/main/dashboard-page-static";
 import { DashboardPagesService } from "../src/main/dashboard-pages-service";
@@ -1311,10 +1339,7 @@ const DETECTED_SERVER = {
   models: [{ id: "llama3" }],
 };
 const DETECTED_AGENT = { id: "gemini", name: "Gemini CLI", command: "/usr/local/bin/gemini", args: ["--acp"] };
-let providerDefault: { provider: AgentProviderId | null; model: AgentModelId | null } = {
-  provider: "codex",
-  model: null,
-};
+let providerDefault: ProviderDefaultSetting = { provider: "codex", model: null, effort: null };
 
 function check(name: string, passed: boolean, detail: unknown = null): void {
   checks.push({ name, passed, detail });
@@ -1423,6 +1448,7 @@ const FAST_MODE_MODELS: AgentModelOption[] = [
     description: "",
     defaultReasoningEffort: "medium",
     supportedReasoningEfforts: ["medium"],
+    reasoningEffortConfigurable: false,
   },
   {
     provider: "opencode",
@@ -2381,6 +2407,7 @@ const fakeAgents: TeamApiAgents = {
       { agentId: "agent-ada", provider: "pi", model: "anthropic/claude-sonnet-4-5" },
       { agentId: "agent-pi", provider: "claude", model: "claude-sonnet-4-5" },
     ],
+    agentsWithPoolRoom: ["agent-ada", "agent-pi"],
   }),
   getUsage: () =>
     Effect.succeed({
@@ -3972,6 +3999,8 @@ let geminiSendsStarted = 0;
 const geminiSends: { agentId: string; relayed: LiveVoiceRelayed; senderId: string | null; privileged: boolean }[] = [];
 const geminiReplies = new Map<string, LiveVoiceReply>();
 const geminiTurns = new Map<string, string>();
+const geminiEarlierTurns = new Map<string, string[]>();
+const geminiTurnAnswers = new Map<string, string>();
 const geminiListeners = new Set<(event: GeminiLiveEvent, memberId: string | null) => void>();
 const geminiVoice = new GeminiLiveVoice({
   agent: (agentId) => {
@@ -3993,6 +4022,8 @@ const geminiVoice = new GeminiLiveVoice({
       ),
     ),
   reply: (_agentId, deliveryId) => geminiReplies.get(deliveryId) ?? null,
+  earlierTurns: (deliveryId) => geminiEarlierTurns.get(deliveryId) ?? [],
+  answer: (_agentId, turnId) => geminiTurnAnswers.get(turnId) ?? null,
   turn: (deliveryId) => geminiTurns.get(deliveryId) ?? null,
   emit: (event, memberId) => {
     for (const listener of geminiListeners) listener(event, memberId);
@@ -4787,7 +4818,11 @@ try {
         set: (input) =>
           Effect.sync(() => {
             record("setDefaultProvider", input);
-            providerDefault = { provider: input.preferredProvider, model: input.preferredModel };
+            providerDefault = {
+              provider: input.preferredProvider,
+              model: input.preferredModel,
+              effort: input.preferredReasoningEffort ?? null,
+            };
             return providerDefault;
           }),
       },
@@ -4818,6 +4853,7 @@ try {
       cacheExpiryCompaction: cacheExpiryCompactionControl(
         createCacheExpiryCompactionPreferenceStore(join(root, "cache-expiry-compaction.json")),
       ),
+      appStudio: appStudioControl(createAppStudioPreferenceStore(join(root, "app-studio.json"))),
       backgroundCompaction: backgroundCompactionControl(
         createBackgroundCompactionPreferenceStore(join(root, "background-compaction.json")),
         () => {},
@@ -4981,9 +5017,10 @@ try {
               );
               return customEndpointResult();
             }),
-          peerModelSettingsUpdate: (input, kept) =>
+          peerModelSettingsUpdate: (input, kept, listedModels) =>
             Effect.sync(() => {
               record("peerModelSettingsUpdateCustomProvider", input, [...kept.entries()]);
+              record("listedModelsOfCustomProviderUpdate", listedModels);
               customEndpoints = customEndpoints.map((endpoint) =>
                 endpoint.id === input.id ? { ...endpoint, name: input.name, models: input.models } : endpoint,
               );
@@ -10817,6 +10854,28 @@ try {
         list(released.body).every((model) => field(model, "inputs") === undefined),
       [summary(inputs), summary(released)],
     );
+    const fixedV10 = { capabilities: [AGENT_MODEL_FIXED_EFFORT_CAPABILITY], protocol: TEAM_PROTOCOL_V10 };
+    const fixed = await call("POST", AGENT_MODEL_FIXED_EFFORT_ROUTES.list, { token: bobToken, json: {}, ...fixedV10 });
+    const withoutFixed = await call("POST", AGENT_MODEL_FIXED_EFFORT_ROUTES.list, {
+      token: bobToken,
+      json: {},
+      protocol: TEAM_PROTOCOL_V10,
+    });
+    check(
+      "a member reads the models with no effort setting, and a client without the capability keeps the released list",
+      list(field(inputsCompatibility.body, "capabilities")).includes(AGENT_MODEL_FIXED_EFFORT_CAPABILITY) &&
+        !list(field(inputsOlder.body, "capabilities")).includes(AGENT_MODEL_FIXED_EFFORT_CAPABILITY) &&
+        fixed.status === 200 &&
+        isDeepStrictEqual(fixed.body, { models: [{ provider: "acp", id: "plain-agent/default" }] }) &&
+        errorIs(withoutFixed, 400, sourceText("error.team.modelVisibilityUnsupported")) &&
+        list(released.body).every((model) => field(model, "reasoningEffortConfigurable") === undefined) &&
+        list(released.body).some(
+          (model) =>
+            field(model, "id") === "plain-agent/default" &&
+            isDeepStrictEqual(field(model, "supportedReasoningEfforts"), ["medium"]),
+        ),
+      [summary(fixed), summary(withoutFixed), summary(released)],
+    );
     check(
       "a member reads only the custom agent models that steer",
       steering.status === 200 &&
@@ -11660,6 +11719,7 @@ try {
               excludeSettingLinks: true,
               excludeDashboardPageEvents: true,
               excludeCustomWidgetEvents: true,
+              excludeUsageReadings: true,
             },
           ],
         ]),
@@ -11934,6 +11994,32 @@ try {
         isDeepStrictEqual(offRead.body, { ...shared, enabled: false }) &&
         isDeepStrictEqual(sharedInstructionsChanges, [shared.rules, shared.rules]),
       [summary(turnedOff), summary(offRead)],
+    );
+  }
+
+  {
+    const pagePath = `${TEAM_API_ROUTES.agent.conversationPage("agent-ada")}?around=usage-card`;
+    const pageExclusion = () => {
+      const options = callsOf("readConversationPageFor").at(-1)?.[4];
+      return options && typeof options === "object" && "excludeUsageReadings" in options
+        ? options.excludeUsageReadings
+        : undefined;
+    };
+    const withCards = await call("GET", pagePath, {
+      token: bobToken,
+      protocol: TEAM_PROTOCOL_V10,
+      capabilities: [USAGE_READING_MARKERS_CAPABILITY],
+    });
+    const withCardsExcluded = pageExclusion();
+    const withoutCards = await call("GET", pagePath, { token: bobToken, protocol: TEAM_PROTOCOL_V10 });
+    const withoutCardsExcluded = pageExclusion();
+    check(
+      "a conversation page keeps the usage cards only for a client with usage-reading-markers-v1",
+      withCards.status === 200 &&
+        withCardsExcluded === false &&
+        withoutCards.status === 200 &&
+        withoutCardsExcluded === true,
+      [summary(withCards), withCardsExcluded, summary(withoutCards), withoutCardsExcluded],
     );
   }
 
@@ -16026,6 +16112,47 @@ try {
   }
 
   {
+    const v10 = { protocol: 10, capabilities: [DEFAULT_MODEL_CAPABILITY] };
+    const read = (token: string) => call("POST", DEFAULT_MODEL_ROUTES.settings, { token, json: {}, ...v10 });
+    const set = (token: string, json: Json) => call("POST", DEFAULT_MODEL_ROUTES.update, { token, json, ...v10 });
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: 10 });
+    const unsupported = await call("POST", DEFAULT_MODEL_ROUTES.settings, { token: adaToken, json: {}, protocol: 10 });
+    const writes = callsOf("setDefaultProvider").length;
+    const choice = { provider: "claude", model: "claude-opus-5-5", effort: "high" };
+    const memberSet = await set(bobToken, choice);
+    const badEffort = await set(adaToken, { ...choice, effort: "turbo" });
+    const effortAlone = await set(adaToken, { ...choice, model: null });
+    check(
+      "the host advertises default-model-v1, and a member, a bad effort or an effort with no model saves nothing",
+      JSON.stringify(compatibility.body).includes(DEFAULT_MODEL_CAPABILITY) &&
+        errorIs(unsupported, 400, sourceText("error.team.providerDefaultUnsupported")) &&
+        errorIs(memberSet, 403, sourceText("error.team.adminRequired")) &&
+        badEffort.status === 400 &&
+        effortAlone.status === 400 &&
+        callsOf("setDefaultProvider").length === writes,
+      [summary(unsupported), summary(memberSet), summary(badEffort), summary(effortAlone)],
+    );
+    const adminSet = await set(adaToken, choice);
+    const memberRead = await read(bobToken);
+    const olderRead = await call("POST", PROVIDER_DEFAULT_ROUTES.settings, {
+      token: adaToken,
+      json: {},
+      protocol: 8,
+      capabilities: [PROVIDER_DEFAULT_CAPABILITY],
+    });
+    const cleared = await set(adaToken, { ...choice, model: null, effort: null });
+    check(
+      "an admin sets the default model and effort, a member reads them, an older client reads no effort, and the admin clears them",
+      adminSet.status === 200 &&
+        isDeepStrictEqual(adminSet.body, choice) &&
+        isDeepStrictEqual(memberRead.body, choice) &&
+        isDeepStrictEqual(olderRead.body, { provider: "claude", model: "claude-opus-5-5" }) &&
+        isDeepStrictEqual(cleared.body, { provider: "claude", model: null, effort: null }),
+      [summary(adminSet), summary(memberRead), summary(olderRead), summary(cleared)],
+    );
+  }
+
+  {
     const profileCapabilities = [AGENT_HIDDEN_CAPABILITY, TEAM_QUEUE_EDIT_CAPABILITY, BROWSER_PROFILES_CAPABILITY];
     const admin = (path: string, json: Json = {}, protocol?: number) =>
       call("POST", path, {
@@ -16688,6 +16815,183 @@ try {
         isDeepStrictEqual(unchanged.body, { enabled: false }) &&
         isDeepStrictEqual(on.body, { enabled: true }),
       [summary(member), summary(memberRead), summary(noCapability), summary(on)],
+    );
+  }
+
+  {
+    const setup = { token: adaToken, protocol: TEAM_PROTOCOL_V10, capabilities: [APP_STUDIO_SETTING_CAPABILITY] };
+    const advertised = async () => {
+      const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, {
+        protocol: TEAM_PROTOCOL_V10,
+        headers: teamCapabilityHeaders(TEAM_PROTOCOL_V10, TEAM_CURRENT_CAPABILITIES),
+      });
+      const { capabilities } = decodeTeamProtocolSupportExpanded(compatibility.body);
+      return {
+        studio: capabilities.includes(STUDIO_HISTORY_CAPABILITY),
+        share: capabilities.includes(STUDIO_SHARE_CAPABILITY),
+        setting: capabilities.includes(APP_STUDIO_SETTING_CAPABILITY),
+      };
+    };
+    const read = () => call("POST", APP_STUDIO_SETTING_ROUTES.settings, { ...setup, json: {} });
+    const set = (enabled: boolean) => call("POST", APP_STUDIO_SETTING_ROUTES.update, { ...setup, json: { enabled } });
+    fakeAgents.studioHistory = () => Effect.die("This check does not read the versions.");
+    fakeAgents.studioShare = () => Effect.die("This check does not share a game.");
+    const shown = await advertised();
+    const before = await read();
+    const off = await set(false);
+    const hidden = await advertised();
+    const saved = parseJson(readFileSync(join(root, "app-studio.json"), "utf8"));
+    check(
+      "App Studio is on by default, and when an admin turns it off, the host saves it and does not advertise App Studio, but still advertises the switch",
+      isDeepStrictEqual(shown, { studio: true, share: true, setting: true }) &&
+        isDeepStrictEqual(before.body, { enabled: true }) &&
+        isDeepStrictEqual(off.body, { enabled: false }) &&
+        isDeepStrictEqual(hidden, { studio: false, share: false, setting: true }) &&
+        isDeepStrictEqual(saved, { version: 1, enabled: false }) &&
+        APP_STUDIO_SETTING_CODECS.get(APP_STUDIO_SETTING_ROUTES.update)?.response(200, off.body) !== undefined,
+      [JSON.stringify({ shown, hidden }), summary(before), summary(off)],
+    );
+    const member = await call("POST", APP_STUDIO_SETTING_ROUTES.update, {
+      ...setup,
+      token: bobToken,
+      json: { enabled: true },
+    });
+    const memberRead = await call("POST", APP_STUDIO_SETTING_ROUTES.settings, { ...setup, token: bobToken, json: {} });
+    const noCapability = await call("POST", APP_STUDIO_SETTING_ROUTES.update, {
+      token: adaToken,
+      protocol: TEAM_PROTOCOL_V10,
+      json: { enabled: true },
+    });
+    const unchanged = await read();
+    const on = await set(true);
+    const again = await advertised();
+    delete fakeAgents.studioHistory;
+    delete fakeAgents.studioShare;
+    check(
+      "a member cannot read or set the App Studio switch (403), a client without app-studio-setting-v1 gets 400, and an admin turns App Studio on again",
+      member.status === 403 &&
+        memberRead.status === 403 &&
+        errorIs(noCapability, 400, sourceText("error.team.appStudioUnsupported")) &&
+        isDeepStrictEqual(unchanged.body, { enabled: false }) &&
+        isDeepStrictEqual(on.body, { enabled: true }) &&
+        again.studio &&
+        again.share,
+      [summary(member), summary(memberRead), summary(noCapability), summary(on)],
+    );
+  }
+
+  {
+    const setup = { token: bobToken, protocol: TEAM_PROTOCOL_V10, capabilities: [STUDIO_SHARE_CAPABILITY] };
+    const asked: StudioShareInput[] = [];
+    const link = { kind: "shared", url: "https://duck-hop.openbot.site/", expiresAt: 1_800_000_000_000, current: true };
+    fakeAgents.studioShare = (input) => {
+      asked.push(input);
+      return Effect.succeed(input.kind === "share" ? { ...link, kind: "shared" } : { kind: "private" });
+    };
+    const post = (json: Record<string, unknown>, options: Partial<typeof setup> = {}) =>
+      call("POST", STUDIO_SHARE_ROUTE, { ...setup, ...options, json });
+    accessLevels = { revision: 8, everyone: { "agent-ada": "chat" }, roles: [] };
+    const shared = await post({ kind: "share", agentId: "agent-ada" });
+    const stopped = await post({ kind: "stop", agentId: "agent-ada" });
+    const wrongKind = await post({ kind: "publish", agentId: "agent-ada" });
+    const unknownGame = await post({ kind: "share", agentId: "agent-that-is-gone" });
+    const older = await post({ kind: "share", agentId: "agent-ada" }, { capabilities: [] });
+    accessLevels = { revision: 9, everyone: { "agent-ada": "view" }, roles: [] };
+    const viewer = await post({ kind: "share", agentId: "agent-ada" });
+    const viewerStatus = await post({ kind: "status", agentId: "agent-ada" });
+    accessLevels = { revision: 10, everyone: {}, roles: [] };
+    delete fakeAgents.studioShare;
+    check(
+      "a member who can chat with a game shares it and stops sharing it, a member who can only view it gets 403, and a wrong kind, an unknown game and a client without studio-share-v1 are refused before the host shares anything",
+      isDeepStrictEqual(shared.body, link) &&
+        STUDIO_SHARE_CODEC.response(200, shared.body) !== undefined &&
+        isDeepStrictEqual(stopped.body, { kind: "private" }) &&
+        wrongKind.status === 400 &&
+        unknownGame.status === 404 &&
+        older.status === 400 &&
+        viewer.status === 403 &&
+        viewerStatus.status === 403 &&
+        isDeepStrictEqual(asked, [
+          { kind: "share", agentId: "agent-ada" },
+          { kind: "stop", agentId: "agent-ada" },
+        ]),
+      [shared, stopped, wrongKind, unknownGame, older, viewer, viewerStatus].map(summary),
+    );
+  }
+
+  {
+    const game = { ...agent("agent-game", "Duck Hop", "claude", "claude-sonnet-4-5"), description: GAME_STUDIO_PROFILE };
+    const ownList = fakeAgents.listAgents;
+    const withGame = [...ownList(), game];
+    fakeAgents.listAgents = () => withGame;
+    const listed = async (capabilities: Iterable<string>, path: string = TEAM_API_ROUTES.agents.all) =>
+      call("GET", path, {
+        token: adaToken,
+        protocol: TEAM_PROTOCOL_V10,
+        headers: teamCapabilityHeaders(TEAM_PROTOCOL_V10, [...capabilities]),
+      });
+    const ids = (value: Json) => list(value).map((item) => field(item, "id"));
+    const heard = async (capabilities: Iterable<string>) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}${TEAM_API_ROUTES.events}`, [
+        TEAM_PROTOCOL_V1_WEBSOCKET,
+        `openbot-token.${adaToken}`,
+      ]);
+      const events: unknown[] = [];
+      const next = (type: string) =>
+        new Promise<boolean>((resolve) => {
+          const limit = setTimeout(() => resolve(false), 5_000);
+          socket.addEventListener("message", (message) => {
+            const event: unknown = JSON.parse(String(message.data));
+            if (!isDynamicRecord(event) || event.type !== type) return;
+            clearTimeout(limit);
+            resolve(true);
+          });
+        });
+      socket.addEventListener("message", (message) => events.push(JSON.parse(String(message.data))));
+      await new Promise<void>((resolveOpen, reject) => {
+        socket.addEventListener("open", () => resolveOpen(), { once: true });
+        socket.addEventListener("error", () => reject(new Error("The event socket did not open.")), { once: true });
+      });
+      const declared = next("runtime-snapshot");
+      socket.send(
+        JSON.stringify({
+          type: "agent-event-scope",
+          includeConversations: false,
+          capabilities: [...capabilities].filter((capability) => capability !== SYNC_CAPABILITY),
+        }),
+      );
+      await declared;
+      const settled = next("bots-changed");
+      return { socket, events, settled };
+    };
+    const computer = await heard(TEAM_CURRENT_CAPABILITIES);
+    const phone = await heard(TEAM_WATCH_CAPABILITIES);
+    for (const listener of agentEventListeners) {
+      listener({ type: "queue-changed", snapshot: { agentId: game.id, deliveries: [] } });
+      listener({ type: "agents-changed", agents: withGame });
+    }
+    const settled = await Promise.all([computer.settled, phone.settled]);
+    computer.socket.close();
+    phone.socket.close();
+    const computerList = await listed(TEAM_CURRENT_CAPABILITIES);
+    const phoneList = await listed(TEAM_WATCH_CAPABILITIES);
+    const phoneGame = await listed(TEAM_WATCH_CAPABILITIES, TEAM_API_ROUTES.agent.queue(game.id));
+    const hiddenFromPush = server.hiddenAgentIds(TEAM_PROTOCOL_V10, TEAM_WATCH_CAPABILITIES, adaId);
+    fakeAgents.listAgents = ownList;
+    const names = (events: unknown[]) => JSON.stringify(events).includes(game.id);
+    check(
+      "a computer gets the App Studio games in the agent list and in the events, and a phone or a watch gets no game in the list, the events, the notifications or a direct request",
+      ids(computerList.body).includes(game.id) &&
+        phoneList.status === 200 &&
+        ids(phoneList.body).length === ids(computerList.body).length - 1 &&
+        !ids(phoneList.body).includes(game.id) &&
+        phoneGame.status === 404 &&
+        hiddenFromPush.has(game.id) &&
+        !server.hiddenAgentIds(TEAM_PROTOCOL_V10, new Set(TEAM_CURRENT_CAPABILITIES), adaId).has(game.id) &&
+        settled.every(Boolean) &&
+        names(computer.events) &&
+        !names(phone.events),
+      [settled, summary(computerList), summary(phoneList), summary(phoneGame), JSON.stringify(phone.events).slice(0, 400)],
     );
   }
 
@@ -18688,6 +18992,13 @@ try {
         !list(field(compactMainHost.body, "capabilities")).includes(CHANNEL_COMPACT_AVAILABILITY_CAPABILITY),
       [summary(compactAdvertised), summary(compactOlder), summary(compactMainHost)],
     );
+    check(
+      "a host with channels advertises channel-compact-start-v1 to protocol 10 only, and a host without channels does not",
+      list(field(compactAdvertised.body, "capabilities")).includes(CHANNEL_COMPACT_START_CAPABILITY) &&
+        !list(field(compactOlder.body, "capabilities")).includes(CHANNEL_COMPACT_START_CAPABILITY) &&
+        !list(field(compactMainHost.body, "capabilities")).includes(CHANNEL_COMPACT_START_CAPABILITY),
+      [summary(compactAdvertised), summary(compactOlder), summary(compactMainHost)],
+    );
     const claudeOnly = await call("POST", CHANNEL_COMPACT_AVAILABILITY_ROUTE, { ...compactUse, json: { channelId } });
     const mixed = await call("POST", CHANNEL_COMPACT_AVAILABILITY_ROUTE, {
       ...compactUse,
@@ -19650,6 +19961,246 @@ try {
       summary(settingsDeleted),
     );
 
+    {
+      const allModels = {
+        token: adaToken,
+        capabilities: [CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY],
+        protocol: TEAM_PROTOCOL_V10,
+      };
+      const manyModels = (count: number) =>
+        Array.from({ length: count }, (_, index) => ({ id: `model-${index}`, name: `Model ${index}` }));
+      const before = customEndpoints;
+      customEndpoints = [
+        ...before,
+        {
+          id: "large",
+          name: "Large",
+          baseUrl: "http://large.local:8080/v1",
+          hasApiKey: false,
+          headerNames: [],
+          models: manyModels(112),
+          harness: "opencode",
+        },
+        {
+          id: "huge",
+          name: "Huge",
+          baseUrl: "http://huge.local:8080/v1",
+          hasApiKey: false,
+          headerNames: [],
+          models: manyModels(1_100),
+          harness: "opencode",
+        },
+      ];
+      const counts = (providers: unknown) =>
+        list(JSON.parse(JSON.stringify(providers ?? []))).map((provider) => [
+          field(provider, "id"),
+          list(field(provider, "models")).length,
+        ]);
+      const releasedLists = [
+        [PROVIDERS_ADMIN_ROUTES.customList, PROVIDERS_ADMIN_CAPABILITY],
+        [CUSTOM_PROVIDER_HARNESS_ROUTES.customList, CUSTOM_PROVIDER_HARNESS_CAPABILITY],
+        [CUSTOM_PROVIDER_EDIT_ROUTES.customList, CUSTOM_PROVIDER_EDIT_CAPABILITY],
+        [CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES.customList, CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY],
+        [CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customList, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY],
+      ] as const;
+      const releasedCounts: unknown[] = [];
+      for (const [route, capability] of releasedLists) {
+        const reply = await call("POST", route, { ...allModels, capabilities: [capability], json: {} });
+        releasedCounts.push(counts(optionalRouteCodec(route)?.response(200, reply.body)));
+      }
+      check(
+        "each released list route sends the first 64 models of an endpoint that has more, and all endpoints",
+        releasedCounts.length === 5 &&
+          releasedCounts.every((sent) =>
+            isDeepStrictEqual(sent, [
+              ["spark", 1],
+              ["large", 64],
+              ["huge", 64],
+            ]),
+          ),
+        releasedCounts,
+      );
+      const allListed = await call("POST", CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customList, { ...allModels, json: {} });
+      const allDecoded = decodeCustomProviderModelSettingsSummaries(
+        CUSTOM_PROVIDER_ALL_MODELS_CODECS.get(CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customList)?.response(200, allListed.body),
+      );
+      check(
+        "the all models list sends up to 1,024 models of each endpoint, and a client reads them",
+        isDeepStrictEqual(counts(allDecoded), [
+          ["spark", 1],
+          ["large", 112],
+          ["huge", 1_024],
+        ]),
+        counts(allDecoded),
+      );
+      const oldPeer = await call("POST", CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customList, { ...settings, json: {} });
+      const member = await call("POST", CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customList, {
+        ...allModels,
+        token: bobToken,
+        json: {},
+      });
+      check(
+        "custom-provider-all-models-v1 is for a protocol 10 peer only, without it the route gets 400, and a member gets 403",
+        list(field(settingsCompatibility.body, "capabilities")).includes(CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY) &&
+          !list(field(compatibility.body, "capabilities")).includes(CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY) &&
+          errorIs(oldPeer, 400, sourceText("error.team.providersUnsupported")) &&
+          errorIs(member, 403, sourceText("error.team.adminRequired")),
+        [summary(oldPeer), summary(member)],
+      );
+      const edit = (id: string) => ({
+        id,
+        name: "Edited",
+        baseUrl: `http://${id}.local:8080/v1`,
+        models: manyModels(2),
+      });
+      const releasedDelete = await call("POST", CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customDelete, {
+        ...settings,
+        json: { id: "huge" },
+      });
+      const settingsEdit = await call("POST", CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customUpdate, {
+        ...settings,
+        json: edit("spark"),
+      });
+      const allEdit = await call("POST", CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customUpdate, {
+        ...allModels,
+        json: edit("spark"),
+      });
+      const resultCounts = (route: string, reply: Reply) =>
+        counts(field(optionalRouteCodec(route)?.response(200, reply.body), "providers"));
+      check(
+        "the result of a removal or an edit has the same limit as the list of its route, and the host knows the limit",
+        isDeepStrictEqual(resultCounts(CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customDelete, releasedDelete), [
+          ["spark", 1],
+          ["large", 64],
+        ]) &&
+          isDeepStrictEqual(resultCounts(CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customUpdate, settingsEdit), [
+            ["spark", 2],
+            ["large", 64],
+          ]) &&
+          isDeepStrictEqual(resultCounts(CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customUpdate, allEdit), [
+            ["spark", 2],
+            ["large", 112],
+          ]) &&
+          isDeepStrictEqual(callsOf("listedModelsOfCustomProviderUpdate").slice(-2), [[64], [1_024]]),
+        [summary(releasedDelete), callsOf("listedModelsOfCustomProviderUpdate")],
+      );
+      const tooMany = await call("POST", CUSTOM_PROVIDER_ALL_MODELS_ROUTES.customUpdate, {
+        ...allModels,
+        json: { ...edit("large"), models: manyModels(65) },
+      });
+      check("a save of more than 64 models is still refused", tooMany.status === 400, summary(tooMany));
+      customEndpoints = before;
+
+      const sentModels: Json[] = [];
+      const phoneModels = [{ id: "qwen", name: "Qwen", contextWindow: 8192 }];
+      for (const modelSettings of ["keep", "send"] as const) {
+        await Effect.runPromise(
+          updateCustomProvider(
+            async (_method, _path, decode, body) => {
+              sentModels.push(field(JSON.parse(JSON.stringify(body)), "models") ?? null);
+              return decode({ providers: [], restart: "not-running" });
+            },
+            { id: "lab", name: "Lab", baseUrl: "http://lab.local:8080/v1", models: phoneModels },
+            CUSTOM_PROVIDER_ALL_MODELS_ROUTES,
+            modelSettings,
+          ),
+        );
+      }
+      check(
+        "a phone edit names only the ID and the name of each model, so the host keeps the settings that the phone does not show",
+        isDeepStrictEqual(sentModels, [
+          [{ id: "qwen", name: "Qwen" }],
+          [
+            {
+              id: "qwen",
+              name: "Qwen",
+              contextWindow: 8192,
+              maxOutput: null,
+              reasoningEfforts: null,
+              inputs: null,
+            },
+          ],
+        ]),
+        sentModels,
+      );
+
+      const largePath = join(root, "large-custom-providers.json");
+      const saved = (id: string, count: number) => ({
+        id,
+        name: id,
+        baseUrl: `http://${id}.local:8080/v1`,
+        models: manyModels(count),
+        secret: null,
+      });
+      writeFileSync(largePath, JSON.stringify({ version: 1, providers: [saved("good", 1), saved("large", 112)] }));
+      const largeStore = new CustomProviderStore({
+        path: largePath,
+        cipher: { ...fakeCipher, canPersist: () => true },
+      });
+      await Effect.runPromise(largeStore.load());
+      const removedModels: (readonly string[])[] = [];
+      const largeChanges = createCustomProviderChanges({
+        service: {
+          saveCustomProvider: (_id, _harness, persist) => persist(),
+          updateCustomProvider: (_id, _harness, removed, persist) => {
+            removedModels.push(removed);
+            return persist();
+          },
+          removeCustomProvider: (_id, persist) => persist(),
+          reloadCustomProviderConfig: () => Effect.succeed("not-running"),
+          startHarnessForMovedAgents: () => Effect.void,
+        },
+        customProviders: largeStore,
+        providerRuntimes: { startCustomProviderHarness: () => Effect.void },
+      });
+      const fileCounts = () => counts(field(JSON.parse(readFileSync(largePath, "utf8")), "providers"));
+      const localList = decodeCustomProviders(largeChanges.list());
+      const { secret: _secret, ...goodEdit } = saved("good", 1);
+      const localResult = decodeCustomProviderResult(
+        await Effect.runPromise(largeChanges.update({ ...goodEdit, name: "Good" })),
+      );
+      check(
+        "this computer lists an endpoint with 112 models with the others, and an edit of another endpoint keeps them",
+        isDeepStrictEqual(
+          [counts(localList), counts(localResult.providers), fileCounts(), counts(largeStore.configs())],
+          Array.from({ length: 4 }, () => [
+            ["good", 1],
+            ["large", 112],
+          ]),
+        ),
+        [counts(localList), fileCounts()],
+      );
+      const { secret: _largeSecret, ...largeEdit } = saved("large", 112);
+      const listedEdit = { ...largeEdit, models: largeEdit.models.slice(1, 64) };
+      const afterEdit = async (run: ReturnType<typeof largeChanges.update>) => {
+        await Effect.runPromise(run);
+        return [largeStore.configs()[1]?.models.length, removedModels.at(-1)];
+      };
+      const byReleased = await afterEdit(largeChanges.peerUpdate(listedEdit));
+      const bySettings = await afterEdit(
+        largeChanges.peerModelSettingsUpdate(
+          { ...largeEdit, models: largeEdit.models.slice(2, 65) },
+          new Map(),
+          CUSTOM_PROVIDER_LIMITS.models,
+        ),
+      );
+      const byAll = await afterEdit(
+        largeChanges.peerModelSettingsUpdate(
+          { ...largeEdit, models: largeEdit.models.slice(2, 12) },
+          new Map(),
+          CUSTOM_PROVIDER_LIMITS.listedModels,
+        ),
+      );
+      check(
+        "an edit from a client that got 64 models removes only the models that it got, and a client with all models removes any",
+        isDeepStrictEqual(byReleased, [111, ["model-0"]]) &&
+          isDeepStrictEqual(bySettings, [110, ["model-1"]]) &&
+          byAll[0] === 10 &&
+          removedModels.at(-1)?.length === 100,
+        [byReleased, bySettings, byAll[0]],
+      );
+    }
+
     const unreadableAdmin = {
       token: adaToken,
       capabilities: [CUSTOM_PROVIDER_UNREADABLE_CAPABILITY],
@@ -20113,6 +20664,7 @@ try {
           ["qwen3-coder", ["contextWindow", "inputs"] as const],
           ["gpt-oss", ["contextWindow", "maxOutput", "reasoningEfforts"] as const],
         ]),
+        CUSTOM_PROVIDER_LIMITS.models,
       ),
     );
     check(
@@ -20142,6 +20694,7 @@ try {
           models: [{ id: "qwen3-coder", name: "Qwen3" }],
         },
         new Map([["qwen3-coder", []]]),
+        CUSTOM_PROVIDER_LIMITS.models,
       ),
     );
     check(
@@ -24786,6 +25339,78 @@ try {
         ]),
         sharedAnswers(),
       );
+      const answeredBefore = sharedAnswers().length;
+      const askContinued = async (
+        callId: string,
+        request: string,
+        first: { turnId: string; text: string; startsAgain?: true },
+        turnId: string,
+        reply: LiveVoiceReply,
+      ) => {
+        const answer = await askShared(callId, request, turnId, reply);
+        geminiEarlierTurns.set(`gemini-delivery-${geminiSends.length}`, [first.turnId]);
+        geminiTurnAnswers.set(first.turnId, first.text);
+        if (!first.startsAgain) geminiVoice.keepAnswerOf(first.turnId);
+        return answer;
+      };
+      const pageSix: LiveVoiceReply = { success: true, text: "Page six is empty." };
+      const longText = "word ".repeat(140).trim();
+      const continued = [
+        await askContinued(
+          "later-1",
+          "Read both pages",
+          { turnId: "turn-5", text: "Page one has **three** files." },
+          "turn-6",
+          { success: true, text: "Page two has secret-in-answer." },
+        ),
+        await askContinued(
+          "later-2",
+          "Read three pages",
+          { turnId: "turn-7", text: "Page three is empty." },
+          "turn-8",
+          stoppedReply,
+        ),
+        await askContinued("later-3", "Read page four", { turnId: "turn-9", text: "Page four is empty." }, "turn-10", {
+          success: true,
+          note: true,
+          text: "The agent finished and gave no answer.",
+        }),
+        await askContinued(
+          "later-4",
+          "Read five and six",
+          { turnId: "turn-11", text: "Page five is empty." },
+          "turn-12",
+          pageSix,
+        ),
+        await askShared("later-5", "Be quick", "turn-12", pageSix),
+        await askContinued("later-6", "Read the long page", { turnId: "turn-13", text: longText }, "turn-14", {
+          success: true,
+          text: "The end.",
+        }),
+        await askContinued(
+          "later-7",
+          "Read the page that broke",
+          { turnId: "turn-15", text: "Page seven has", startsAgain: true },
+          "turn-16",
+          { success: true, text: "Page seven has one file." },
+        ),
+      ];
+      for (const answer of continued) answer();
+      geminiVoice.observe({ type: "queue-changed", snapshot: queueSnapshot("agent-ada") });
+      await bobSocket.until(() => sharedAnswers().length >= answeredBefore + continued.length);
+      check(
+        "a request that the agent continued gets its earlier answers and its last one in one redacted answer event",
+        isDeepStrictEqual(sharedAnswers().slice(answeredBefore), [
+          ["later-1", "Page one has three files. Page two has REDACTED."],
+          ["later-2", "Page three is empty. The user stopped the agent."],
+          ["later-3", "Page four is empty."],
+          ["later-4", "Page five is empty."],
+          ["later-5", "Page six is empty."],
+          ["later-6", `[long answer]\n${longText}\n\nThe end.`],
+          ["later-7", "Page seven has one file."],
+        ]),
+        sharedAnswers().slice(answeredBefore),
+      );
       await call("POST", route.stop, { token: bobToken, ...v10, json: { sessionId: sharedSessionId } });
     }
     await call("POST", route.key, { token: adaToken, json: { key: "rejected-key" }, ...v10 });
@@ -26806,6 +27431,25 @@ try {
           { agentId: "agent-ada", provider: "claude", model: "claude-sonnet-4-5" },
         ]),
       [summary(listed)],
+    );
+    const withPoolRoom = await call("POST", AGENT_USAGE_LIMIT_ROUTES.list, {
+      token: bobToken,
+      capabilities: [...capabilities, AGENT_POOL_ROOM_CAPABILITY],
+      protocol: 6,
+      json: {},
+    });
+    check(
+      "a peer without agent-pool-room gets no list of the agents with room in the account pool, and a peer with it gets the list without an agent that it cannot see",
+      isDynamicRecord(listed.body) &&
+        !("agentsWithPoolRoom" in listed.body) &&
+        withPoolRoom.status === 200 &&
+        isAgentUsageLimits(withPoolRoom.body) &&
+        isDeepStrictEqual(field(withPoolRoom.body, "agentsWithPoolRoom"), ["agent-ada"]) &&
+        isDeepStrictEqual(
+          AGENT_USAGE_LIMIT_CODECS.get(AGENT_USAGE_LIMIT_ROUTES.list)?.response(200, withPoolRoom.body),
+          withPoolRoom.body,
+        ),
+      [summary(listed), summary(withPoolRoom)],
     );
     const olderHostAnswer = Object.fromEntries(
       Object.entries(isDynamicRecord(listed.body) ? listed.body : {}).filter(([key]) => key !== "agentFailedModels"),

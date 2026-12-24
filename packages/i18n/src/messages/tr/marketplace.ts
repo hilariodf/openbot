@@ -488,7 +488,7 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.save": "Bu kararı kasamda yeni bir not olarak kaydet.",
   "marketplace.plugin.obsidian.prompt.log": "Bugünkü çalışmanın özetini İş günlüğü notuma ekle.",
   "marketplace.plugin.obsidian.hint.apiKey":
-    "Obsidian'da Settings > Local REST API bölümünü aç ve API anahtarını kopyala.",
+    'Obsidian\'da Ayarlar > Topluluk Eklentileri > Göz at bölümünü aç, ardından Adam Coddington tarafından geliştirilen "Local REST API with MCP" eklentisini yükle ve etkinleştir. API anahtarını eklentinin ayarlarından kopyala.',
   "marketplace.plugin.resend.tagline": "İşlemsel e-posta",
   "marketplace.plugin.resend.description":
     "Resend, ajanların tek bir API üzerinden işlemsel e-posta göndermesine ve teslimatı kontrol etmesine olanak tanır. Resend panosundaki API anahtarı yerel sunucuya tek bir ortam değişkeni olarak aktarılır.",

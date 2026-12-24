@@ -10,6 +10,9 @@ export const startNewChatToolSchema = z.object({
   agentId: z.string().trim().min(1).max(INPUT_LIMITS.identifier).optional(),
 });
 
+const CHANNEL_WORK_KEEPS_CONTEXT =
+  'Its work in channels keeps its earlier context. Only a person can reset that, for all members of a channel at once, with "New conversation" in the channel settings when no work is open there.';
+
 export type NewChatStart = "started" | "waiting" | "failed";
 
 type NewChatCaller = "own-chat" | "own-routine-run" | "elsewhere";
@@ -69,11 +72,11 @@ const startTeammateNewChat = Effect.fn("StartNewChatTool.teammate")(function* (
     return openBotToolResult({
       status: "started",
       agentId: target.id,
-      note: `${name} has a new chat now. It keeps its profile, files, memory and routines, but not the earlier messages: make the next message self-contained.`,
+      note: `${name} has a new chat now. It keeps its profile, files, memory and routines, but not the earlier messages of its own chat: make the next message self-contained. ${CHANNEL_WORK_KEEPS_CONTEXT}`,
     });
   return openBotToolResult({
     status: "waiting",
     agentId: target.id,
-    note: `${name} is busy. Its new chat starts when its turn and background work end, before your queued messages to it. A queued message from another sender that runs first ends the request; then call this tool again when it is free.`,
+    note: `${name} is busy. Its new chat starts when its turn and background work end, before your queued messages to it. A queued message from another sender that runs first ends the request; then call this tool again when it is free. ${CHANNEL_WORK_KEEPS_CONTEXT}`,
   });
 });

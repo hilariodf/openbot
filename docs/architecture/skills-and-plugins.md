@@ -233,7 +233,10 @@ connected, `McpGateway.enabled()` adds the `openbot-github` server (`api.githubc
 and `mcpAuthorization()` gives it a fresh bearer at each hand-off. An enabled server that the user added
 with the name `github` wins. For `gh` and `git`, the service writes the token to
 `<userData>/provider-state/github` (mode 0600), and each provider gets `GH_CONFIG_DIR` and a
-`GIT_CONFIG_*` credential helper that reads that file. The environment holds only paths, never the
+`GIT_CONFIG_*` credential helper that reads that file. The helper settings are in
+`GIT_CONFIG_PARAMETERS`. Claude on macOS and Linux gets them in `GIT_CONFIG_COUNT`, because its sandbox
+replaces `GIT_CONFIG_PARAMETERS`. That form has an empty value, which Windows drops when a program
+restores its environment, so git then stops. The environment holds only paths, never the
 token. The helper gives the `openbotgit[bot]` token for a repository that has one. For other
 repositories, it first asks the git credential helpers that the computer had before (with the
 original `GH_CONFIG_DIR` and no prompts), and gives the connector's user token only when they have

@@ -360,7 +360,7 @@ async function checkAccountsLater(): Promise<void> {
 
 const needsSignIn = (account: string) =>
   sourceText("error.provider.accountNeedsSignIn", { provider: "ChatGPT", account });
-const alreadyConnected = sourceText("error.provider.accountAlreadyAdded", { provider: "ChatGPT" });
+const alreadyConnected = sourceText("error.provider.codexAccountAlreadyAdded", { provider: "ChatGPT" });
 
 try {
   await runCauseEffect(agents.initialize());
@@ -458,6 +458,18 @@ try {
   assert.equal(await signInOnHostPage(EXPIRED_LOGIN, other.id), needsSignIn("Work"));
   assert.equal(row(other.id)?.email, OTHER_LOGIN);
   pass("Sign in again on one row does not take the login of another row", row(other.id));
+
+  const refused = { ...row(other.id) };
+  assert.equal(refused.state, "error");
+  await runCauseEffect(store.updateAgent({ agentId: agent.id, providerAccountId: other.id }));
+  const refusedDelivery = await send(agent.id, "Work after a refused sign-in.");
+  await waitFor(
+    "a turn after a refused sign-in",
+    () => mailbox.getDelivery(refusedDelivery)?.delivery.status === "completed",
+  );
+  assert.deepEqual(row(other.id), refused);
+  await runCauseEffect(store.updateAgent({ agentId: agent.id, providerAccountId: expired.id }));
+  pass("An agent that works on the row keeps the error of the refused sign-in", refused);
 
   await writeFile(join(accountStore.home(otherAccount), "auth.json"), JSON.stringify({ email: EXPIRED_LOGIN }));
   await checkAccountsLater();

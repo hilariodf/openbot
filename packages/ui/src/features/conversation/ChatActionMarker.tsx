@@ -1145,6 +1145,7 @@ function markerLabel(
   if (marker.kind === "context-reset") return t("chat.marker.contextReset");
   if (marker.kind === "marketplace-suggestion") return t("chat.marker.marketplaceSuggestion");
   if (marker.kind === "setting-link") return t("chat.marker.settingLink");
+  if (marker.kind === "usage-reading") return t("chat.marker.usageReading");
   if (marker.kind === "google-apps-stop")
     return marker.stop === "limit"
       ? t("chat.marker.googleAppsLimit", { app: GOOGLE_APP_NAMES[marker.app] })
@@ -1233,6 +1234,7 @@ function markerAccessibleLabel(
     marker.kind === "context-reset" ||
     marker.kind === "marketplace-suggestion" ||
     marker.kind === "setting-link" ||
+    marker.kind === "usage-reading" ||
     marker.kind === "google-apps-stop" ||
     marker.kind === "dashboard-page" ||
     marker.kind === "custom-widget" ||

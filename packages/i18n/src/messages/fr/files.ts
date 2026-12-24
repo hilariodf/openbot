@@ -140,6 +140,7 @@ export const messages = {
   "files.storage.emptyTitle": "Rien n’est encore stocké",
   "files.storage.emptyDescription":
     "Les espaces de travail des agents, les fichiers et l’historique des discussions s’affichent ici quand vous commencez à utiliser OpenBot.",
+  "files.games": "Apps",
   "files.storage.agents": "Agents",
   "files.storage.largestChats": "Discussions les plus volumineuses",
   "files.storage.files": "Fichiers",
@@ -183,6 +184,8 @@ export const messages = {
   "files.cleanup.description.caches":
     "Copies des fichiers du serveur. OpenBot les télécharge à nouveau quand vous les ouvrez.",
   "files.cleanup.description.logs": "Journaux de diagnostic. De nouveaux journaux commencent aussitôt.",
+  "files.cleanup.gameEngine": "Outils d’App Studio",
+  "files.cleanup.description.gameEngine": "App Studio télécharge à nouveau ses outils quand une app en a besoin.",
   "files.cleanup.description.runtimes":
     "Anciennes versions de la CLI des fournisseurs qu’aucun agent n’utilise. OpenBot garde la version utilisée.",
   "files.cleanup.description.runtimeDownloads":
@@ -191,6 +194,7 @@ export const messages = {
   "files.cleanup.clearCategory": "Effacer : {category}",
   "files.cleanup.confirm.caches": "Effacer les fichiers du serveur en cache ?",
   "files.cleanup.confirm.logs": "Effacer les journaux ?",
+  "files.cleanup.confirm.gameEngine": "Supprimer les outils d’App Studio ?",
   "files.cleanup.confirm.runtimes": "Supprimer les anciennes versions de la CLI des fournisseurs ?",
   "files.cleanup.confirm.runtimeDownloads": "Supprimer les téléchargements de la CLI des fournisseurs ?",
   "files.cleanup.confirmDescription": "Cela libère {size}. {description}",

@@ -61,7 +61,10 @@ export const AGENT_USAGE_LIMIT_CODECS: ReadonlyMap<string, OptionalRouteCodec> =
           usageLimitedModels: list(choice, AGENT_USAGE_LIMIT_LIST_LIMIT),
           failedModels: list(choice, AGENT_USAGE_LIMIT_LIST_LIMIT),
         },
-        { agentFailedModels: list(agentChoice, AGENT_USAGE_LIMIT_LIST_LIMIT) },
+        {
+          agentFailedModels: list(agentChoice, AGENT_USAGE_LIMIT_LIST_LIMIT),
+          agentsWithPoolRoom: list(identifier, AGENT_USAGE_LIMIT_LIST_LIMIT),
+        },
       ),
     ),
   ],
@@ -90,6 +93,7 @@ export interface AgentUsageLimits {
   usageLimitedModels: AgentModelChoice[];
   failedModels: AgentModelChoice[];
   agentFailedModels?: AgentFailedModel[];
+  agentsWithPoolRoom?: string[];
 }
 
 export function isAgentUsageLimits(value: unknown): value is AgentUsageLimits {
@@ -107,6 +111,8 @@ export function isAgentUsageLimits(value: unknown): value is AgentUsageLimits {
     Array.isArray(value.failedModels) &&
     value.failedModels.every(isAgentModelChoice) &&
     (value.agentFailedModels === undefined ||
-      (Array.isArray(value.agentFailedModels) && value.agentFailedModels.every(isAgentFailedModel)))
+      (Array.isArray(value.agentFailedModels) && value.agentFailedModels.every(isAgentFailedModel))) &&
+    (value.agentsWithPoolRoom === undefined ||
+      (Array.isArray(value.agentsWithPoolRoom) && value.agentsWithPoolRoom.every(isString)))
   );
 }

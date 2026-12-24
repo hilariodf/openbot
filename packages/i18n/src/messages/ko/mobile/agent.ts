@@ -191,6 +191,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "변경 사항을 저장할 수 없어요. 다시 시도해 주세요.",
   "mobile.agent.record.testFailed": "테스트 실행을 시작할 수 없어요.",
   "mobile.agent.record.memory": "메모리",
+  "mobile.agent.record.memoryTooLong":
+    "메모리를 {limit}자 이하로 줄이거나 여러 메모리로 나누세요. 더 긴 메모리는 저장되지 않습니다.",
   "mobile.agent.record.deleteMemoryTitle": "메모리를 삭제할까요?",
   "mobile.agent.record.deleteMemoryBody": "이 메모리가 삭제돼요.",
   "mobile.agent.record.deleteMemory": "메모리 삭제",
@@ -365,6 +367,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "최대",
   "mobile.agent.runtime.effort.ultra": "울트라",
   "mobile.agent.runtime.effort.persistent": "지속",
+  "mobile.agent.runtime.effortFixed": "{effort} ({provider}에서 고정)",
   "mobile.agent.runtime.loadingModels": "모델 불러오는 중…",
   "mobile.agent.runtime.noModels": "이 제공자에서 사용할 수 있는 모델이 없어요.",
   "mobile.agent.runtime.searchModels": "모델 검색",

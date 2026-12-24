@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: {skipped} memori dilewati karena kosong atau lebih panjang dari {limit} karakter.",
   "error.import.memoryLimit": "{name}: hanya {limit} memori pertama yang diimpor.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot tidak dapat memulihkan memori mana yang digunakan di setiap obrolan, jadi OpenBot memilihnya lagi.",
   "error.import.manifestMissing": "Ekspor harus memuat {manifest}.",
   "error.import.skillFolderMissing": "{name}: tidak ada SKILL.md di folder keahlian {skill}.",
   "error.import.avatarSkipped":

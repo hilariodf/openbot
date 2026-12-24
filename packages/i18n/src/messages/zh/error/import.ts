@@ -15,6 +15,7 @@ export const messages = {
   "error.import.routineInvalid": "{name}：已跳过自动化任务“{routine}”，因为它的名称、文本或计划无效。",
   "error.import.memoriesSkipped": "{name}：已跳过 {skipped} 条记忆，因为它们为空或超过 {limit} 个字符。",
   "error.import.memoryLimit": "{name}：仅导入前 {limit} 条记忆。",
+  "error.import.memoryInclusionReset": "{name}：OpenBot 无法恢复每次聊天都使用的记忆，因此重新进行了选择。",
   "error.import.manifestMissing": "导出内容中必须有 {manifest}。",
   "error.import.skillFolderMissing": "{name}：技能文件夹 {skill} 里缺少 SKILL.md。",
   "error.import.avatarSkipped": "{name}：已跳过头像，因为它不是 512 KB 以内的 PNG、JPEG 或 WebP。",

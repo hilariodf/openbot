@@ -42,7 +42,12 @@ import {
   USER_LANGUAGE_LINE,
 } from "./openbot-personality";
 import { closedQuestionsNote } from "./prompts";
-import { quietRoutineRun, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
+import {
+  quietRoutineRun,
+  ROUTINE_NO_UPDATE_MARKER,
+  ROUTINE_NO_UPDATE_TOOL,
+  ROUTINE_REPORT_FAILURE_TOOL,
+} from "./routine-quiet-runs";
 import { COMPLETE_ROUTINE_TOOL } from "./routine-tools";
 import { pendingSkillSuggestionNote } from "./skill-suggestion";
 
@@ -129,6 +134,12 @@ export type DeliveryInputItem =
   | { type: "localImage"; path: string }
   | { type: "mention"; name: string; path: string; voice?: true };
 
+export interface EndedRoutineRun {
+  status: RoutineRun["status"];
+  error: string | null;
+  answer: string | null;
+}
+
 export interface DeliveryPromptSources {
   agentNames: ReadonlyMap<string, string>;
   snapshot: ConversationSnapshot;
@@ -142,6 +153,7 @@ export interface DeliveryPromptSources {
   routineEndsAt?: string | undefined;
   wokenWaits?: readonly AgentWait[];
   continuesWait?: boolean;
+  endedRun?: EndedRoutineRun | null;
   forgottenWaits?: readonly AgentWait[];
   executionText?: string | undefined;
   tags?: TagReferenceSource | undefined;
@@ -323,6 +335,8 @@ const TEAMMATE_HEADER = "Message from OpenBot teammate";
 const NO_ANSWER_LINE = "The sender does not want an answer. This message passes information to you.";
 const TEAMMATE_QUESTION_LINE =
   "The sender works on your request and cannot continue before this question has an answer.";
+const ROUTINE_NO_TOOL_LINE = `Only when this run does not have that tool, answer only ${ROUTINE_NO_UPDATE_MARKER} instead, with no other text.`;
+const ROUTINE_NO_TOOL_NEXT_AGENT_LINE = `Only when this run does not have the ${ROUTINE_NO_UPDATE_TOOL} tool, do not write the call as text: write your full result as your final answer when the next agent needs it, or answer only ${ROUTINE_NO_UPDATE_MARKER} when there is nothing new to work on.`;
 const CHANNEL_RETURN_QUIET_LINE = `When the user already has this channel result and nothing in it is new for them or needs their action, call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer.`;
 const TASK_REPORT_QUIET_LINE = `When the reports of this turn have nothing new for the user, such as a task that only still waits, call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer. A finished part, a problem, or a result that you did not give the user yet is new: tell the user.`;
 const SHOWN_TASK_REPORT_LINE =
@@ -709,6 +723,23 @@ const FROM_CHROME_NOTE =
 const MEET_LINK_NOTE =
   "This message did not start an OpenBot guest call. If the user wants you to join Google Meet, do not open the meeting in the signed-in browser or transfer their call. Explain that guest calls require a host with Meet enabled. On that host, the user can send /meet followed by the link in your main chat. The guest can transcribe speech and reply in Meet chat without a microphone.";
 
+const ENDED_RUN_TEXT: Partial<Record<RoutineRun["status"], string>> = {
+  succeeded: "The run completed.",
+  failed: "The run failed.",
+  interrupted: "The run was interrupted before it completed.",
+  cancelled: "The run was stopped before it completed.",
+};
+
+function endedRunLines({ status, error, answer }: EndedRoutineRun): string[] {
+  return [
+    ENDED_RUN_TEXT[status] ?? "The run ended.",
+    ...(error ? [`Reason: ${error}`] : []),
+    ...(answer
+      ? ["--- answer of the routine run ---", answer, "--- end of the answer ---"]
+      : ["The run gave no answer."]),
+  ];
+}
+
 export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryPromptSources): DeliveryInputItem[] {
   const { delivery, managedAttachments } = context;
   const { agentNames, snapshot, referencedMessage } = sources;
@@ -873,13 +904,16 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   const wokenWaits = sources.wokenWaits ?? [];
   if (delivery.sender.kind === "routine" && sources.continuesWait) {
     text = [
-      "An event of an existing OpenBot routine continues a wait that you opened in this chat.",
+      sources.endedRun
+        ? "A run of an existing OpenBot routine ended. It continues a wait that you opened."
+        : "An event of an existing OpenBot routine continues a wait that you opened in this chat.",
       `Routine name: ${delivery.sender.routineName}`,
       "The routine run does the routine task in its own chat. Do not do the routine task here, and do not create, update, delete, or test routines.",
       "Continue the work of this chat with the event, then give your answer as usual.",
       ROUTINE_TASK_START,
       displayText,
       ROUTINE_TASK_END,
+      ...(sources.endedRun ? endedRunLines(sources.endedRun) : []),
       wokenWaitsPromptText(wokenWaits) ?? "The wait closed before this message. Do nothing more for it.",
     ].join("\n");
   } else if (delivery.sender.kind === "routine") {
@@ -929,16 +963,17 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
           ? `This is a ${runKind}. A later workflow step reads your answer: always write your full result as your final answer, also when it has nothing new, and do not call the ${ROUTINE_NO_UPDATE_TOOL} tool.`
           : sources.skippedRoutineRuns
             ? `This is a ${runKind}. Report the skipped runs also when the task has nothing new: do not call the ${ROUTINE_NO_UPDATE_TOOL} tool in this run.`
-            : `This is a ${runKind}. Follow the notification conditions in the routine task. When they give nothing to report, call the ${ROUTINE_NO_UPDATE_TOOL} tool and write no text, also none before it. A requested reminder or message is a report, also when there is no new information. Do not call ${ROUTINE_NO_UPDATE_TOOL} for it unless the notification conditions of the task say to send nothing. Do not end this run with no text and no ${ROUTINE_NO_UPDATE_TOOL} call: the user then sees a failed run.`,
+            : `This is a ${runKind}. Follow the notification conditions in the routine task. When they give nothing to report, call the ${ROUTINE_NO_UPDATE_TOOL} tool and write no text, also none before it. ${sources.feedsNextAgent ? "" : `${ROUTINE_NO_TOOL_LINE} `}A requested reminder or message is a report, also when there is no new information. Do not call ${ROUTINE_NO_UPDATE_TOOL} for it unless the notification conditions of the task say to send nothing. Do not end this run with no text and no ${ROUTINE_NO_UPDATE_TOOL} call, also when the task asks for an empty answer: the user then sees a failed run.`,
       ...(sources.feedsNextAgent && !testRun && !sources.skippedRoutineRuns
         ? [
             `Another agent continues this routine with your result. The notification conditions are only about the user. When you have a result that the next agent needs, but nothing for the user, call ${ROUTINE_NO_UPDATE_TOOL} with your full result in forNextAgent. When there is nothing new to work on, such as no new items, call ${ROUTINE_NO_UPDATE_TOOL} without forNextAgent: the routine then stops here and the next agent does not start. Never write in forNextAgent that nothing is new.`,
+            ROUTINE_NO_TOOL_NEXT_AGENT_LINE,
           ]
         : []),
       ...(testRun || run?.source === "script" || sources.workflowStepFeedsWork
         ? []
         : [
-            `A stop that the user asked for is not a failure. When the user paused this routine, or asked to stop or skip this run, and did not turn it on again, do not do the task and do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool: call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer.`,
+            `A stop that the user asked for is not a failure. When the user paused this routine, or asked to stop or skip this run, and did not turn it on again, do not do the task and do not call the ${ROUTINE_REPORT_FAILURE_TOOL} tool: call the ${ROUTINE_NO_UPDATE_TOOL} tool instead of a written answer${sources.skippedRoutineRuns ? "" : `, or answer only ${ROUTINE_NO_UPDATE_MARKER} when this run does not have that tool`}.`,
           ]),
       `When the task could not be done, call the ${ROUTINE_REPORT_FAILURE_TOOL} tool with a short reason, then give your answer as usual.`,
       ...(testRun || sources.workflowStepFeedsWork || sources.skippedRoutineRuns ? [] : [ROUTINE_REPORT_FORMAT_LINE]),
@@ -1362,6 +1397,18 @@ export function agentNamesById(agents: AgentSummary[]): ReadonlyMap<string, stri
   return new Map(agents.map((agent) => [agent.id, agent.name]));
 }
 
+export function stoppedBeforeStart(message: ConversationMessage): boolean {
+  return (
+    message.author === "user" &&
+    message.source === "user" &&
+    message.delivery?.status === "interrupted" &&
+    message.turnId === undefined
+  );
+}
+
+const NOT_STARTED_NOTE =
+  "[This message was stopped before you got it. Do not do its work unless the user asks for it again.]";
+
 export function renderHandoffMessage(
   message: ConversationSnapshot["messages"][number],
   agentNames: ReadonlyMap<string, string>,
@@ -1374,7 +1421,10 @@ export function renderHandoffMessage(
       ? ` ${personLabel(message.senderMember)}`
       : "";
   const body = displayMessageReferences(message.text, message.attachments ?? [], agentNames);
-  return [`[${message.createdAt}] ${message.author}${sender}:`, body, attachmentMetadata].filter(Boolean).join("\n");
+  const note = stoppedBeforeStart(message) ? NOT_STARTED_NOTE : "";
+  return [`[${message.createdAt}] ${message.author}${sender}:`, note, body, attachmentMetadata]
+    .filter(Boolean)
+    .join("\n");
 }
 
 const SENDER_ROLE_LABELS: Record<TeamRole, string> = {

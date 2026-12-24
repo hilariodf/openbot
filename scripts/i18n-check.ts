@@ -30,6 +30,7 @@ const RELEASED_SOURCE_KEYS = new Set([
   "error.update.downloadStalled",
   "error.agent.queueEditRejected",
   "error.agent.claudeSandboxUnavailable",
+  "error.agent.waitBeforeClearContext",
   "error.provider.claudeSafetyBlocked",
   "error.provider.claudeSafetyBlockedKept",
   "error.backend.channelLeadBlocked",

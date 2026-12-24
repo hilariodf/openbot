@@ -230,6 +230,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "ซ่อนเอาต์พุต",
   "mobile.workflow.run.answerYes": "คำตอบ: ใช่",
   "mobile.workflow.run.answerNo": "คำตอบ: ไม่ใช่",
+  "mobile.workflow.run.startWaitRetry": "{provider} ไม่เริ่มทำงาน OpenBot จะลองอีกครั้งเวลา {time}",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} ยังไม่พร้อม ขั้นตอนนี้จะเริ่มเมื่อ {provider} พร้อม หากต้องการตรวจสอบ ให้เปิด “ผู้ให้บริการ” บนคอมพิวเตอร์ที่รัน OpenBot",
   "mobile.workflow.run.inputShortened": "ข้อมูลนำเข้ายาวเกินไป ขั้นตอนนี้ได้รับไม่ครบ",
   "mobile.workflow.run.approve": "อนุมัติ",
   "mobile.workflow.run.decline": "ปฏิเสธ",

@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "Salin tautan",
+  "chat.link.copyApp": "Salin tautan aplikasi",
+  "chat.link.copied": "Tautan disalin",
+  "chat.link.copyFailed": "Tautan tidak dapat disalin.",
+  "chat.link.noServer": "Anda bukan anggota server OpenBot tempat chat ini berada.",
+  "chat.link.noAgent": "OpenBot tidak dapat menemukan agen ini. Agen sudah dihapus atau tidak dapat Anda lihat.",
+  "chat.link.openFailed": "Chat tidak dapat dibuka.",
   "chat.meet.modelSection": "Google Meet",
   "chat.meet.model": "Model ucapan ke teks",
   "chat.meet.modelDetails":
@@ -236,6 +243,7 @@ export const messages = {
     "Model cadangan agen ini tidak mendukung izin Hanya ruang kerja di Windows dan Linux. Untuk menggunakannya, ubah Izin menjadi Akses penuh di pengaturan agen atau tambahkan model cadangan dari Claude atau ChatGPT.",
   "chat.marker.marketplaceSuggestion": "Menyarankan aplikasi Marketplace",
   "chat.marker.settingLink": "Menampilkan pengaturan",
+  "chat.marker.usageReading": "Memeriksa penggunaan",
   "chat.marker.dashboardPage": "Menampilkan halaman Dasbor",
   "chat.marker.customWidgetCreated": "Membuat widget Layar Utama {name}. Buka OpenBot di ponsel untuk menambahkannya.",
   "chat.marker.customWidgetUpdated": "Mengubah widget Layar Utama {name}. Perubahan terlihat di ponsel Anda.",

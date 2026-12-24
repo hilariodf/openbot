@@ -4,6 +4,7 @@ import type {
   AgentEvent,
   AgentMemory,
   AgentMemoryArchiveInput,
+  AgentMemorySelection,
   AgentMemorySelectionState,
   ArchivedAgentMemory,
   ConversationMemoryChange,
@@ -145,6 +146,12 @@ export class AgentMemories {
   initializeSelection(agentId: string): void {
     this.#conversation.requireKnownAgent(agentId);
     this.#memories.initializeSelection(agentId);
+    this.stateChanged(agentId);
+  }
+
+  restoreSelection(agentId: string, selections: readonly Omit<AgentMemorySelection, "revision">[]): void {
+    this.#conversation.requireKnownAgent(agentId);
+    this.#memories.restoreSelection(agentId, selections);
     this.stateChanged(agentId);
   }
 

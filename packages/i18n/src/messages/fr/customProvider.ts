@@ -269,6 +269,8 @@ export const messages = {
   "customProvider.list.label": "Points de terminaison personnalisés",
   "customProvider.list.apiKeySaved": "Clé API enregistrée",
   "customProvider.list.runsOn": "S’exécute avec {name}",
+  "customProvider.list.tooManyModels":
+    "Un point de terminaison ne peut pas avoir plus de {max} modèles. Modifiez celui-ci et retirez les modèles dont vous n’avez pas besoin.",
   "customProvider.list.editLabel": "Modifier {name}",
   "customProvider.list.deleteLabel": "Supprimer {name}",
   "customProvider.list.confirmTitle": "Supprimer {name} ?",

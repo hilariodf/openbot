@@ -21,6 +21,12 @@ export const DashboardPage = lazy(() =>
 export const DashboardScreen = lazy(() =>
   import("./features/dashboard/DashboardPage").then((module) => ({ default: module.DashboardScreen })),
 );
+export const GameStudioPage = lazy(() =>
+  import("./features/game-studio/GameStudioPage").then((module) => ({ default: module.GameStudioPage })),
+);
+export const GameStudioScreen = lazy(() =>
+  import("./features/game-studio/GameStudioScreen").then((module) => ({ default: module.GameStudioScreen })),
+);
 export const EmailPage = lazy(() =>
   import("./features/email/EmailPage").then((module) => ({ default: module.EmailPage })),
 );

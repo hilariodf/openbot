@@ -29,7 +29,7 @@ export function ComposerAttachmentRow(props: {
   pending?: readonly ComposerPendingImage[] | undefined;
   uploads?: readonly ComposerUploadFile[] | undefined;
   removeDisabled?: boolean | undefined;
-  onRemove: (attachment: DraftAttachment) => void;
+  onRemove?: ((attachment: DraftAttachment) => void) | undefined;
   onRemoveUpload?: ((uploadId: string) => void) | undefined;
   onRetryUpload?: ((uploadId: string) => void) | undefined;
   macWindowControls?: boolean | undefined;
@@ -84,11 +84,15 @@ export function ComposerAttachmentRow(props: {
                     <small>{format.fileSize(attachment.size)}</small>
                   </span>
                 </Show>
-                <ImageRemoveButton
-                  label={t("composer.attachment.remove", { name: attachment.name })}
-                  disabled={props.removeDisabled === true}
-                  onClick={() => props.onRemove(attachment)}
-                />
+                <Show when={props.onRemove}>
+                  {(remove) => (
+                    <ImageRemoveButton
+                      label={t("composer.attachment.remove", { name: attachment.name })}
+                      disabled={props.removeDisabled === true}
+                      onClick={() => remove()(attachment)}
+                    />
+                  )}
+                </Show>
               </div>
             );
           }}

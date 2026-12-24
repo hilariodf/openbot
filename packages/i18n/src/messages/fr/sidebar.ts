@@ -50,6 +50,7 @@ export const messages = {
   "sidebar.topbar.forward": "Suivant",
   "sidebar.topbar.forwardTo": "Aller à {name}",
   "sidebar.empty.noAgents": "Aucun agent pour l’instant",
+  "sidebar.empty.notConnected": "Non connecté",
   "sidebar.empty.firstAgent": "Créez votre premier agent",
   "sidebar.section.layoutUnsupported": "Ce serveur ne prend pas en charge les modifications de la barre latérale.",
   "sidebar.section.actions": "Actions du dossier",

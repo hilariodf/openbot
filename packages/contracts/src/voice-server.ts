@@ -2,7 +2,13 @@ import type { SpeechAudio, VoiceServerModels, VoiceServerRoutes } from "./ipc";
 import { VOICE_SERVER_LIMITS } from "./ipc";
 import { isDynamicRecord, isString } from "./runtime-values";
 
-export const OPENAI_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
+const OPENAI_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
+
+const GROQ_ORPHEUS_VOICES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["canopylabs/orpheus-v1-english", ["autumn", "diana", "hannah", "austin", "daniel", "troy"]],
+  ["canopylabs/orpheus-arabic-saudi", ["abdullah", "aisha", "fahad", "sultan", "lulwa", "noura"]],
+]);
+const GROQ_ORPHEUS_INPUT_LENGTH = 200;
 
 export const VOICE_SERVER_VOICE_PATHS = ["audio/voices", "audio/speech/voices"] as const;
 
@@ -72,13 +78,63 @@ export function voiceServerModelChoices(
   return recognized.length > 0 ? { options: recognized, other: false } : { options: models.other, other: true };
 }
 
+export function voiceServerVoiceChoices(models: VoiceServerModels, speechModel: string | null): readonly string[] {
+  if (models.voices.length > 0) return models.voices;
+  if (!speechModel) return [];
+  return GROQ_ORPHEUS_VOICES.get(speechModel) ?? OPENAI_VOICES;
+}
+
+export function voiceServerSpeechChoice(
+  models: VoiceServerModels,
+  speechModel: string | null,
+  voice: string | null,
+): Pick<VoiceServerRoutes, "speechModel" | "voice"> {
+  const voices = voiceServerVoiceChoices(models, speechModel);
+  return { speechModel, voice: voice && voices.includes(voice) ? voice : (voices[0] ?? null) };
+}
+
+export function voiceServerSpeechInputs(speechModel: string, text: string): string[] {
+  if (!GROQ_ORPHEUS_VOICES.has(speechModel) || text.length <= GROQ_ORPHEUS_INPUT_LENGTH) return [text];
+  const inputs: string[] = [];
+  let rest = text.trim();
+  while (rest.length > GROQ_ORPHEUS_INPUT_LENGTH) {
+    const end = speechInputEnd(rest.slice(0, GROQ_ORPHEUS_INPUT_LENGTH + 1));
+    inputs.push(rest.slice(0, end).trimEnd());
+    rest = rest.slice(end).trimStart();
+  }
+  if (rest) inputs.push(rest);
+  return inputs;
+}
+
+function speechInputEnd(window: string): number {
+  const limit = window.length - 1;
+  for (const boundary of [/[.!?…؟](?=\s)/gu, /[,;:،؛](?=\s)/gu, /\S(?=\s)/gu]) {
+    const last = Array.from(window.matchAll(boundary)).at(-1);
+    const end = last ? last.index + last[0].length : 0;
+    if (end > limit / 2) return end;
+  }
+  return /[\uD800-\uDBFF]/u.test(window.charAt(limit - 1)) ? limit - 1 : limit;
+}
+
+export function joinSpeechAudio(parts: readonly SpeechAudio[]): SpeechAudio | null {
+  const [first] = parts;
+  if (!first || parts.some((part) => part.sampleRate !== first.sampleRate)) return null;
+  if (parts.length === 1) return first;
+  const pcm = new Uint8Array(parts.reduce((length, part) => length + part.pcm.byteLength, 0));
+  let offset = 0;
+  for (const part of parts) {
+    pcm.set(part.pcm, offset);
+    offset += part.pcm.byteLength;
+  }
+  return { pcm, sampleRate: first.sampleRate };
+}
+
 export function fitVoiceServerRoutes(routes: VoiceServerRoutes, models: VoiceServerModels): VoiceServerRoutes {
   const known = (list: readonly string[], value: string | null) => (value && list.includes(value) ? value : null);
   const pick = (route: VoiceServerRoute, value: string | null) =>
     known(voiceServerModelChoices(models, route).options, value) ?? models[route][0] ?? null;
   const transcriptionModel = pick("transcription", routes.transcriptionModel);
-  const speechModel = pick("speech", routes.speechModel);
-  const voice = known(models.voices, routes.voice) ?? models.voices[0] ?? null;
+  const { speechModel, voice } = voiceServerSpeechChoice(models, pick("speech", routes.speechModel), routes.voice);
   const dictation =
     (routes.dictation || (!routes.transcriptionModel && models.transcription.length > 0)) && !!transcriptionModel;
   const speech = (routes.speech || (!routes.speechModel && models.speech.length > 0)) && !!speechModel && !!voice;

@@ -138,6 +138,12 @@ export const messages = {
     "Nenhum membro deste canal pode compactar sob demanda. Os membros que suportam isso compactam o contexto automaticamente quando ele está quase cheio.",
   "error.backend.channelCompactProviderUnavailable":
     "O provedor dos membros do canal não está funcionando agora. Atualize os provedores e compacte o canal de novo.",
+  "error.backend.channelCompactSessionUnavailable":
+    "Os membros não conseguiram abrir a conversa do canal para compactá-la. Envie uma mensagem no canal e compacte de novo.",
+  "error.backend.channelCompactStartFailed":
+    "O provedor dos membros do canal não iniciou a compactação. Compacte o canal de novo mais tarde ou comece uma nova conversa.",
+  "error.backend.channelMemberCompactNotStarted":
+    "Este agente não conseguiu compactar a conversa dele no canal. Os outros membros do canal compactaram as deles. Compacte o canal de novo mais tarde.",
   "error.backend.channelArchived": "Restaure este canal para poder enviar mensagens ou alterar tarefas.",
   "error.backend.channelArchiveRunning": "Pare o trabalho em andamento neste canal e depois exclua-o.",
   "error.backend.channelReferenceUnavailable": "A mensagem do canal referenciada está indisponível.",
@@ -394,6 +400,8 @@ export const messages = {
     "O OpenBot não encontrou o Paper. Instale o Paper Desktop no computador que executa o OpenBot. Inicie o Paper Desktop, abra um arquivo e tente conectar novamente. Ou conecte o app Paper Cloud, que funciona sem o Paper Desktop.",
   "error.backend.mcpProviderLimit":
     "Este agente só pode usar um número limitado de servidores MCP. Para usar este servidor, desative um servidor MCP de que o agente não precisa.",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "Um agente com Somente o espaço de trabalho não pode iniciar um servidor MCP em um diretório de trabalho. Limpe o diretório de trabalho do servidor ou escolha Acesso completo nas configurações do agente.",
   "error.backend.mcpRegistrationRefused":
     "O servidor de login ainda não aceita o OpenBot como app. A causa não é a sua conta. Use outra forma de conectar, como um servidor MCP local.",
   "error.backend.mcpRegistrationUnavailable":
@@ -422,6 +430,8 @@ export const messages = {
     "O OpenBot não pôde ler as informações de login deste servidor. Verifique o endereço do servidor e tente de novo.",
   "error.backend.mcpSignInAnswerUnreadable":
     "O servidor de login enviou uma resposta que o OpenBot não consegue ler. Se o serviço fornecer uma chave de API ou um token, adicione-o nas configurações deste servidor e teste a conexão novamente.",
+  "error.backend.mcpSignInMetadataInvalid":
+    "Este servidor enviou informações de login que o OpenBot não consegue usar. Talvez o servidor não conheça o próprio endereço: no app que executa o servidor, defina a URL dele e faça login novamente. Ou, se o serviço fornecer uma chave de API ou um token, adicione-o em Cabeçalhos e teste a conexão novamente.",
   "error.backend.mcpServerExited":
     "O servidor parou antes de responder. Execute o comando em um terminal para ver o erro.",
   "error.backend.mcpServerExitedWithOutput": "O servidor parou antes de responder. Ele escreveu: {detail}",
@@ -455,6 +465,8 @@ export const messages = {
     "{provider} não conseguiu iniciar o servidor MCP {name}. Abra {name} na Loja, Apps, e escolha Testar conexão para ver a causa.",
   "error.backend.mcpServerFailedInProvider":
     "{provider} não conseguiu iniciar o servidor MCP {name}. As ferramentas dele não estão disponíveis para o {provider}. O {provider} inicia o servidor por conta própria, então o teste de conexão no OpenBot pode funcionar. Inicie um novo chat para tentar de novo.",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "{provider} não conseguiu iniciar o servidor MCP {name}, porque o servidor recebeu pedidos demais. Aguarde alguns minutos e depois inicie um novo chat para tentar de novo.",
   "error.backend.mcpServerTimedOutInProvider":
     "{provider} não conseguiu iniciar o servidor MCP {name}, porque o servidor não respondeu a tempo. Inicie um novo chat para tentar de novo.",
   "error.backend.mcpServerUnavailableInProvider":
@@ -490,6 +502,8 @@ export const messages = {
     "Nenhum servidor responde em {address} neste computador. Inicie o servidor ou ative-o no app que o executa e tente novamente.",
   "error.backend.mcpServerBlocked":
     "Este computador bloqueou a conexão com o servidor. Verifique seu firewall ou software de segurança e tente novamente.",
+  "error.backend.mcpServerCookieCheck":
+    "Este servidor pede uma verificação de navegador que define um cookie. O OpenBot não consegue manter esse cookie, então não consegue se conectar. Peça ao dono do servidor para remover essa verificação neste endereço ou use outro endereço.",
   "error.backend.mcpServerIncompatible":
     "Algo respondeu neste endereço, mas não como um servidor MCP por Streamable HTTP. Verifique a URL e atualize o app que executa o servidor.",
   "error.backend.mcpServerKeyNotAccepted": "O servidor não aceitou a chave de API. Confira a chave e tente de novo.",
@@ -618,6 +632,8 @@ export const messages = {
     "O computador que este perfil usa abre apenas sites públicos. Ele não abre endereços de uma rede local, por isso a página não abriu.",
   "error.backend.browserCertificateUntrusted":
     "O certificado de segurança deste site não é confiável, por isso a página não abriu.",
+  "error.backend.browserPageKeptOpen":
+    "A página continuou aberta: há alterações não salvas. Salve-as ou feche a aba para descartá-las.",
   "error.backend.browserLowMemory":
     "Este servidor está com pouca memória, então o navegador não pode abrir outra aba. Feche uma aba ou espere os outros agentes terminarem.",
   "error.backend.browserNoMemory":

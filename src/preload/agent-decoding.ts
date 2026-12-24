@@ -37,6 +37,7 @@ import {
   isProviderAccountId,
   isProviderAccountPool,
   isProviderAccountStatus,
+  isReasoningEffort,
   isRoutine,
   isRoutineCalendar,
   isRoutineCalendarWorkflow,
@@ -152,11 +153,17 @@ export function decodeProviderUsageResetOutcomeFromMain(value: unknown): Provide
   return decodeProviderUsageResetOutcome(value);
 }
 
+export function preferredEffort(value: unknown): Pick<HostDefaultProvider, "preferredReasoningEffort"> {
+  if (value === undefined) return {};
+  if (!isReasoningEffort(value)) throw new Error("Invalid preferredReasoningEffort.");
+  return { preferredReasoningEffort: value };
+}
+
 export function decodeHostDefaultProviderFromMain(value: unknown): HostDefaultProvider {
-  const { preferredProvider, preferredModel } = decodeRecord(value, "default provider");
+  const { preferredProvider, preferredModel, preferredReasoningEffort } = decodeRecord(value, "default provider");
   if (preferredProvider !== null && !isAgentProvider(preferredProvider)) throw new Error("Invalid default provider.");
   if (preferredModel !== null && !isAgentModel(preferredModel)) throw new Error("Invalid default model.");
-  return { preferredProvider, preferredModel };
+  return { preferredProvider, preferredModel, ...preferredEffort(preferredReasoningEffort) };
 }
 
 export function decodeProviderUseFromMain(value: unknown): AgentProviderId[] {

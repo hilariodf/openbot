@@ -38,6 +38,8 @@ const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
+const { GAME_STUDIO_PROMPT } = await import("../src/renderer/src/features/game-studio/game-studio-prompt");
+
 const PERSON = { id: "local", name: "Alex" };
 const listedAgents = z.object({ agents: z.array(z.object({ id: z.string() })) });
 const MEMBER = { id: "member-remote", name: "Sam" };
@@ -69,6 +71,24 @@ const finish = (threadId, turnId, text = "Done.") => {
 const whenReleased = (step, run) => {
   if (existsSync(RELEASE + step)) return run();
   setTimeout(() => whenReleased(step, run), 10);
+};
+const callTool = (threadId, turnId, step) => {
+  const call = step ? JSON.parse(readFileSync(PLAN, "utf8"))[step] : undefined;
+  if (!call) return setTimeout(() => finish(threadId, turnId), 20);
+  const id = "tool-" + turnId;
+  waiting.set(id, { threadId, turnId, step });
+  return write({
+    id,
+    method: "item/tool/call",
+    params: {
+      threadId,
+      turnId,
+      callId: "call-" + turnId,
+      namespace: "openbot",
+      tool: "tool_call",
+      arguments: { name: "openbot." + call.tool, arguments: call.args },
+    },
+  });
 };
 let limited = false;
 const answer = (message) => {
@@ -120,22 +140,16 @@ const answer = (message) => {
       if (step === "fail-preview") {
         return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed", error: { message: "Test failure" } } } });
       }
-      const call = step ? JSON.parse(readFileSync(PLAN, "utf8"))[step] : undefined;
-      if (!call) return setTimeout(() => finish(params.threadId, turnId), 20);
-      const id = "tool-" + turnId;
-      waiting.set(id, { threadId: params.threadId, turnId, step });
-      return write({
-        id,
-        method: "item/tool/call",
-        params: {
-          threadId: params.threadId,
-          turnId,
-          callId: "call-" + turnId,
-          namespace: "openbot",
-          tool: "tool_call",
-          arguments: { name: "openbot." + call.tool, arguments: call.args },
-        },
-      });
+      if (step?.startsWith("studio-")) {
+        finish(params.threadId, turnId, "The helpers started.");
+        return whenReleased(step, () => {
+          const ownTurnId = "turn-" + process.pid + "-" + (++turns);
+          const continues = step.startsWith("studio-unknown") ? [] : [turnId];
+          write({ method: "turn/started", params: { threadId: params.threadId, unprompted: true, continues, turn: { id: ownTurnId } } });
+          callTool(params.threadId, ownTurnId, step);
+        });
+      }
+      return callTool(params.threadId, turnId, step);
     }
     case "turn/interrupt": {
       write({ id: message.id, result: {} });
@@ -607,6 +621,58 @@ async function checkTeammateReads() {
   pass("A result for an agent that was deleted is unread", unread(worker.id) === 1, String(unread(worker.id)));
 }
 
+async function checkStudioToolsAfterHelpers() {
+  const project = await runCauseEffect(
+    store.createAgent({ name: "Space race", description: GAME_STUDIO_PROMPT, avatarSeed: "space", avatarHue: null }),
+  );
+  const teammate = await create("Teammate");
+  const playtest = { tool: "playtest_game", args: {} };
+  const previousFile = { tool: "previous_game_file", args: {} };
+  writeFileSync(
+    planFile,
+    JSON.stringify({
+      ...JSON.parse(readFileSync(planFile, "utf8")),
+      "studio-person-test": playtest,
+      "studio-person-file": previousFile,
+      "studio-unknown-test": playtest,
+      "studio-unknown-file": previousFile,
+      "studio-agent-test": playtest,
+      "studio-agent-file": previousFile,
+      "ask-studio-test": {
+        tool: "send_message",
+        args: { recipientAgentIds: [project.id], text: "STEP:studio-agent-test", expectsReply: false },
+      },
+      "ask-studio-file": {
+        tool: "send_message",
+        args: { recipientAgentIds: [project.id], text: "STEP:studio-agent-file", expectsReply: false },
+      },
+    }),
+  );
+  const laterCall = async (step: string) => {
+    await waitFor(`the request ${step}`, () =>
+      agents.listQueue(project.id).deliveries.some(({ text }) => text.includes(`STEP:${step}`)),
+    );
+    await idle(project.id);
+    writeFileSync(`${releasePrefix}${step}`, "");
+    const result = await stepResult(step);
+    return result.text.includes("Only a person's request in ");
+  };
+  for (const tool of ["test", "file"]) {
+    for (const origin of ["person", "unknown"]) {
+      await runCauseEffect(agents.sendMessage({ agentId: project.id, text: `STEP:studio-${origin}-${tool}` }, PERSON));
+      pass(
+        `App Studio ${origin === "person" ? "keeps" : "refuses"} the ${tool} tool in a later turn, request: ${origin}`,
+        (await laterCall(`studio-${origin}-${tool}`)) === (origin === "unknown"),
+      );
+    }
+    await runCauseEffect(agents.sendMessage({ agentId: teammate.id, text: `STEP:ask-studio-${tool}` }, PERSON));
+    pass(
+      `App Studio refuses the ${tool} tool in a later turn, request: teammate`,
+      await laterCall(`studio-agent-${tool}`),
+    );
+  }
+}
+
 const hiddenDeliveries = (agentId: string) =>
   agents.listQueue(agentId).deliveries.filter((delivery) => delivery.sender.kind === "agent").length;
 
@@ -833,6 +899,7 @@ try {
   );
 
   await checkTeammateReads();
+  await checkStudioToolsAfterHelpers();
   await checkDeletedPreviews();
   await checkPreviewOutsideSnapshot();
   await import("./openbot-mcp-remote-e2e");

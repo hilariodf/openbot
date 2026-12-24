@@ -335,6 +335,7 @@ interface CaseDetails {
   afterCompaction?: { sessionId: string; repeatsFirstRequest: boolean };
   afterRotation?: { sessionId: string; repeatsFirstRequest: boolean };
   channelPromptCount?: number;
+  compactedAfterRestart?: boolean;
   tasks?: string[];
   groupChildren?: { pid: number; endedWithProvider: boolean }[];
 }
@@ -379,6 +380,7 @@ interface Profile {
   store: Store;
   mailbox: Mailbox;
   sqlite: () => DatabaseSync;
+  restart: () => Promise<Service>;
 }
 
 async function runCase(
@@ -393,16 +395,24 @@ async function runCase(
   const database = new OpenBotDatabase(join(root, `user-data-${name}`));
   const store = new AgentStore(database.userDataPath, home, database);
   const mailbox = new MailboxStore(database.userDataPath, store.sharedRoot, store.database);
-  const agents = new AgentService({
-    store,
-    mailbox,
-    browser,
-    preferredProvider: provider,
-    offProviders: AGENT_PROVIDERS.filter((candidate) => candidate !== provider),
-    timezone: () => "UTC",
-    ...(clientFactory ? { clientFactory } : {}),
-    ...(apiReference ? { apiReference } : {}),
-  });
+  const createService = () =>
+    new AgentService({
+      store,
+      mailbox,
+      browser,
+      preferredProvider: provider,
+      offProviders: AGENT_PROVIDERS.filter((candidate) => candidate !== provider),
+      timezone: () => "UTC",
+      ...(clientFactory ? { clientFactory } : {}),
+      ...(apiReference ? { apiReference } : {}),
+    });
+  let agents = createService();
+  const restart = async () => {
+    await runCauseEffect(agents.stop());
+    agents = createService();
+    await runCauseEffect(agents.initialize());
+    return agents;
+  };
   let connection: DatabaseSync | null = null;
   const sqlite = () => {
     connection ??= new DatabaseSync(database.path);
@@ -411,7 +421,7 @@ async function runCase(
   const closeReader = () => connection?.close();
   try {
     await runCauseEffect(agents.initialize());
-    await run({ agents, store, mailbox, sqlite }, result.details);
+    await run({ agents, store, mailbox, sqlite, restart }, result.details);
     result.passed = true;
   } catch (error) {
     result.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -426,6 +436,53 @@ const idle = (agents: Service, agentId: string) =>
   agents
     .listQueue(agentId)
     .deliveries.every((delivery) => !["queued", "starting", "running"].includes(delivery.status));
+
+const prompts = () => entries<{ sessionId: string; length: number; text: string }>(agyLog);
+const channelActor = { id: "local", name: "Alex" };
+
+async function createChannel(agents: Service, agentId: string): Promise<string> {
+  const channelId = randomUUID();
+  await runCauseEffect(
+    agents.channels.command(
+      {
+        type: "save",
+        operationId: randomUUID(),
+        channelId,
+        draft: {
+          name: "reuse",
+          title: "",
+          instructions: "Answer each request.",
+          members: [{ agentId }],
+          leadAgentId: agentId,
+        },
+      },
+      channelActor,
+    ),
+  );
+  return channelId;
+}
+
+async function sendToChannel(agents: Service, channelId: string, agentId: string, text: string): Promise<void> {
+  await runCauseEffect(
+    agents.channels.command(
+      {
+        type: "send",
+        operationId: randomUUID(),
+        channelId,
+        text,
+        recipientAgentId: agentId,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      },
+      channelActor,
+    ),
+  );
+  await waitFor(`the channel prompt with ${text}`, () => prompts().some((prompt) => prompt.text.includes(text)));
+  await waitFor(`the channel task of ${text} to end`, () =>
+    agents.channels.store.tasks(channelId).every((task) => !["queued", "running", "waiting"].includes(task.state)),
+  );
+  await waitFor(`${text}: the queue to be idle`, () => idle(agents, agentId));
+}
 
 async function createAgent(agents: Service, name: string, provider: AgentProviderId, model?: string) {
   const agent = await runCauseEffect(
@@ -974,53 +1031,14 @@ try {
   await runCase("antigravity-channel-delta", "antigravity", async (profile, details) => {
     const { agents } = profile;
     const agent = await createAgent(agents, "Gemini reuse", "antigravity");
-    const actor = { id: "local", name: "Alex" };
-    const channelId = randomUUID();
-    await runCauseEffect(
-      agents.channels.command(
-        {
-          type: "save",
-          operationId: randomUUID(),
-          channelId,
-          draft: {
-            name: "reuse",
-            title: "",
-            instructions: "Answer each request.",
-            members: [{ agentId: agent.id }],
-            leadAgentId: agent.id,
-          },
-        },
-        actor,
-      ),
-    );
+    const channelId = await createChannel(agents, agent.id);
     const FIRST = "first-channel-request-7c1e";
     const SECOND = "second-channel-request-9b4d";
     const THIRD = "third-channel-request-usage-drop-2f6a";
     const FOURTH = "fourth-channel-request-usage-high-5d3c";
     const FIFTH = "fifth-channel-request-a81b";
-    const prompts = () => entries<{ sessionId: string; length: number; text: string }>(agyLog);
     const beforeChannel = prompts().length;
-    for (const text of [FIRST, SECOND, THIRD, FOURTH, FIFTH]) {
-      await runCauseEffect(
-        agents.channels.command(
-          {
-            type: "send",
-            operationId: randomUUID(),
-            channelId,
-            text,
-            recipientAgentId: agent.id,
-            replyToMessageId: null,
-            attachmentDraftIds: [],
-          },
-          actor,
-        ),
-      );
-      await waitFor(`the channel prompt with ${text}`, () => prompts().some((prompt) => prompt.text.includes(text)));
-      await waitFor(`the channel task of ${text} to end`, () =>
-        agents.channels.store.tasks(channelId).every((task) => !["queued", "running", "waiting"].includes(task.state)),
-      );
-      await waitFor(`${text}: the queue to be idle`, () => idle(agents, agent.id));
-    }
+    for (const text of [FIRST, SECOND, THIRD, FOURTH, FIFTH]) await sendToChannel(agents, channelId, agent.id, text);
     const first = prompts().find((prompt) => prompt.text.includes(FIRST));
     const second = prompts().find((prompt) => prompt.text.includes(SECOND));
     assert.ok(first && second, "Both channel prompts reached Antigravity.");
@@ -1047,6 +1065,29 @@ try {
     assert.equal(prompts().length - beforeChannel, 5, "Each channel message is one prompt, with no summary prompts.");
   });
 
+  await runCase("antigravity-channel-compact-after-restart", "antigravity", async (profile, details) => {
+    const { agents, store } = profile;
+    const agent = await createAgent(agents, "Gemini compact", "antigravity");
+    const channelId = await createChannel(agents, agent.id);
+    await sendToChannel(agents, channelId, agent.id, "channel-request-before-restart-3e8d");
+    const channelThreadId = agents.channels.store.contexts(channelId)[0]?.threadId;
+    assert.ok(channelThreadId, "The member has a channel thread.");
+    const channelSession = () =>
+      store.database.activeProviderSession(channelThreadId, "antigravity")?.externalSessionId;
+    const mainSession = () => store.activeProviderSession(agent.id)?.externalSessionId;
+    const channelBefore = channelSession();
+    const mainBefore = mainSession();
+    assert.ok(channelBefore && mainBefore, "The member has a channel session and a main chat session.");
+
+    const restarted = await profile.restart();
+    assert.equal(channelSession(), channelBefore, "The restart keeps the channel session.");
+    await runCauseEffect(restarted.compactChannelContext(channelId));
+    const channelAfter = channelSession();
+    details.compactedAfterRestart = channelAfter !== undefined && channelAfter !== channelBefore;
+    assert.ok(details.compactedAfterRestart, "After a restart, the channel compaction replaces the channel session.");
+    assert.equal(mainSession(), mainBefore, "The channel compaction keeps the session of the agent's own chat.");
+  });
+
   await runGroupCase(
     "claude-release-ends-process-group",
     "claude",
@@ -1056,7 +1097,7 @@ try {
   const stopService = (profile: Profile) => runCauseEffect(profile.agents.stop());
   await runGroupCase("codex-stop-ends-process-group", "codex", stopService);
 
-  report.passed = report.cases.length === 11 && report.cases.every((entry) => entry.passed);
+  report.passed = report.cases.length === 12 && report.cases.every((entry) => entry.passed);
 } finally {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);

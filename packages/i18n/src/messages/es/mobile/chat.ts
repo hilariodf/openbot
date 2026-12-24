@@ -347,7 +347,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "Haz una pregunta aparte",
   "mobile.chat.sideQuestion.send": "Enviar pregunta aparte",
   "mobile.chat.sideQuestion.emptyTitle": "Pregunta sobre este chat",
-  "mobile.chat.sideQuestion.emptyBody": "{name} lee este chat para responder. Nada de aquí vuelve al chat.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} lee este chat para responder. Nada de aquí vuelve al chat. Estas preguntas y respuestas son temporales y OpenBot no las guarda.",
   "mobile.chat.sideQuestion.error": "El agente no respondió. Tu pregunta está de nuevo en el cuadro de abajo.",
   "mobile.chat.sideQuestion.delete": "Eliminar pregunta aparte",
   "mobile.chat.sideQuestion.deleteTitle": "¿Eliminar esta pregunta aparte?",
@@ -877,6 +878,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Deshacer",
   "mobile.chat.appSuggestion.notAllowed": "Solo el propietario del servidor o un administrador puede conectar {name}.",
   "mobile.chat.appSuggestion.unavailable": "Este servidor no puede conectar {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} solo funciona en un Mac que ejecuta OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "Iniciar sesión en {name}",
   "mobile.chat.mcpSignIn.signedIn": "Sesión iniciada",
   "mobile.chat.skillSuggestion.saveNamed": "Guardar {name} como habilidad",

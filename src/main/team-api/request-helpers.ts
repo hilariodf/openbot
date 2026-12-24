@@ -35,8 +35,10 @@ import {
   SETTING_LINK_ITEM_TYPE_PREFIX,
   type TeamMemberSummary,
   type UpdateAgentInput,
+  USAGE_READING_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
+import { agentFirstRequest } from "@openbot/contracts/team-protocol/agent-first-request-v1";
 import { teamProtocolCapabilityLimit } from "@openbot/contracts/team-protocol/capability-limits";
 import {
   CHANNEL_BROWSER_CAPABILITY,
@@ -59,6 +61,7 @@ import {
   SKILL_LONG_LISTS_CAPABILITY,
   SKILLS_PER_FOLDER_WITHOUT_LONG_LISTS,
 } from "@openbot/contracts/team-protocol/skill-long-lists-v1";
+import { USAGE_READING_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/usage-reading-markers-v1";
 import {
   TEAM_CAPABILITIES_HEADER,
   TEAM_PROTOCOL_V1,
@@ -226,6 +229,7 @@ export function markerExclusionsForCapabilities(capabilities: ReadonlySet<string
   excludeSettingLinks?: boolean;
   excludeDashboardPageEvents?: boolean;
   excludeCustomWidgetEvents?: boolean;
+  excludeUsageReadings?: boolean;
 } {
   return {
     excludeRoutineEvents: !capabilities.has("routine-event-markers"),
@@ -235,11 +239,13 @@ export function markerExclusionsForCapabilities(capabilities: ReadonlySet<string
     excludeSettingLinks: !capabilities.has(SETTING_LINK_MARKERS_CAPABILITY),
     excludeDashboardPageEvents: !capabilities.has(DASHBOARD_PAGES_CAPABILITY),
     excludeCustomWidgetEvents: !capabilities.has(CUSTOM_WIDGETS_CAPABILITY),
+    excludeUsageReadings: !capabilities.has(USAGE_READING_MARKERS_CAPABILITY),
   };
 }
 
 export function markerSupported(itemType: string | undefined, capabilities: ReadonlySet<string>): boolean {
   if (itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE) return capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY);
+  if (itemType === USAGE_READING_ITEM_TYPE) return capabilities.has(USAGE_READING_MARKERS_CAPABILITY);
   if (itemType === AGENT_WELCOME_ITEM_TYPE || itemType === CHANNEL_RESUME_ITEM_TYPE) return false;
   if (itemType?.startsWith(ROUTINE_EVENT_ITEM_TYPE_PREFIX)) return capabilities.has("routine-event-markers");
   if (itemType?.startsWith(MARKETPLACE_SUGGESTION_ITEM_TYPE_PREFIX)) return capabilities.has("routine-event-markers");
@@ -577,6 +583,7 @@ export function agentCreate(value: DynamicRecord): CreateAgentInput {
     avatarSeed: value.avatarSeed,
     avatarHue,
     initialMessage: requiredCreateText(value.initialMessage, "initialMessage", INPUT_LIMITS.messageText),
+    ...agentFirstRequest(value),
     ...(value.provider === undefined ? {} : { provider: value.provider }),
     ...(value.model === undefined ? {} : { model: value.model }),
     ...(value.reasoningEffort === undefined ? {} : { reasoningEffort: value.reasoningEffort }),

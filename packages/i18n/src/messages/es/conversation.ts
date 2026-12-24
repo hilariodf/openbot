@@ -57,6 +57,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} empieza cuando terminen los hilos laterales. Hasta entonces, los mensajes nuevos esperan.",
   "conversation.header.modelKeepRunning": "Mantener {running}",
+  "conversation.header.modelSwitching": "Cambiando…",
   "conversation.sidePanel.label": "Panel lateral",
   "conversation.sidePanel.open": "Abrir panel lateral",
   "conversation.sidePanel.close": "Cerrar panel lateral",
@@ -150,7 +151,8 @@ export const messages = {
   "conversation.sidePanel.pane.question": "Pregunta aparte",
   "conversation.sidePanel.pane.subagent": "Subagente",
   "conversation.sideQuestion.emptyTitle": "Pregunta sobre este chat",
-  "conversation.sideQuestion.emptyBody": "{name} lee este chat para responder. Nada de aquí vuelve al chat.",
+  "conversation.sideQuestion.emptyBody":
+    "{name} lee este chat para responder. Nada de aquí vuelve al chat. Estas preguntas y respuestas son temporales y OpenBot no las guarda. Para conservar una respuesta, haz la pregunta en un hilo.",
   "conversation.sideQuestion.messages": "Mensajes de la pregunta aparte",
   "conversation.sideQuestion.placeholder": "Haz una pregunta aparte",
   "conversation.sideQuestion.send": "Enviar pregunta aparte",
@@ -163,6 +165,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Pensando",
   "conversation.voice.phase.speaking": "Hablando",
   "conversation.voice.phase.offline": "Sin conexión",
+  "conversation.voice.phase.ended": "Llamada terminada",
   "conversation.voice.mute": "Silenciar el micrófono",
   "conversation.voice.talkMode": "Tu forma de hablar",
   "conversation.voice.talkMode.open": "Micrófono siempre activo",
@@ -185,6 +188,10 @@ export const messages = {
   "conversation.voice.start": "Iniciar conversación por voz",
   "conversation.voice.end": "Terminar la conversación por voz",
   "conversation.voice.error": "No se pudo iniciar la conversación por voz.",
+  "conversation.voice.ended": "Llamada terminada. Mantén pulsado o activa el micrófono para volver.",
+  "conversation.voice.endedWordsKept": "Llamada terminada. Lo que no se envió está en el cuadro de mensaje.",
+  "conversation.voice.wordsKept":
+    "El agente no recibió tus últimas palabras. Están en el cuadro de mensaje de su chat.",
   "conversation.voice.notSent": "El mensaje no se envió. Vuelve a hablar.",
   "conversation.voice.openSettings": "Ajustes de voz",
   "conversation.voice.replyFailed": "El agente no pudo responder. El chat muestra el motivo.",

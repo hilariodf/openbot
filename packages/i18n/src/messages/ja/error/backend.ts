@@ -134,6 +134,12 @@ export const messages = {
     "このチャンネルのどのメンバーも、要求に応じて圧縮できません。対応しているメンバーは、コンテキストがほぼいっぱいになると自動で圧縮します。",
   "error.backend.channelCompactProviderUnavailable":
     "チャンネルメンバーのプロバイダーが現在動作していません。プロバイダーを更新してから、もう一度チャンネルを圧縮してください。",
+  "error.backend.channelCompactSessionUnavailable":
+    "メンバーは圧縮のためにチャンネルの会話を開けませんでした。チャンネルでメッセージを送ってから、もう一度圧縮してください。",
+  "error.backend.channelCompactStartFailed":
+    "チャンネルメンバーのプロバイダーが圧縮を開始しませんでした。後でもう一度チャンネルを圧縮するか、新しい会話を始めてください。",
+  "error.backend.channelMemberCompactNotStarted":
+    "このエージェントはチャンネルの会話を圧縮できませんでした。チャンネルの他のメンバーは圧縮しました。後でもう一度チャンネルを圧縮してください。",
   "error.backend.channelArchived":
     "メッセージを送信したりタスクを変更したりする前に、このチャンネルを復元してください。",
   "error.backend.channelArchiveRunning": "このチャンネルで実行中の作業を停止してから削除してください。",
@@ -399,6 +405,8 @@ export const messages = {
     "OpenBot が Paper を見つけられませんでした。OpenBot を実行しているコンピューターに Paper Desktop をインストールしてください。Paper Desktop を起動してファイルを開き、もう一度接続してください。または、Paper Desktop なしで使える Paper Cloud アプリを接続してください。",
   "error.backend.mcpProviderLimit":
     "このエージェントが使える MCP サーバーの数には上限があります。このサーバーを使うには、エージェントに不要な MCP サーバーをオフにしてください。",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "「ワークスペースのみ」のエージェントは、作業ディレクトリで MCP サーバーを起動できません。サーバーの作業ディレクトリを空にするか、エージェントの設定で「フルアクセス」を選んでください。",
   "error.backend.mcpRegistrationRefused":
     "サインインサーバーはまだ OpenBot をアプリとして受け付けていません。原因はお使いのアカウントではありません。ローカル MCP サーバーなど、別の方法で接続してください。",
   "error.backend.mcpRegistrationUnavailable":
@@ -428,6 +436,8 @@ export const messages = {
     "OpenBot はこのサーバーのサインイン情報を読み取れませんでした。サーバーのアドレスを確認して、もう一度お試しください。",
   "error.backend.mcpSignInAnswerUnreadable":
     "サインインサーバーから OpenBot が読み取れない応答が返されました。サービスから API キーまたはトークンが提供されている場合は、このサーバーの設定に追加してから、もう一度接続をテストしてください。",
+  "error.backend.mcpSignInMetadataInvalid":
+    "このサーバーから OpenBot が使用できないサインイン情報が返されました。サーバーが自身のアドレスを認識していない可能性があります。サーバーを実行しているアプリでその URL を設定してから、もう一度サインインしてください。または、サービスから API キーまたはトークンが提供されている場合は、ヘッダーに追加してから、もう一度接続をテストしてください。",
   "error.backend.mcpServerExited":
     "サーバーは応答する前に停止しました。ターミナルでコマンドを実行してエラーを確認してください。",
   "error.backend.mcpServerExitedWithOutput": "サーバーは応答する前に停止しました。出力: {detail}",
@@ -460,6 +470,8 @@ export const messages = {
     "{provider} は MCP サーバー {name} を起動できませんでした。マーケットプレイス、アプリで {name} を開いて「接続をテスト」を選択すると、原因を確認できます。",
   "error.backend.mcpServerFailedInProvider":
     "{provider} は MCP サーバー {name} を起動できませんでした。{provider} はこのサーバーのツールを使えません。{provider} はサーバーを自分で起動するため、OpenBot の接続テストは成功することがあります。新しいチャットを開始して、もう一度お試しください。",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "サーバーへのリクエストが多すぎるため、{provider} は MCP サーバー {name} を起動できませんでした。数分待ってから新しいチャットを開始して、もう一度お試しください。",
   "error.backend.mcpServerTimedOutInProvider":
     "サーバーが時間内に応答しなかったため、{provider} は MCP サーバー {name} を起動できませんでした。新しいチャットを開始して、もう一度お試しください。",
   "error.backend.mcpServerUnavailableInProvider":
@@ -486,6 +498,8 @@ export const messages = {
     "このコンピューターの {address} で応答するサーバーがありません。サーバーを起動するか、サーバーを実行するアプリでオンにしてから、もう一度お試しください。",
   "error.backend.mcpServerBlocked":
     "このコンピューターがサーバーへの接続をブロックしました。ファイアウォールまたはセキュリティソフトを確認してから、もう一度お試しください。",
+  "error.backend.mcpServerCookieCheck":
+    "このサーバーは Cookie を設定するブラウザーチェックを求めています。OpenBot はこの Cookie を保持できないため、接続できません。サーバーの所有者にこのアドレスのチェックを外すよう依頼するか、別のアドレスを使ってください。",
   "error.backend.mcpServerIncompatible":
     "このアドレスで応答がありましたが、Streamable HTTP の MCP サーバーではありません。URL を確認し、サーバーを実行するアプリを更新してください。",
   "error.backend.mcpServerKeyNotAccepted":
@@ -616,6 +630,8 @@ export const messages = {
     "このプロファイルが使うコンピューターは公開サイトだけを開きます。ローカルネットワーク上のアドレスは開かないため、ページを開けませんでした。",
   "error.backend.browserCertificateUntrusted":
     "このサイトのセキュリティ証明書が信頼されていないため、ページを開けませんでした。",
+  "error.backend.browserPageKeptOpen":
+    "保存されていない変更があるため、このページは開いたままです。保存するか、タブを閉じて破棄してください。",
   "error.backend.browserLowMemory":
     "このサーバーはメモリーが不足しているため、ブラウザーで新しいタブを開けません。タブを閉じるか、ほかのエージェントの作業が終わるまでお待ちください。",
   "error.backend.browserNoMemory":

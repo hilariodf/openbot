@@ -1442,7 +1442,8 @@ export const messages = {
   "mobile.server.providers.claudeKeyAlternative":
     "또는 Anthropic API 키를 사용하세요. Claude 요금제 없이도 작동하며, Anthropic이 각 요청을 키에 청구합니다.",
   "mobile.server.providers.claudePlanHint": "Claude 로그인에는 Claude Code가 포함된 Claude 요금제가 필요합니다.",
-  "mobile.server.providers.museKeyInUse": "Muse는 로그인이 아닌 이 키를 사용해요. 로그인을 사용하려면 키를 제거하세요.",
+  "mobile.server.providers.museKeyInUse":
+    "Muse Code는 로그인이 아닌 이 키를 사용해요. 로그인을 사용하려면 키를 제거하세요.",
   "mobile.server.providers.sectionUse": "사용",
   "mobile.server.providers.useProvider": "{name} 사용",
   "mobile.server.providers.turnOnToUse": "{name}을(를) 사용하려면 켜세요.",
@@ -1456,6 +1457,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "에이전트를 업데이트할 수 없어요",
   "mobile.server.acpRegistry.removeFailedTitle": "런타임을 제거할 수 없어요",
   "mobile.server.acpRegistry.cancelFailedTitle": "설치를 취소할 수 없어요",
+  "mobile.server.customProviders.tooManyModels":
+    "엔드포인트 하나에는 모델을 {max}개까지만 둘 수 있어요. 이 엔드포인트를 편집해서 필요 없는 모델을 제거하세요.",
   "mobile.server.customProviders.removeFailedTitle": "엔드포인트를 제거할 수 없어요",
   "mobile.server.customProviders.unreadableUnnamed": "이름 없는 엔드포인트",
   "mobile.server.customProviders.unreadable":
@@ -1485,8 +1488,7 @@ export const messages = {
   "mobile.server.mcp.http": "URL (HTTP)",
   "mobile.server.mcp.stdioDescription": "서버가 이 서버의 컴퓨터에서 이 명령을 실행해요.",
   "mobile.server.mcp.httpDescription": "모든 제공자가 HTTP MCP 서버를 사용할 수 있어요.",
-  "mobile.server.mcp.providerLimit":
-    "Claude 및 Codex 전용: 작업 디렉터리가 있는 서버는 다른 제공자에게 제공되지 않아요.",
+  "mobile.server.mcp.providerLimit": "일부 제공자는 작업 디렉터리에서 서버를 시작할 수 없어서 이 서버를 받지 못해요.",
   "mobile.server.mcp.command": "명령",
   "mobile.server.mcp.commandHint": "프로그램만 입력하세요. 뒤에 오는 각 단어는 인수에 넣으세요.",
   "mobile.server.mcp.arguments": "인수",

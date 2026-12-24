@@ -295,6 +295,8 @@ export const messages = {
   "customProvider.list.label": "نقاط النهاية المخصصة",
   "customProvider.list.apiKeySaved": "تم حفظ مفتاح API",
   "customProvider.list.runsOn": "يعمل على {name}",
+  "customProvider.list.tooManyModels":
+    "لا يمكن أن تحتوي نقطة النهاية على أكثر من {max} نموذج. عدّل هذه النقطة وأزل النماذج التي لا تحتاج إليها.",
   "customProvider.list.editLabel": "تعديل {name}",
   "customProvider.list.deleteLabel": "حذف {name}",
   "customProvider.list.confirmTitle": "إزالة {name}؟",

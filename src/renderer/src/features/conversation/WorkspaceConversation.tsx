@@ -47,6 +47,7 @@ import { withHostAccountUsage } from "../agents/host-provider-accounts";
 import { createRemoteAgentAdmin, updateRemoteAgent } from "../agents/remote-agent-admin";
 import { useBrowserTabs } from "../browser/browser-context";
 import { useChannels } from "../channels/channels-context";
+import { useDesktopChatLinks } from "../chat-links/desktop-chat-links";
 import { useConnectors } from "../connectors/connectors-context";
 import { useCustomAgents } from "../custom-agents/custom-agents-context";
 import { useCustomProviders } from "../custom-providers/custom-providers-context";
@@ -93,6 +94,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const connectors = useConnectors();
   const { servers, serversLoaded, activeServer, activeServerSupportsCapability, hostStatus, joinServerOpen } =
     useServers();
+  const chatLinks = useDesktopChatLinks();
   const { select: selectServer } = useServerActions();
   const { serverSettingsOpen, openServerSettings } = useServerSettings();
   const {
@@ -162,6 +164,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     setWaitedUsageLimits,
     failedModels,
     agentFailedModels,
+    agentsWithPoolRoom,
     queues,
   } = useTurns();
 
@@ -514,6 +517,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
       contextStates: threadContextStates,
       onCompactContext: compactTaskContext(),
       onOpenMainMessage: (messageId) => openAgentMessage(agent.id, messageId),
+      chatLinks: platform.landingPreview ? undefined : chatLinks(),
     });
   });
   const openThreadId = () => threads()?.open?.threadId;
@@ -688,6 +692,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         usageLimitAsk={usageLimitAsk()}
         usageLimited={usageLimitsShown() ? usageLimited : undefined}
         providerFailed={usageLimitsShown() ? providerFailed : undefined}
+        poolHasRoom={(agentId) => agentsWithPoolRoom().includes(agentId)}
         browserTakeover={activeBrowserTakeover()}
         activeTurnId={activeAgent() ? activeTurns()[activeAgent()?.id ?? ""] : null}
         subagentTurnId={stoppableSubagentTurn(activeAgent())}

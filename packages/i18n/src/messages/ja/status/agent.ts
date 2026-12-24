@@ -144,6 +144,13 @@ export const messages = {
     "Web を検索できませんでした。実行中の検索が多すぎます。1 分後にもう一度頼んでください。",
   "status.agent.meetSearchFailed":
     "Web 検索が完了しませんでした。もう一度頼んでください。また失敗する場合は、サーバーの設定 → プロバイダーで ChatGPT を確認してください。",
+  "status.agent.meetStepCamera": "アバターカメラを準備しています。",
+  "status.agent.meetStepOpen": "会議を開いています。",
+  "status.agent.meetStepName": "ゲスト名 {guest} を入力しています。",
+  "status.agent.meetStepRequest": "{guest} として Google Meet への参加をリクエストしています。",
+  "status.agent.meetNotStarted": "Google Meet の通話を開始できませんでした。数分後にもう一度お試しください。",
+  "status.agent.meetStoppedAt": "Google Meet は次の手順で停止しました: {detail}",
+  "status.agent.meetStoppedWaiting": "{guest} が参加を待っている間に Google Meet が停止しました。",
   "status.agent.browserOpening": "Web ページを開いています…",
   "status.agent.browserReading": "Web ページを読み取っています…",
   "status.agent.browserClicking": "Web ページをクリックしています…",

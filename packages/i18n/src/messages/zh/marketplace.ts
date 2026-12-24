@@ -430,7 +430,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "我的笔记里关于这个项目的决定是怎么写的？",
   "marketplace.plugin.obsidian.prompt.save": "把这个决定作为新笔记保存到我的仓库。",
   "marketplace.plugin.obsidian.prompt.log": "把今天工作的总结添加到我的“工作日志”笔记中。",
-  "marketplace.plugin.obsidian.hint.apiKey": "在 Obsidian 中打开 Settings > Local REST API，然后复制 API 密钥。",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    "在 Obsidian 中打开 设置 > 社区插件 > 浏览，安装并启用 Adam Coddington 的“Local REST API with MCP”。然后从该插件的设置中复制 API 密钥。",
   "marketplace.plugin.resend.tagline": "事务邮件",
   "marketplace.plugin.resend.description":
     "Resend 让智能体通过一个 API 发送事务邮件并检查送达情况。Resend 控制台中的 API 密钥会作为一个环境变量传给本地服务器。",

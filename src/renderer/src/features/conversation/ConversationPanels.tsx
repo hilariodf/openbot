@@ -184,7 +184,7 @@ interface VoicePillPresence {
 
 function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversationKind; ports?: LivePorts }) {
   const controller = useConversationController();
-  const { props, channel, startVoiceConversation, endVoiceConversation } = useConversationViewScope();
+  const { props, channel, startVoiceConversation, endVoiceConversation, keepSpokenWords } = useConversationViewScope();
   const agentId = untrack(() => conversationOwnerId(props));
   if (!agentId) return null;
   const serverId = untrack(() => props.server?.id ?? LOCAL_SERVER_ID);
@@ -209,7 +209,11 @@ function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversat
         ports?.codex ? { ...live, port: ports.codex } : { ...live, onCodexMissing: switchToOwnVoice },
       );
     if (kind === "gemini-live")
-      return createGeminiLiveConversation({ ...live, ...(ports?.gemini ? { port: ports.gemini } : {}) });
+      return createGeminiLiveConversation({
+        ...live,
+        keepWords: (words) => keepSpokenWords({ agentId, serverId }, words),
+        ...(ports?.gemini ? { port: ports.gemini } : {}),
+      });
     return startVoiceConversation(agentId, startMuted);
   });
   const controls = useVoiceControls(conversation);

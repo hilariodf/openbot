@@ -116,6 +116,8 @@ export const messages = {
     "このエージェントのタスクが実行中です。プロバイダーを変更する前に、タスクの完了を待つか、タスクを停止してください。",
   "error.agent.waitBeforeClearContext":
     "新しいチャットを始める前に、実行中のターンとキューが終わるまでお待ちください。",
+  "error.agent.stopBeforeClearContext":
+    "エージェントが作業中か、キューにメッセージが待機しています。エージェントを停止して待機中のメッセージを削除するか、終わるまで待ってください。その後、新しいチャットを始めてください。",
   "error.agent.waitBeforeCompactContext":
     "コンテキストを圧縮する前に、実行中のターンとキューが終わるのを待ってください。",
   "error.agent.waitBeforeDeleteHistory": "履歴を削除する前に、実行中のターンとキューが終わるまでお待ちください。",
@@ -138,6 +140,8 @@ export const messages = {
     "このエージェントが使用していたエンドポイントは削除されました。別のモデルを選択してください。",
   "error.agent.turnStalled":
     "{provider} が応答しなくなったため、OpenBot はこのターンを終了しました。メッセージをもう一度送信するか、別のモデルを選択してください。",
+  "error.agent.endpointUnreachable":
+    "このエージェントを実行しているコンピューターが {provider} に接続できないため、OpenBot はこのターンを終了しました。{provider} が動作していて、このコンピューターから接続できることを確認するか、別のモデルを選択してください。",
   "error.agent.stepStalled":
     "ステップ「{detail}」が長い間進まなかったため、OpenBot はこのターンを終了しました。メッセージをもう一度送信してください。",
   "error.agent.promptCancelled":

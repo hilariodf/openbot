@@ -17,6 +17,7 @@ export type WindowPage =
   | "workflows"
   | "usage"
   | "library"
+  | "game-studio"
   | "crm"
   | "email"
   | "dashboard"
@@ -250,6 +251,11 @@ const context = createSimpleContext({
         leavePricing();
         const serverId = activeServerId();
         if (serverId) usage.openCrm(serverId, source, connectors);
+      },
+      openGameStudio(source: HTMLElement | null) {
+        leavePricing();
+        const serverId = activeServerId();
+        if (serverId) usage.openGameStudio(serverId, source);
       },
       openEmail(source: HTMLElement | null) {
         leavePricing();

@@ -7,6 +7,7 @@ declare namespace chrome {
       remove(keys: string | string[]): Promise<void>;
     }
     const local: StorageArea;
+    const session: StorageArea;
     interface StorageChange {
       oldValue?: StoredValue;
       newValue?: StoredValue;
@@ -122,6 +123,7 @@ declare namespace chrome {
   export namespace tabs {
     interface Tab {
       id?: number;
+      openerTabId?: number;
       url?: string;
       title?: string;
       active: boolean;

@@ -115,6 +115,8 @@ export const messages = {
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.waitBeforeClearContext":
     "Attendi che il turno attivo e la coda finiscano prima di iniziare una nuova chat.",
+  "error.agent.stopBeforeClearContext":
+    "L'agente sta lavorando o ci sono messaggi in attesa nella sua coda. Ferma l'agente e rimuovi i messaggi in attesa, oppure attendi che finisca. Poi inizia una nuova chat.",
   "error.agent.waitBeforeCompactContext":
     "Attendi la fine del turno attivo e della coda prima di compattare il contesto.",
   "error.agent.waitBeforeDeleteHistory":
@@ -138,6 +140,8 @@ export const messages = {
     "L’endpoint usato da questo agente è stato rimosso. Scegli un altro modello per l’agente.",
   "error.agent.turnStalled":
     "{provider} ha smesso di rispondere, quindi OpenBot ha terminato questo turno. Invia di nuovo il messaggio o scegli un altro modello.",
+  "error.agent.endpointUnreachable":
+    "Il computer che esegue questo agente non riesce a connettersi a {provider}, quindi OpenBot ha terminato questo turno. Verifica che {provider} sia in esecuzione e che questo computer possa raggiungerlo, o scegli un altro modello.",
   "error.agent.stepStalled":
     "Il passaggio «{detail}» non è andato avanti per molto tempo, quindi OpenBot ha terminato questo turno. Invia di nuovo il messaggio.",
   "error.agent.promptCancelled":

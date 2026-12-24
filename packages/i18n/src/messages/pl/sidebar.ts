@@ -57,6 +57,7 @@ export const messages = {
   "sidebar.topbar.forward": "Dalej",
   "sidebar.topbar.forwardTo": "Przejdź do {name}",
   "sidebar.empty.noAgents": "Brak agentów",
+  "sidebar.empty.notConnected": "Brak połączenia",
   "sidebar.empty.firstAgent": "Utwórz pierwszego agenta",
   "sidebar.section.layoutUnsupported": "Ten serwer nie obsługuje zmian układu paska bocznego.",
   "sidebar.section.actions": "Akcje folderu",

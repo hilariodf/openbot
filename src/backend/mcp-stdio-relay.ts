@@ -25,6 +25,7 @@ import {
   type McpToolArguments,
   type McpToolCallResult,
 } from "./mcp-probe";
+import { withResourceLinksAsText } from "./mcp-resource-links";
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
@@ -39,6 +40,7 @@ export interface StdioMcpLaunch {
   onStartAbandoned?: () => void;
   leftSessionGraceMs?: number;
   launchProcess?: ProcessLaunch | undefined;
+  resourceLinksAsText?: true | undefined;
 }
 
 export type RelayedMcpToolOutcome = { result: McpToolCallResult } | { error: string };
@@ -458,7 +460,8 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           continue;
         }
       }
-      void output.transport?.send(message).catch(() => undefined);
+      const relayed = launch.resourceLinksAsText ? withResourceLinksAsText(message) : message;
+      void output.transport?.send(relayed).catch(() => undefined);
     }
   });
   child.stdin?.on("error", () => undefined);

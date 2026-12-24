@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": [
+      "Aktualisiere deinen verbundenen Server auf 0.96.0, um die neuen Serverfunktionen und Korrekturen zu nutzen."
+    ],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Erstelle deine eigene App oder dein eigenes Spiel in App Studio. Sag, was du willst, starte es sofort und teile es mit einem Link. App Studio ist experimentell.",
+          "Lege in den Servereinstellungen unter Vault ein Limit pro Zahlung und pro Tag für eine gespeicherte Karte fest. Agenten zahlen dann auf den freigegebenen Websites ohne Nachfrage, bis zu diesen Limits.",
+          "Lass Proaktivität deinen Kalender prüfen. Verbinde Google Calendar oder Outlook Calendar in Apps und aktiviere dann „Kalendertermine prüfen“ in Einstellungen › Proaktivität › Quellen.",
+          "Wähle, welche Agenten GitHub nutzen können. Öffne Marktplatz › Apps › GitHub › Agenten.",
+          "Räume alte Daten automatisch auf. Aktiviere „Automatisch aufräumen“ in Servereinstellungen › Speicher. Die Funktion ist aus, bis du sie einschaltest.",
+          "Beende ein Sprachgespräch mit deiner Stimme. Sag „tschüss“ oder „auflegen“."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Eine gespeicherte Karte ohne Limit fragt dich jetzt vor jeder Zahlung. Früher konnten Agenten sie auf einer freigegebenen Website ohne Nachfrage erneut nutzen.",
+          "Wenn du einen Agenten löschst, löscht OpenBot auch den Chatverlauf, den Claude, Pi und OpenCode für ihn speichern.",
+          "OpenBot startet schneller und hat eine neue Startanimation. Du kannst die Animation in Einstellungen › Darstellung ausschalten.",
+          "Die Karten in einem Chat haben jetzt ein einheitliches Design. Eine beantwortete Karte wird zu einer kurzen Zeile mit deiner Antwort.",
+          "Agenten können Dateien mit mehr als 100 MB auf Websites im Browser hochladen, zum Beispiel ein langes Video."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Auf einem Mac mit wenig Arbeitsspeicher warten neue Nachrichten an Agenten jetzt in der Warteschlange. Früher konnten Agenten den ganzen Arbeitsspeicher belegen, bis der Mac einfror.",
+          "Eine Routine-Ausführung geht nicht mehr verloren, wenn die OpenBot-Datenbank beschäftigt ist.",
+          "Ein OpenCode-Chat schlägt nicht mehr bei jeder Nachricht fehl, nachdem der Modellanbieter eine Nachricht abgelehnt hat.",
+          "Ein beschädigter eigener Anbieter blendet nicht mehr alle deine anderen eigenen Anbieter aus.",
+          "Wenn du auf einer Genehmigungskarte „Ablehnen“ wählst, startet der Agent nicht mehr von selbst neu.",
+          "Du kannst eigene Dateien auf eine Website im Browser eines Servers hochladen.",
+          "Ein Anmeldecode per E-Mail gilt jetzt 60 Minuten. Vorher galt er nur 10 Minuten."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

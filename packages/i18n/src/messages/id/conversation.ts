@@ -57,6 +57,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} dimulai saat utas samping selesai. Sampai saat itu, pesan baru menunggu.",
   "conversation.header.modelKeepRunning": "Pertahankan {running}",
+  "conversation.header.modelSwitching": "Beralih…",
   "conversation.sidePanel.label": "Panel samping",
   "conversation.sidePanel.open": "Buka panel samping",
   "conversation.sidePanel.close": "Tutup panel samping",
@@ -148,7 +149,7 @@ export const messages = {
   "conversation.sidePanel.pane.subagent": "Subagen",
   "conversation.sideQuestion.emptyTitle": "Tanyakan tentang obrolan ini",
   "conversation.sideQuestion.emptyBody":
-    "{name} membaca obrolan ini untuk menjawab. Isi percakapan di sini tidak masuk ke obrolan tersebut.",
+    "{name} membaca obrolan ini untuk menjawab. Isi percakapan di sini tidak masuk ke obrolan tersebut. Pertanyaan dan jawaban ini bersifat sementara dan tidak disimpan oleh OpenBot. Untuk menyimpan jawaban, ajukan pertanyaannya di utas.",
   "conversation.sideQuestion.messages": "Pesan pertanyaan sampingan",
   "conversation.sideQuestion.placeholder": "Ajukan pertanyaan sampingan",
   "conversation.sideQuestion.send": "Ajukan pertanyaan sampingan",
@@ -161,6 +162,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Berpikir",
   "conversation.voice.phase.speaking": "Berbicara",
   "conversation.voice.phase.offline": "Tidak terhubung",
+  "conversation.voice.phase.ended": "Panggilan berakhir",
   "conversation.voice.mute": "Bisukan mikrofon",
   "conversation.voice.talkMode": "Cara berbicara",
   "conversation.voice.talkMode.open": "Mikrofon terbuka",
@@ -183,6 +185,10 @@ export const messages = {
   "conversation.voice.start": "Mulai percakapan suara",
   "conversation.voice.end": "Akhiri percakapan suara",
   "conversation.voice.error": "Percakapan suara gagal dimulai.",
+  "conversation.voice.ended": "Panggilan berakhir. Tahan untuk bicara atau bunyikan mikrofon untuk mulai lagi.",
+  "conversation.voice.endedWordsKept": "Panggilan berakhir. Kata-kata yang belum terkirim ada di kotak pesan.",
+  "conversation.voice.wordsKept":
+    "Agen tidak menerima kata-kata terakhir Anda. Kata-kata itu ada di kotak pesan obrolannya.",
   "conversation.voice.notSent": "Pesan tidak terkirim. Silakan bicara lagi.",
   "conversation.voice.openSettings": "Pengaturan suara",
   "conversation.voice.replyFailed": "Agen tidak dapat menjawab. Alasannya ada di obrolan.",

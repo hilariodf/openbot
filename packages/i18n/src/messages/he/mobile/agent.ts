@@ -189,6 +189,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "לא ניתן לשמור את השינויים. יש לנסות שוב.",
   "mobile.agent.record.testFailed": "לא ניתן להתחיל את ריצת הבדיקה.",
   "mobile.agent.record.memory": "זיכרון",
+  "mobile.agent.record.memoryTooLong":
+    "קצרו את הזיכרון ל־{limit} תווים, או חלקו אותו לכמה זיכרונות. זיכרון ארוך יותר לא נשמר.",
   "mobile.agent.record.deleteMemoryTitle": "למחוק את הזיכרון?",
   "mobile.agent.record.deleteMemoryBody": "הזיכרון הזה יוסר.",
   "mobile.agent.record.deleteMemory": "מחיקת זיכרון",
@@ -361,6 +363,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "מרבי",
   "mobile.agent.runtime.effort.ultra": "אולטרה",
   "mobile.agent.runtime.effort.persistent": "מתמשך",
+  "mobile.agent.runtime.effortFixed": "{effort}, נקבע על ידי {provider}",
   "mobile.agent.runtime.loadingModels": "טוען מודלים…",
   "mobile.agent.runtime.noModels": "אין מודלים זמינים לספק הזה.",
   "mobile.agent.runtime.searchModels": "חיפוש מודלים",

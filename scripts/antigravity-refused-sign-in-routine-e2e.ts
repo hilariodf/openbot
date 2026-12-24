@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, type WorkflowStep } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import {
   idleAgentBrowser,
@@ -28,10 +28,14 @@ const FASTER_WAITS_MS = new Map([
   [60_000, 1_000],
 ]);
 const ROUTINE_WAITS_MS = new Set([5 * 60_000, 15 * 60_000, 30 * 60_000]);
+const IDLE_SESSION_MS = 5 * 60_000;
+let closesIdleSessions = false;
 const nativeSetTimeout = globalThis.setTimeout;
 function fasterSetTimeout(...args: Parameters<typeof setTimeout>) {
   const [handler, delay, ...rest] = args;
   const routineWait = ROUTINE_WAITS_MS.has(delay ?? 0) && new Error().stack?.includes("routine-start-retry");
+  if (closesIdleSessions && delay === IDLE_SESSION_MS && new Error().stack?.includes("idle-thread-pool"))
+    return nativeSetTimeout(handler, 200, ...rest);
   return nativeSetTimeout(handler, routineWait ? 1_000 : (FASTER_WAITS_MS.get(delay ?? 0) ?? delay), ...rest);
 }
 Object.defineProperty(globalThis, "setTimeout", { value: fasterSetTimeout, configurable: true, writable: true });
@@ -54,6 +58,7 @@ const ENDED_LINE =
 interface LogEntry {
   method: string;
   refused?: boolean;
+  text?: string;
 }
 
 interface RunReport {
@@ -64,9 +69,15 @@ interface RunReport {
 
 const report: {
   passed: boolean;
-  networkReturns?: RunReport & { chatWhileRefused: string };
+  networkReturns?: RunReport & { chatWhileRefused: string; startWait: WorkflowStep["startWait"] | null };
   networkStays?: RunReport;
   signInEnded?: RunReport & { providerWhileWaiting: string; statusWhileWaiting: string; refusalsBeforeSignIn: number };
+  teammateReplies?: {
+    networkReturns: string;
+    networkStays: string;
+    promptsWithReturnedReply: number;
+    promptsWithMissedReply: number;
+  };
   error?: string;
 } = { passed: false };
 
@@ -129,6 +140,9 @@ try {
 
   await writeFile(refused, NETWORK_LINE);
   const returning = await startRun("Network returns");
+  const startWait = await waitForProvider("the reason of the wait", () => agents.deliveryStartWait(returning), 60_000);
+  assert.equal(startWait.provider, "Gemini", "The wait names the provider.");
+  assert.ok(startWait.retryAt && Date.parse(startWait.retryAt) > Date.now(), "The wait has the time of the next try.");
   await waitForProvider("more refusals than the quick tries", async () => (await refusals()) >= 10, 60_000);
   assert.equal(geminiState(), "available", "Gemini stays signed in while Google cannot be reached.");
   const chat = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Are you there?" }));
@@ -136,7 +150,8 @@ try {
   const chatWhileRefused = await waitForProvider("the chat message to end", () => ended(chatId), 60_000);
   assert.equal(chatWhileRefused, "completed", "The open chat answers while new processes cannot reach Google.");
   await rm(refused);
-  report.networkReturns = { ...(await result(returning, 0)), chatWhileRefused };
+  report.networkReturns = { ...(await result(returning, 0)), chatWhileRefused, startWait };
+  assert.equal(agents.deliveryStartWait(returning), null, "A run that ended has no wait.");
   assert.equal(report.networkReturns.status, "completed", "The run finishes when the network returns.");
 
   await writeFile(refused, NETWORK_LINE);
@@ -161,6 +176,94 @@ try {
   await runCauseEffect(agents.refreshProvider("antigravity"));
   report.signInEnded = { ...whileWaiting, ...(await result(waiting, beforeEnded)) };
   assert.equal(report.signInEnded.status, "completed", "The waiting run starts after the sign-in.");
+
+  const mate = await runCauseEffect(
+    agents.createAgent({
+      name: "Mate",
+      description: "Answers the other agent.",
+      avatarSeed: "mate",
+      avatarHue: null,
+      provider: "antigravity",
+      model: "gemini-3-flash",
+      initialMessage: "Hello.",
+    }),
+  );
+  const promptsWith = async (text: string) =>
+    (await readJsonl<LogEntry>(log)).filter((entry) => entry.text?.includes(text)).length;
+  const promptSent = (text: string) =>
+    waitForProvider(`the prompt "${text}"`, async () => (await promptsWith(text)) > 0, 30_000);
+  const replyWhileRefused = async (text: string) => {
+    closesIdleSessions = true;
+    const task = await runCauseEffect(agents.startTask({ agentId: agent.id, text: `Ask for ${text}` }));
+    await promptSent(`Ask for ${text}`);
+    await waitForProvider("the side thread to close", () => !mailbox.taskBusy(agent.id, task.id));
+    await new Promise((closed) => nativeSetTimeout(closed, 1_000));
+    closesIdleSessions = false;
+    const request = await runCauseEffect(
+      mailbox.enqueue({
+        sender: { kind: "agent", agentId: agent.id },
+        recipientAgentIds: [mate.id],
+        text: `Give ${text}`,
+        senderTaskId: task.id,
+      }),
+    );
+    await writeFile(refused, NETWORK_LINE);
+    const reply = await runCauseEffect(
+      mailbox.enqueue({
+        sender: { kind: "agent", agentId: mate.id },
+        recipientAgentIds: [agent.id],
+        text,
+        replyToMessageId: request.messageId,
+        expectsReply: false,
+        taskId: task.id,
+      }),
+    );
+    await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Start the queue." }));
+    return { taskId: task.id, replyId: reply.deliveries[0]?.id ?? "" };
+  };
+
+  const beforeReply = await refusals();
+  const allTries = async (since: number) => (await refusals()) - since >= 32;
+  const returned = await replyWhileRefused("the returned result");
+  await waitForProvider(
+    "more refusals than the quick tries",
+    async () => (await refusals()) - beforeReply >= 20,
+    20_000,
+  );
+  await rm(refused);
+  await waitForProvider("the reply to finish", () => ended(returned.replyId) === "completed", 60_000);
+  const networkReturns = delivery(returned.replyId)?.status ?? "missing";
+  assert.equal(networkReturns, "completed", "A teammate's reply wakes the agent when the network returns.");
+
+  const beforeMissed = await refusals();
+  const missed = await replyWhileRefused("the missed result");
+  await waitForProvider("all tries of the reply", () => allTries(beforeMissed), 60_000);
+  const networkStays = await waitForProvider("the reply to fail", () => ended(missed.replyId), 60_000);
+  assert.equal(networkStays, "failed", "The reply ends when the network never returns.");
+  await rm(refused);
+  for (const text of ["First message after the reply", "Second message after the reply"]) {
+    await runCauseEffect(agents.sendMessage({ agentId: agent.id, text, taskId: missed.taskId }));
+    await promptSent(text);
+    await waitForProvider("the side thread to finish", () => !mailbox.taskBusy(agent.id, missed.taskId));
+  }
+  const replyPrompts = (await readJsonl<LogEntry>(log)).filter(
+    (entry) => entry.text?.includes("Message from OpenBot teammate Mate") && entry.text.includes("the returned result"),
+  );
+  const givenWith = (await readJsonl<LogEntry>(log)).filter(
+    (entry) => entry.text?.includes("could not start your turn for them") && entry.text.includes("the missed result"),
+  );
+  report.teammateReplies = {
+    networkReturns,
+    networkStays,
+    promptsWithReturnedReply: replyPrompts.length,
+    promptsWithMissedReply: givenWith.length,
+  };
+  assert.equal(report.teammateReplies.promptsWithReturnedReply, 1, "The agent gets the reply one time.");
+  assert.equal(givenWith.length, 1, "The next turn gives the missed reply, and the turn after it does not.");
+  assert.ok(
+    givenWith[0]?.text?.includes("First message after the reply"),
+    "The missed reply comes with the next turn.",
+  );
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

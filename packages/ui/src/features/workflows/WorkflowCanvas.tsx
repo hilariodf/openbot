@@ -746,6 +746,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     },
     status: statusOf,
     waiting: waitingOf,
+    startWait: (id) => (waitingOf(id) ? runStateOf(id)?.step.startWait : undefined),
     startedAt: startedAtOf,
     progress: (id) => {
       const agentId = statusOf(id) === "running" && !waitingOf(id) ? runStateOf(id)?.step.agentId : null;

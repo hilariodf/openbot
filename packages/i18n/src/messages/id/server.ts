@@ -442,6 +442,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Tampilkan halaman CRM kepada pemilik dan admin, izinkan agen membaca CRM, dan sinkronkan Stripe. Data tetap tersimpan saat fitur ini dinonaktifkan.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Tampilkan App Studio kepada semua anggota server ini. Mereka dapat membuat aplikasi lewat chat. Aplikasi tetap tersimpan saat fitur ini dinonaktifkan. Anggota di komputer lain melihat perubahan saat terhubung kembali.",
+  "server.settings.appStudioLoadFailed": "Tidak dapat memuat pengaturan App Studio server ini.",
   "server.settings.backgroundCompaction": "Pemadatan di latar belakang",
   "server.settings.backgroundCompactionDescription":
     "Agen Claude dan Pi menyiapkan pemadatan sambil bekerja agar obrolan panjang tidak perlu menunggu. Setiap persiapan pemadatan memerlukan satu panggilan tambahan ke model.",

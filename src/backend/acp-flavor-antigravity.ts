@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { RequestError } from "@agentclientprotocol/sdk";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { type SourceMessages, sourceText } from "@openbot/i18n/source";
-import type { CauseCode } from "@openbot/telemetry";
-import { type AcpFlavor, ANTIGRAVITY_GOAL_MARKERS, shownFailureDetail } from "./acp-flavor";
+import { type CauseCode, isForbiddenReply } from "@openbot/telemetry";
+import { type AcpFlavor, ANTIGRAVITY_GOAL_MARKERS, antigravityModelRefused, shownFailureDetail } from "./acp-flavor";
 import { NETWORK_FAILURE_TEXT } from "./acp-sign-in";
 import { isStepListTool, stepListPlan } from "./agent/plan-updates";
 import {
@@ -179,13 +179,8 @@ function geminiTurnFailureCause(answer: string, reachedModel: boolean): CauseCod
   if (geminiMcpLoadFailure(answer.replace(GEMINI_WARNING_ANSWER, "")) !== null) return null;
   const { key } = geminiAnswerFailure(answer);
   if (key && key !== "error.provider.antigravityServiceFailure") return GEMINI_FAILURE_CAUSES[key] ?? null;
+  if (isForbiddenReply(answer)) return "permission";
   return reachedModel && GEMINI_NOT_FOUND.test(answer) ? "provider_unavailable" : null;
-}
-
-const GEMINI_UNKNOWN_MODEL_ID = /^Unknown model ID: \S+$/u;
-
-function antigravityModelRefused(error: RequestError): boolean {
-  return error.code === -32602 && GEMINI_UNKNOWN_MODEL_ID.test(error.message.trim());
 }
 
 const GEMINI_INTERNAL_ERROR_PREFIX = /^(?:RequestError:\s*)?Internal error:\s*/u;
@@ -377,6 +372,17 @@ function antigravityNoModels(argv: readonly string[], process: { pid: number | n
   return sourceText("error.provider.geminiNoModels");
 }
 
+export function geminiRefusedAccount(reason: string | null | undefined): boolean {
+  return (
+    reason === sourceText("error.provider.geminiModelsVerifyAccount") ||
+    reason === sourceText("error.provider.geminiModelsAccountRefused")
+  );
+}
+
+export function geminiAccountWithoutModels(reason: string | null | undefined): reason is string {
+  return reason === sourceText("error.provider.geminiNoModels") || geminiRefusedAccount(reason);
+}
+
 function antigravityLastPromptLog(
   argv: readonly string[],
   sessionId: string,
@@ -556,6 +562,7 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   relayStdioMcpServers: "unconfined",
   mcpToolCallLimitMs: 180_000,
   ignoresMcpProgress: true,
+  mcpResourceLinksAsText: true,
   mcpListLimit: { ms: 5_000, since: "1.5.11" },
   sessionMeta: { antigravity: { disabledTools: ["schedule", "run_workflow"] } },
   approvedEditSweep: /^\s*Tool call was approved but never executed\.?\s*$/u,
@@ -630,4 +637,5 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   trailingAnswerMarkers: ANTIGRAVITY_GOAL_MARKERS,
   inventedPrompt: matchAntigravityPrompt,
   noModelsAfterRetry: antigravityNoModels,
+  accountWithoutModels: geminiAccountWithoutModels,
 };

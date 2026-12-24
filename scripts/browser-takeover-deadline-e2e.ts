@@ -102,6 +102,7 @@ function preparedSecret(): PreparedBrowserSecret {
     agentScriptedOrigin: false,
     agentScriptTabs: [],
     vaultFillable: false,
+    newPassword: false,
     withCode: false,
     submit: (secret) =>
       fillFailure
@@ -881,7 +882,7 @@ try {
     assert.equal(waiting.status, "waiting");
     assert.equal(waiting.success, true, "the agent got a failed call");
     assert(!client.answers.has(secretId), "a form with a secret field answered its call");
-    assert(!client.answers.has(noDeadlineId), "a card with no provider deadline answered its call");
+    assert(!client.answers.has(noDeadlineId), "a card with no provider deadline answered its call too early");
     const card = () => cardRegistry.runtimeAttention().pendingPrompts.find((prompt) => prompt.requestId === id);
     assert.equal(card()?.detached, true);
     cardRegistry.clearForTurn(THREAD, "turn-card-3", true);
@@ -1189,8 +1190,31 @@ try {
     });
     const answer = answerOf(await client.answered(id));
     assert.equal(answer.status, "waiting");
+    assert.match(answer.next ?? "", /do the work in this turn. Your final reply must say that you had no answer/);
     assert.equal(limited.runtimeAttention().pendingPrompts[0]?.detached, true);
     limited.clearForTurn(THREAD, "turn-limit-7", false);
+    return answer;
+  });
+
+  await step("a question that the provider stops before the limit does not tell the agent to assume", async () => {
+    const id = nextRequest++;
+    limited.surfaceDynamicPrompt(client, {
+      id,
+      method: "item/tool/call",
+      detachAfterMs: 1,
+      params: {
+        threadId: THREAD,
+        turnId: "turn-limit-early",
+        callId: `call-${id}`,
+        namespace: "openbot",
+        tool: "ask_user",
+        arguments: { questions: [{ id: "q1", header: "Plan", question: "Which plan?" }] },
+      },
+    });
+    const answer = answerOf(await client.answered(id));
+    assert.equal(answer.status, "waiting");
+    assert.doesNotMatch(answer.next ?? "", /assumed/);
+    limited.clearForTurn(THREAD, "turn-limit-early", false);
     return answer;
   });
 
@@ -1251,6 +1275,7 @@ try {
     );
     assert.deepEqual(result.answers, {});
     assert.match(result.note ?? "", /answer arrives as the user's next message/);
+    assert.match(result.note ?? "", /do the work in this turn. Your final reply must say that you had no answer/);
     assert.equal(limited.runtimeAttention().pendingPrompts[0]?.detached, true, "the card closed at the limit");
     assert.equal(limited.hasAttentionForTurn(THREAD, "turn-limit-10"), false, "the turn still waits");
     limited.clearForTurn(THREAD, "turn-limit-10", true);
@@ -1313,6 +1338,160 @@ try {
     assert.match(releasedAnswers.at(-1) ?? "", /Use the new plan\?[\s\S]*Yes/);
     limited.expireDetached(AGENT, THREAD);
     return { lateAnswer: releasedAnswers.at(-1) };
+  });
+
+  const confirmSpec = (title: string): UiBlockSpec => ({
+    type: "confirm",
+    title,
+    actions: [
+      { id: "send", label: "Send", style: "primary" },
+      { id: "skip", label: "Not now" },
+    ],
+  });
+  const showConfirm = async (turnId: string, title: string) => {
+    const id = nextRequest++;
+    limited.surfaceUiBlock(
+      client,
+      {
+        id,
+        method: "item/tool/call",
+        params: { threadId: THREAD, turnId, callId: `call-${id}`, namespace: "openbot", tool: "ask_ui" },
+      },
+      { blockId: `block-${id}`, spec: confirmSpec(title) },
+    );
+    const waiting = answerOf(await client.answered(id));
+    assert.equal(waiting.status, "waiting");
+    assert.equal(limited.hasAttentionForTurn(THREAD, turnId), false, "the turn still waits for the card");
+    limited.clearForTurn(THREAD, turnId, true);
+    return { id, waiting };
+  };
+  const openPrompts = () => limited.pendingPrompts().map((prompt) => Number(prompt.requestId));
+  const pressSend = (id: number, title: string) =>
+    runCauseEffect(
+      limited.respondToPrompt(
+        { requestId: id, answers: uiBlockAnswersFromResponse(confirmSpec(title), { actionId: "send" }) },
+        { sender: { id: "owner", name: "Ada" }, privileged: true },
+      ),
+    );
+
+  await step("a confirm card leaves its turn at the limit and stays open when newer cards show", async () => {
+    const first = await showConfirm("turn-card-limit-1", "Send the reply to Ana?");
+    assert.match(first.waiting.next ?? "", /stays open when you show another card/);
+    assert.match(first.waiting.next ?? "", /No answer is not an approval/);
+    assert.doesNotMatch(first.waiting.next ?? "", /assumed/);
+    const second = await showConfirm("turn-card-limit-2", "Send the reply to Ben?");
+    assert.deepEqual(openPrompts(), [first.id, second.id], "the newer card closed the older card");
+    await askQuestion(limited, "turn-card-limit-3", false);
+    limited.clearForTurn(THREAD, "turn-card-limit-3", true);
+    assert.equal(openPrompts().length, 3, "a question closed a confirm card");
+    const before = releasedAnswers.length;
+    await pressSend(first.id, "Send the reply to Ana?");
+    assert.deepEqual(releasedAnswers.slice(before), ["> Send the reply to Ana?\n\nSend"]);
+    const third = await showConfirm("turn-card-limit-4", "Send the reply to Ben?");
+    assert.deepEqual(openPrompts(), [third.id], "the same card stayed open two times, or the old question stayed open");
+    limited.closeDetachedForUserMessage(AGENT, THREAD);
+    assert.deepEqual(openPrompts(), [], "a message of the user left the card open");
+    return { waiting: first.waiting, lateAnswer: releasedAnswers.at(-1) };
+  });
+
+  const showEmail = (turnId: string, title: string, run: () => Promise<void>) => {
+    const id = nextRequest++;
+    limited.surfaceUiBlock(
+      client,
+      {
+        id,
+        method: "item/tool/call",
+        params: { threadId: THREAD, turnId, callId: `call-${id}`, namespace: "openbot", tool: "send_email" },
+      },
+      {
+        blockId: `block-${id}`,
+        spec: confirmSpec(title),
+        confirmed: {
+          sendsEmail: true,
+          actionId: "send",
+          run: () => Effect.promise(run).pipe(Effect.as({ status: "sent" })),
+        },
+      },
+    );
+    return id;
+  };
+
+  await step("an email that is being sent at the limit gives its result to the waiting call", async () => {
+    const sending = Promise.withResolvers<void>();
+    const id = showEmail("turn-email-1", "Email Ana?", () => sending.promise);
+    const pressed = pressSend(id, "Email Ana?");
+    await askQuestion(limited, "turn-email-1b", false);
+    assert.equal(client.answers.has(id), false, "the card left its turn while the email was being sent");
+    const before = releasedAnswers.length;
+    sending.resolve();
+    await pressed;
+    const result = answerOf(await client.answered(id));
+    assert.equal(result.status, "sent");
+    assert.equal(releasedAnswers.length, before, "the agent got the answer two times");
+    limited.expireDetached(AGENT, THREAD);
+    return result;
+  });
+
+  await step("an unanswered email card tells the agent not to send again, and a newer card closes it", async () => {
+    let sent = 0;
+    const id = showEmail("turn-email-2", "Email Ben?", async () => {
+      sent += 1;
+    });
+    const waiting = answerOf(await client.answered(id));
+    assert.equal(waiting.status, "waiting");
+    assert.match(waiting.next ?? "", /the answer arrives after the action is done, so do not do it/);
+    limited.clearForTurn(THREAD, "turn-email-2", true);
+    const corrected = await showConfirm("turn-email-3", "Email Ben the corrected amount?");
+    assert.deepEqual(openPrompts(), [corrected.id], "the old email card stayed open");
+    await assert.rejects(pressSend(id, "Email Ben?"));
+    assert.equal(sent, 0, "the old email was sent");
+    limited.expireDetached(AGENT, THREAD);
+    return waiting;
+  });
+
+  await step("a live question of a subagent is reported before open cards", async () => {
+    const cards: number[] = [];
+    for (const name of ["Ana", "Ben", "Cleo", "Dan"])
+      cards.push((await showConfirm(`turn-sub-${name}`, `Send the note to ${name}?`)).id);
+    const id = nextRequest++;
+    limited.surfaceDynamicPrompt(client, {
+      id,
+      method: "item/tool/call",
+      subagent: true,
+      params: {
+        threadId: THREAD,
+        turnId: "turn-sub-live",
+        callId: `call-${id}`,
+        namespace: "openbot",
+        tool: "ask_user",
+        arguments: { questions: [{ id: "q1", header: "Code", question: "Which code?", isSecret: true }] },
+      },
+    });
+    for (const name of ["Eva", "Fay", "Gus", "Hal"])
+      cards.push((await showConfirm(`turn-sub-${name}`, `Send the note to ${name}?`)).id);
+    const reported = limited.runtimeAttention().pendingPrompts.map((prompt) => Number(prompt.requestId));
+    assert.deepEqual(reported, [id, ...cards.slice(-3)], "the report left out the question of the subagent");
+    limited.expireDetached(AGENT, THREAD);
+    return { reported: reported.length };
+  });
+
+  await step("open cards leave room for a request that holds a turn", async () => {
+    const cards: number[] = [];
+    for (const name of ["Ana", "Ben", "Cleo", "Dan", "Eva"])
+      cards.push((await showConfirm(`turn-room-${name}`, `Send the reply to ${name}?`)).id);
+    const secretId = nextRequest;
+    const secret = askQuestion(limited, "turn-room-live", true);
+    const report = limited.runtimeAttention();
+    assert.equal(report.attentionComplete, false);
+    assert.deepEqual(
+      report.pendingPrompts.map((prompt) => Number(prompt.requestId)),
+      [...cards.slice(-3), secretId],
+      "the report left out the request that holds a turn",
+    );
+    limited.clearForTurn(THREAD, "turn-room-live", false);
+    await secret;
+    limited.expireDetached(AGENT, THREAD);
+    return { cards: cards.length, reported: report.pendingPrompts.length };
   });
 
   await step("a secret question stays open past the limit", async () => {
@@ -1726,6 +1905,111 @@ try {
       return { typed, same, unnamed, noSavedUsername };
     },
   );
+
+  await step("a new-password form gets the card unless the agent names the saved login (#21516)", async () => {
+    const vaultFills: string[] = [];
+    const vaultEvents: AgentEvent[] = [];
+    const vaultRegistry = new AttentionRegistry({
+      conversation: {
+        agentForThread: (threadId) => (threadId === THREAD ? AGENT : undefined),
+        publicThreadId: (_agentId, threadId) => threadId,
+        ensureSnapshot: () => snapshot,
+        emitConversation: () => {
+          snapshot.revision += 1;
+        },
+      },
+      browser: {
+        listTabs: () => tabs,
+        toolCanUseTab: (params, tabId) =>
+          tabs.some(
+            (candidate) =>
+              candidate.id === tabId &&
+              candidate.ownerAgentId === params.ownerAgentId &&
+              candidate.ownerThreadId === params.threadId,
+          ),
+        prepareSecret: () =>
+          Effect.sync(() => ({
+            ...preparedSecret(),
+            vaultFillable: true,
+            newPassword: true,
+            submit: (secret: string) =>
+              Effect.sync(() => {
+                vaultFills.push(secret);
+                return "submitted" as const;
+              }),
+          })),
+        beginTakeover: () => Effect.succeed(false),
+        endTakeover: () => {},
+      },
+      hostedSites: { prepareApproval: () => Effect.succeed(null), resolveApproval: () => Effect.void },
+      routines: { markNeedsAttention: () => {}, markRunningForTurn: () => {}, runsTurn: () => false },
+      emit: (event) => vaultEvents.push(event),
+      emitError: () => {},
+      emitRuntimeSnapshot: () => {},
+      lateAnswerTarget: () => ({}),
+      passwordVault: {
+        connected: () => true,
+        loginsFor: () =>
+          Effect.succeed([{ id: "openbot:a", title: "Account A", username: null, hasOneTimePassword: false }]),
+        secretFor: (loginId) => Effect.succeed(loginId === "openbot:a" ? VAULT_SECRET : null),
+      },
+    });
+    const cards = () => vaultEvents.filter((event) => event.type === "browser-takeover-requested").length;
+    const setPassword = (loginId?: string) => {
+      const id = nextRequest++;
+      return runCauseEffect(
+        vaultRegistry.surfaceBrowserTakeover(client, {
+          id,
+          method: "item/tool/call",
+          params: {
+            threadId: THREAD,
+            turnId: `turn-new-password-${id}`,
+            callId: `call-${id}`,
+            namespace: "openbot_browser",
+            tool: "submit_secret",
+            arguments: {
+              tabId: TAB,
+              method: "password",
+              targets: [
+                { kind: "css", selector: "#password" },
+                { kind: "css", selector: "#confirm" },
+              ],
+              submission: "click",
+              submitTarget: { kind: "css", selector: "#submit" },
+              ...(loginId === undefined ? {} : { loginId }),
+            },
+          },
+        }),
+      );
+    };
+    const shown = cards();
+    const unnamedCall = setPassword();
+    let answered = false;
+    void unnamedCall.finally(() => {
+      answered = true;
+    });
+    while (cards() === shown && !answered) await new Promise((done) => setImmediate(done));
+    assert.deepEqual(vaultFills, [], "the saved password went into a new-password form");
+    const card = vaultRegistry.runtimeAttention().pendingBrowserTakeovers[0];
+    assert(card?.secret, "no password card for a new password");
+    assert.equal(card.vaultSkip, undefined, "the card names a vault reason for a new password");
+    await runCauseEffect(
+      vaultRegistry.respondToBrowserSecret({
+        requestId: card.requestId,
+        agentId: AGENT,
+        decision: "submit",
+        secret: SECRET,
+      }),
+    );
+    const unnamed = answerOf(await unnamedCall);
+    assert.equal(unnamed.status, "completed");
+    assert.deepEqual(vaultFills, [SECRET], "the card did not fill the typed new password");
+    const named = answerOf(await setPassword("openbot:a"));
+    assert.equal(named.status, "completed");
+    assert.deepEqual(vaultFills, [SECRET, VAULT_SECRET], "the named saved login did not fill the form");
+    assert.equal(cards(), shown + 1, "a card opened for the named saved login");
+    return { unnamed, named };
+  });
 
   await step(
     "a saved login that OpenBot does not fill tells the waiting agent why, one time, and keeps the card (#27732)",

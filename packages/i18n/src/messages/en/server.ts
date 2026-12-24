@@ -450,6 +450,10 @@ export const messages = defineMessages("server", {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Show the CRM page to owners and admins, let agents read the CRM, and sync Stripe. When you turn it off, the data stays.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Show App Studio to all members of this server. They can make apps by chat. When you turn it off, the apps stay. Members on other computers see the change when they connect again.",
+  "server.settings.appStudioLoadFailed": "Could not load the App Studio setting of this server.",
   "server.settings.backgroundCompaction": "Background compaction",
   "server.settings.backgroundCompactionDescription":
     "Claude and Pi agents prepare a compaction while they work, so a long chat does not wait for it. Each prepared compaction is one more model call.",

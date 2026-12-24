@@ -47,6 +47,7 @@ import { DATA_TOOL_DEFINITIONS } from "./agent/data-tools";
 import { deleteAgentToolSchema } from "./agent/delete-agent-tool";
 import { readDocumentToolShape } from "./agent/document-reader";
 import { EMAIL_TOOL_DEFINITIONS } from "./agent/email-tool";
+import { PLAYTEST_GAME_TOOL } from "./agent/game-playtest";
 import { HISTORY_TOOL_DEFINITIONS } from "./agent/history-tools";
 import { readImageToolShape } from "./agent/image-reader";
 import {
@@ -76,7 +77,9 @@ import {
 } from "./agent/sidebar-tools";
 import { LOCAL_SKILL_TOOL_DEFINITIONS } from "./agent/skill-tools";
 import { startNewChatToolSchema } from "./agent/start-new-chat-tool";
+import { PREVIOUS_GAME_FILE_TOOL } from "./agent/studio-history";
 import { ANSWER_TEAMMATE_QUESTION_TOOL, answerTeammateQuestionToolSchema } from "./agent/teammate-question-relay";
+import { READ_USAGE_TOOL, readUsageToolSchema } from "./agent/usage-tool";
 import { readVideoToolShape } from "./agent/video-reader";
 import { CREATE_WEBHOOK_ROUTINE_TOOL, UPDATE_WEBHOOK_ROUTINE_TOOL } from "./agent/webhook-routine-tool";
 import {
@@ -233,14 +236,14 @@ export const acknowledgeRequestToolSchema = z.object({
   steps: z
     .array(
       z.strictObject({
-        label: uiLabelSchema.describe("Such as First or Then."),
+        label: uiLabelSchema.describe("One or two words in your reply language."),
         step: uiTextSchema(UI_BLOCK_LIMITS.text).describe("What you will do, in one line."),
       }),
     )
     .min(1)
     .max(4),
-  startLabel: uiLabelSchema.describe("The start button, such as Start."),
-  cancelLabel: uiLabelSchema.describe("The cancel button, such as Cancel."),
+  startLabel: uiLabelSchema.describe("The start button."),
+  cancelLabel: uiLabelSchema.describe("The cancel button."),
   alternativeLabel: uiLabelSchema
     .optional()
     .describe("A smaller option that the user may prefer, such as Only find the cause."),
@@ -465,6 +468,8 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
     description: DASHBOARD_PAGE_TOOL_DESCRIPTION,
     shape: dashboardPageToolSchema.shape,
   },
+  PLAYTEST_GAME_TOOL,
+  PREVIOUS_GAME_FILE_TOOL,
   {
     name: "html_preview",
     description: `Privately preview HTML before html_render. Check the screenshot, height and console and fix errors. ${VISUAL_PAGE_RULES}`,
@@ -608,6 +613,12 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
     shape: listModelsToolSchema.shape,
   },
   {
+    name: READ_USAGE_TOOL,
+    description:
+      "Read the plan usage (quota) left on each provider account: percent and reset time per window. yours marks your account. unavailable and notReported mean unknown. Some minutes old. Read-only.",
+    shape: readUsageToolSchema.shape,
+  },
+  {
     name: "interrupt_agent",
     description:
       "Stop another agent's current turn when that turn works on your message, and cancel your requests still queued for it. The agent receives a notice from you with the reason. You cannot stop work that the user, a routine, a channel, or another agent started. To give new work, call send_message after this tool.",
@@ -670,7 +681,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "start_new_chat",
     description:
-      "Start a new chat for yourself, or with agentId from list_agents for another agent that allows it, such as before a new task. For yourself: when this chat is long and its earlier messages no longer matter, or when a routine asks for it. First keep what you need with remember or notes in a workspace file. The user still sees the earlier messages; you find them with history_search. It starts when this turn ends and your queue is empty or holds only routine runs; a queued message that runs first ends the request. Only from your own chat or routine, if your settings allow it.",
+      "Start a new chat for yourself, or with agentId from list_agents for another agent that allows it, such as before a new task. Channel work keeps its context. For yourself: when this chat is long and its messages no longer matter, or when a routine asks for it. First save what you need with remember or in a file. The user still sees earlier messages; find them with history_search. It starts when this turn ends and your queue is empty or holds only routine runs; a queued message that runs first ends the request. Only from your own chat or routine, if your settings allow it.",
     shape: startNewChatToolSchema.shape,
   },
   {
@@ -903,13 +914,13 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "acknowledge_request",
     description: [
-      "Before a long task, show the user a short acknowledgement and your plan in one card, and wait.",
-      "Call it first, before other tools, when the work takes over a minute: a fix, a build, research, or a change in many files.",
+      "Only when your instructions say that the user turned on the plan card: show a short acknowledgement and your plan in one card and wait. Else never call it.",
+      "Call it first, before other tools, for work over a minute: a fix, a build, research, or a change in many files.",
       "Do not call it for a quick answer, a question, a small change, a routine run, a teammate's request, or work that the user already approved in this chat.",
       "The card has your start button, an optional alternative and a cancel button. It can start by itself after a wait the user set.",
       'The result is JSON {"status":"answered","actionId":…}: "start" means do the plan; "alternative" means do only the alternative; "cancel" means do not start and ask in one sentence what the user wants;',
       '"_text" with "text" means follow the user\'s words. {"status":"skipped"} or {"status":"expired"} means do not start; answer briefly.',
-      "Write in the user's language. It works only when the user turned it on in your settings, and not in an external chat. Only members who can see you see it.",
+      "Write in the user's language. It does not work in an external chat. Only members who can see you see it.",
     ].join(" "),
     shape: acknowledgeRequestToolSchema.shape,
   },

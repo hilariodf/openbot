@@ -17,6 +17,7 @@ import {
   RadialProgress,
   type RadialProgressTone,
   TriangleAlert,
+  toast,
 } from "@openbot/ui";
 import { ContentExitMotion } from "@openbot/ui/menu-motion";
 import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
@@ -100,6 +101,7 @@ export function ContextUsageMeter(props: {
     | {
         agent: Pick<AgentProfile, "name" | "avatarSeed" | "avatarHue" | "avatarUrl">;
         start: () => Promise<void>;
+        working?: boolean | undefined;
       }
     | undefined;
   compact?: (() => Promise<void>) | undefined;
@@ -267,6 +269,10 @@ export function ContextUsageMeter(props: {
                     disabled={props.usage.compacting}
                     onClick={() => {
                       setOpen(false);
+                      if (props.newChat?.working) {
+                        toast.info(t("agentSettings.newChat.busy"), { id: "agent-new-chat-busy" });
+                        return;
+                      }
                       setConfirming(true);
                     }}
                   >

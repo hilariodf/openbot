@@ -148,6 +148,7 @@ export const messages = {
   "files.storage.emptyTitle": "Todavía no hay datos almacenados",
   "files.storage.emptyDescription":
     "Los espacios de trabajo de los agentes, los archivos de chats y el historial de chats aparecerán aquí cuando empieces a usar OpenBot.",
+  "files.games": "Apps",
   "files.storage.agents": "Agentes",
   "files.storage.largestChats": "Chats más grandes",
   "files.storage.files": "Archivos",
@@ -191,6 +192,8 @@ export const messages = {
   "files.cleanup.description.caches":
     "Copias de archivos del servidor. OpenBot los descarga de nuevo cuando los abres.",
   "files.cleanup.description.logs": "Registros de diagnóstico. Los nuevos registros se inician de inmediato.",
+  "files.cleanup.gameEngine": "Herramientas de App Studio",
+  "files.cleanup.description.gameEngine": "App Studio vuelve a descargar sus herramientas cuando una app las necesita.",
   "files.cleanup.description.runtimes":
     "Versiones anteriores de la CLI de proveedores que ningún agente usa. OpenBot conserva la versión en uso.",
   "files.cleanup.description.runtimeDownloads":
@@ -199,6 +202,7 @@ export const messages = {
   "files.cleanup.clearCategory": "Borrar {category}",
   "files.cleanup.confirm.caches": "¿Borrar los archivos del servidor en caché?",
   "files.cleanup.confirm.logs": "¿Borrar los registros?",
+  "files.cleanup.confirm.gameEngine": "¿Quitar las herramientas de App Studio?",
   "files.cleanup.confirm.runtimes": "¿Quitar las versiones anteriores de la CLI de proveedores?",
   "files.cleanup.confirm.runtimeDownloads": "¿Quitar las descargas de la CLI de proveedores?",
   "files.cleanup.confirmDescription": "Esto libera {size}. {description}",

@@ -385,6 +385,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Pokaż stronę CRM właścicielom i administratorom, pozwól agentom czytać CRM i synchronizuj Stripe. Po wyłączeniu dane zostają.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Pokaż App Studio wszystkim członkom tego serwera. Mogą tam tworzyć aplikacje na czacie. Po wyłączeniu aplikacje zostają. Członkowie na innych komputerach zobaczą zmianę po ponownym połączeniu.",
+  "server.settings.appStudioLoadFailed": "Nie udało się wczytać ustawienia App Studio tego serwera.",
   "server.settings.backgroundCompaction": "Kompaktowanie w tle",
   "server.settings.backgroundCompactionDescription":
     "Agenci Claude i Pi przygotowują kompaktowanie podczas pracy, więc długi czat na nie nie czeka. Każde przygotowane kompaktowanie to jedno dodatkowe wywołanie modelu.",

@@ -268,6 +268,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "Ukryj wynik",
   "mobile.workflow.run.answerYes": "Odpowiedź: tak",
   "mobile.workflow.run.answerNo": "Odpowiedź: nie",
+  "mobile.workflow.run.startWaitRetry": "{provider} się nie uruchomił. OpenBot spróbuje ponownie o {time}.",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} nie jest gotowy. Ten krok zacznie się, gdy {provider} będzie gotowy. Aby to sprawdzić, otwórz Dostawcy na komputerze, na którym działa OpenBot.",
   "mobile.workflow.run.inputShortened": "Dane wejściowe były za długie. Ten krok nie dostał ich w całości.",
   "mobile.workflow.run.approve": "Zatwierdź",
   "mobile.workflow.run.decline": "Odrzuć",

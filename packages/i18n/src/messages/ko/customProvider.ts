@@ -253,6 +253,8 @@ export const messages = {
   "customProvider.list.label": "사용자 지정 엔드포인트",
   "customProvider.list.apiKeySaved": "API 키 저장됨",
   "customProvider.list.runsOn": "{name}에서 실행",
+  "customProvider.list.tooManyModels":
+    "엔드포인트 하나에는 모델을 {max}개까지만 둘 수 있어요. 이 엔드포인트를 편집해서 필요 없는 모델을 제거하세요.",
   "customProvider.list.editLabel": "{name} 편집",
   "customProvider.list.deleteLabel": "{name} 삭제",
   "customProvider.list.confirmTitle": "{name}을(를) 제거할까요?",

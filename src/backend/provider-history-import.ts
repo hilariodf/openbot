@@ -14,6 +14,7 @@ import {
   isNoUpdateAnswer,
   isNoUpdateToolCall,
   isRoutineNoUpdateLookalike,
+  isRoutinePlaceholderAnswer,
   isTextAnswer,
   keptQuietAnswer,
   quietNarration,
@@ -298,13 +299,13 @@ function importCompletedTurn(
     const answers = yield* routineTurnAnswers(input, fragment.turnId);
     const routine = fragment.status === undefined || fragment.status === "completed" ? answers.routine : "none";
     const routineKeep = routine === "none" ? null : keptRoutineMessage(routine, input.provider);
+    const routineRun = routine !== "none" && answers.routinesOnly;
     const hidesNoResponse =
-      answers.teammateUpdatesOnly ||
-      (routine !== "none" && answers.routinesOnly) ||
-      (yield* providerSync(() => selfStartedClaudeTurn(input, fragment)));
+      answers.teammateUpdatesOnly || routineRun || (yield* providerSync(() => selfStartedClaudeTurn(input, fragment)));
+    const withoutPlaceholder = withoutAnswer(routineRun ? isRoutinePlaceholderAnswer : isNoResponseRequestedAnswer);
     const keep = hidesNoResponse
       ? (message: ConversationMessage) =>
-          (routineKeep === null ? [message] : routineKeep(message)).flatMap(withoutNoResponseRequested)
+          (routineKeep === null ? [message] : routineKeep(message)).flatMap(withoutPlaceholder)
       : routineKeep;
     const liveTurnId =
       fragment.liveTurnId ??
@@ -574,10 +575,9 @@ function selfStartedClaudeTurn(input: ProviderHistoryImportInput, fragment: Prov
   return row === undefined;
 }
 
-function withoutNoResponseRequested(message: ConversationMessage): ConversationMessage[] {
-  return message.author === "assistant" && isTextAnswer(message) && isNoResponseRequestedAnswer(message.text)
-    ? []
-    : [message];
+function withoutAnswer(hidden: (text: string) => boolean) {
+  return (message: ConversationMessage): ConversationMessage[] =>
+    message.author === "assistant" && isTextAnswer(message) && hidden(message.text) ? [] : [message];
 }
 
 function storedTurnReport(input: ProviderHistoryImportInput, turnId: string): boolean {

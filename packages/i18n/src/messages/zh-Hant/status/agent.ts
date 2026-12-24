@@ -128,6 +128,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "我無法搜尋網頁。正在執行的搜尋過多。請一分鐘後再讓我搜尋。",
   "status.agent.meetSearchFailed":
     "網頁搜尋未完成。請再讓我搜尋一次。如果仍然失敗，請在「伺服器選項 > 供應商」中檢查 ChatGPT。",
+  "status.agent.meetStepCamera": "正在準備頭像攝像頭。",
+  "status.agent.meetStepOpen": "正在開啟會議。",
+  "status.agent.meetStepName": "正在輸入訪客名稱 {guest}。",
+  "status.agent.meetStepRequest": "正在以 {guest} 的身份請求加入 Google Meet。",
+  "status.agent.meetNotStarted": "Google Meet 通話未能開始。請幾分鐘後重試。",
+  "status.agent.meetStoppedAt": "Google Meet 在此步驟停止：{detail}",
+  "status.agent.meetStoppedWaiting": "{guest} 等待加入時，Google Meet 已停止。",
   "status.agent.browserOpening": "正在開啟網頁…",
   "status.agent.browserReading": "正在讀取網頁…",
   "status.agent.browserClicking": "正在點選網頁…",

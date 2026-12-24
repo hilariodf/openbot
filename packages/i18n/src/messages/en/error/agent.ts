@@ -107,6 +107,8 @@ export const messages = defineMessages("error.agent", {
   "error.agent.waitForTasksBeforeProviderChange":
     "Tasks of this agent are running. Wait for them to finish, or stop them, before changing provider.",
   "error.agent.waitBeforeClearContext": "Wait for the active turn and queue to finish before starting a new chat.",
+  "error.agent.stopBeforeClearContext":
+    "The agent is working, or messages wait in its queue. Stop the agent and remove the waiting messages, or wait until it finishes. Then start a new chat.",
   "error.agent.waitBeforeCompactContext": "Wait for the active turn and queue to finish before compacting the context.",
   "error.agent.waitBeforeDeleteHistory": "Wait for the active turn and queue to finish before deleting the history.",
   "error.agent.compactContextUnavailable": "This agent cannot compact its context now.",
@@ -125,6 +127,8 @@ export const messages = defineMessages("error.agent", {
   "error.agent.endpointRemoved": "The endpoint this agent used was removed. Choose another model for it.",
   "error.agent.turnStalled":
     "{provider} stopped responding, so OpenBot ended this turn. Send the message again, or choose another model.",
+  "error.agent.endpointUnreachable":
+    "The computer that runs this agent cannot connect to {provider}, so OpenBot ended this turn. Make sure that {provider} runs and that this computer can reach it, or choose another model.",
   "error.agent.stepStalled":
     'The step "{detail}" showed no progress for a long time, so OpenBot ended this turn. Send the message again.',
   "error.agent.promptCancelled": "{provider} cancelled this message before it started. Send the message again.",

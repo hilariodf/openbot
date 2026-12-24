@@ -113,6 +113,8 @@ export const messages = {
     "Er draaien taken van deze agent. Wacht tot ze klaar zijn, of stop ze, voordat je de aanbieder wijzigt.",
   "error.agent.waitBeforeClearContext":
     "Wacht tot de actieve beurt en de wachtrij klaar zijn voordat je een nieuwe chat start.",
+  "error.agent.stopBeforeClearContext":
+    "De agent is bezig, of er wachten berichten in de wachtrij. Stop de agent en verwijder de wachtende berichten, of wacht tot hij klaar is. Start daarna een nieuwe chat.",
   "error.agent.waitBeforeCompactContext":
     "Wacht tot de actieve beurt en de wachtrij klaar zijn voordat je de context comprimeert.",
   "error.agent.waitBeforeDeleteHistory":
@@ -136,6 +138,8 @@ export const messages = {
     "Het endpoint dat deze agent gebruikte, is verwijderd. Kies een ander model voor de agent.",
   "error.agent.turnStalled":
     "{provider} reageerde niet meer, dus OpenBot heeft deze beurt beëindigd. Stuur het bericht opnieuw, of kies een ander model.",
+  "error.agent.endpointUnreachable":
+    "De computer waarop deze agent draait, kan geen verbinding maken met {provider}, dus OpenBot heeft deze beurt beëindigd. Controleer of {provider} draait en of deze computer het kan bereiken, of kies een ander model.",
   "error.agent.stepStalled":
     "De stap “{detail}” kwam lange tijd niet verder, dus OpenBot heeft deze beurt beëindigd. Stuur het bericht opnieuw.",
   "error.agent.promptCancelled":

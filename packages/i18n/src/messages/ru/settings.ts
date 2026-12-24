@@ -1027,6 +1027,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Зажмите клавиши",
   "settings.voice.talkKey.refused": "Нужна ещё одна клавиша",
   "settings.voice.talkKey.reset": "Сброс",
+  "settings.voice.talkKey.typesNote":
+    "Эта клавиша вводит текст. Она не начинает разговор, пока курсор в текстовом поле. Добавьте ещё одну клавишу, например Ctrl, или сбросьте её.",
+  "settings.voice.talkKey.pressesNote":
+    "Эта клавиша вводит текст и нажимает кнопки. Она не начинает разговор, пока курсор в текстовом поле или на кнопке. Добавьте ещё одну клавишу, например Ctrl, или сбросьте её.",
   "settings.tab.keyboard.title": "Клавиатура",
   "settings.tab.keyboard.description": "Измените сочетания клавиш на этом устройстве.",
   "settings.tab.readAloud.title": "Чтение вслух",

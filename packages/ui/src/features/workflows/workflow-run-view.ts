@@ -121,6 +121,8 @@ export const sameWorkflowStep = (left: WorkflowStep, right: WorkflowStep): boole
   left.startedAt === right.startedAt &&
   left.endedAt === right.endedAt &&
   left.waiting === right.waiting &&
+  left.startWait?.provider === right.startWait?.provider &&
+  left.startWait?.retryAt === right.startWait?.retryAt &&
   left.inputShortened === right.inputShortened;
 
 const sameResult = (left: WorkflowNodeResult, right: WorkflowNodeResult | undefined): boolean =>

@@ -84,7 +84,7 @@ interface TestConnectionCase {
 
 const report: {
   passed: boolean;
-  cases: (Case | HostMetadataCase | PortChangeCase | TestConnectionCase | UnsignedCase)[];
+  cases: (Case | HostMetadataCase | PortChangeCase | TestConnectionCase | UnsignedCase | UnusableAnswerCase)[];
   failures: string[];
 } = {
   passed: false,
@@ -281,12 +281,16 @@ function oauthOn(
   return oauth;
 }
 
-function probe(oauth: McpOAuth, url: string): Promise<{ toolCount: number; error: string | null }> {
+function probe(
+  oauth: McpOAuth,
+  url: string,
+  headers: McpServerConfig["headers"] = [],
+): Promise<{ toolCount: number; error: string | null }> {
   const authority = {
     accessToken: (resource: string) => oauth.accessToken(resource),
     signIn: (resource: string) => oauth.signIn(resource),
   };
-  return runCauseEffect(testMcpServer(httpConfig(url), 10_000, undefined, authority, "here"));
+  return runCauseEffect(testMcpServer({ ...httpConfig(url), headers }, 10_000, undefined, authority, "here"));
 }
 
 async function runCase(
@@ -707,6 +711,79 @@ async function checkHostMetadata(): Promise<HostMetadataCase[]> {
   return [appNeeded, app, ...ignored, ...registered];
 }
 
+interface UnusableAnswerCase {
+  name: string;
+  error: string | null;
+  pagesOpened: number;
+  requests: string[];
+  failures: string[];
+}
+
+async function runUnusableAnswer(
+  name: string,
+  initialize: { status: number; answer: unknown },
+  expected: string,
+  headers: McpServerConfig["headers"] = [],
+): Promise<UnusableAnswerCase> {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    const path = request.url ?? "/";
+    requests.push(`${request.method} ${path}`);
+    if (path === "/.well-known/oauth-authorization-server")
+      return json(response, 200, {
+        authorization_endpoint: "/auth/authorize",
+        token_endpoint: "/auth/token",
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        client_id_metadata_document_supported: true,
+      });
+    if (path === "/mcp" && request.method === "POST") return json(response, initialize.status, initialize.answer);
+    return json(response, 404, { message: "No URL available" });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  assert.ok(address !== null && typeof address === "object", "the server listens on a TCP port");
+  let pagesOpened = 0;
+  const oauth = new McpOAuth({
+    storage: mapStorage(new Map()),
+    openExternal: async () => void pagesOpened++,
+    redirectUrl: REDIRECT_URL,
+    signInTimeoutMs: 2_000,
+  });
+  try {
+    const { error } = await probe(oauth, `http://127.0.0.1:${address.port}/mcp`, headers);
+    const entry: UnusableAnswerCase = { name, error, pagesOpened, requests, failures: [] };
+    check(entry, error === expected, `the sign-in said: ${error}`);
+    check(entry, pagesOpened === 0, `the sign-in opened ${pagesOpened} pages`);
+    return entry;
+  } finally {
+    await runCauseEffect(oauth.close());
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+}
+
+async function checkUnusableAnswers(): Promise<UnusableAnswerCase[]> {
+  const unauthorized = { status: 401, answer: { error: "unauthorized" } };
+  return [
+    await runUnusableAnswer(
+      "metadata-no-issuer-relative-addresses",
+      unauthorized,
+      sourceText("error.backend.mcpSignInMetadataInvalid"),
+    ),
+    await runUnusableAnswer(
+      "metadata-no-issuer-refused-key",
+      unauthorized,
+      sourceText("error.backend.mcpServerKeyNotAccepted"),
+      [{ key: "Authorization", value: "Bearer e2e-refused-key" }],
+    ),
+    await runUnusableAnswer(
+      "initialize-unreadable",
+      { status: 200, answer: { jsonrpc: "2.0", id: 0, result: { unexpected: true } } },
+      sourceText("error.backend.mcpServerIncompatible"),
+    ),
+  ];
+}
+
 function checkTestConnection(entry: TestConnectionCase, expected: { here: string; host: string; status: string }) {
   const [here, host] = entry.tests;
   check(entry, here?.error === expected.here, `Test connection said: ${here?.error}`);
@@ -974,6 +1051,8 @@ async function main(): Promise<void> {
     report.cases.push(await runUnsigned());
 
     report.cases.push(...(await checkHostMetadata()));
+
+    report.cases.push(...(await checkUnusableAnswers()));
 
     const port = await runPortChange();
     for (const [index, attempt] of port.attempts.entries())

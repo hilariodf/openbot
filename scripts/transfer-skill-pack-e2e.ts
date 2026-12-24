@@ -247,7 +247,7 @@ try {
     listArchivedMemories: () => [],
     importArchivedMemories: () => {},
     getMemorySelection: () => ({ selections: [] }),
-    setMemoryInclusion: () => undefined,
+    restoreMemorySelection: () => undefined,
     resolveAvatar: () => null,
     listModels: () => [{ provider: "codex", id: "gpt-5" }],
     createAgentProfile: (input) =>

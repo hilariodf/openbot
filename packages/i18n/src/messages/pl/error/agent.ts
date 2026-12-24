@@ -108,6 +108,8 @@ export const messages = {
     "Zadania tego agenta są uruchomione. Przed zmianą dostawcy poczekaj, aż się zakończą, albo je zatrzymaj.",
   "error.agent.waitBeforeClearContext":
     "Poczekaj, aż bieżąca tura i kolejka się zakończą, zanim rozpoczniesz nowy czat.",
+  "error.agent.stopBeforeClearContext":
+    "Agent pracuje albo w jego kolejce czekają wiadomości. Zatrzymaj agenta i usuń oczekujące wiadomości albo poczekaj, aż skończy. Potem rozpocznij nowy czat.",
   "error.agent.waitBeforeCompactContext": "Zanim skompaktujesz kontekst, poczekaj na koniec aktywnej tury i kolejki.",
   "error.agent.waitBeforeDeleteHistory": "Poczekaj, aż bieżąca tura i kolejka się zakończą, zanim usuniesz historię.",
   "error.agent.compactContextUnavailable": "Ten agent nie może teraz skompaktować kontekstu.",
@@ -127,6 +129,8 @@ export const messages = {
   "error.agent.endpointRemoved": "Endpoint używany przez tego agenta został usunięty. Wybierz dla niego inny model.",
   "error.agent.turnStalled":
     "{provider} przestał odpowiadać, więc OpenBot zakończył tę turę. Wyślij wiadomość ponownie albo wybierz inny model.",
+  "error.agent.endpointUnreachable":
+    "Komputer, na którym działa ten agent, nie może połączyć się z {provider}, więc OpenBot zakończył tę turę. Sprawdź, czy {provider} działa i czy ten komputer może się z nim połączyć, albo wybierz inny model.",
   "error.agent.stepStalled":
     "Krok „{detail}” długo nie robił postępów, więc OpenBot zakończył tę turę. Wyślij wiadomość ponownie.",
   "error.agent.promptCancelled": "{provider} anulował tę wiadomość, zanim się zaczęła. Wyślij wiadomość ponownie.",

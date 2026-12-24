@@ -105,6 +105,12 @@ export const messages = {
     other: "{count} рабочей области требуют внимания",
   },
   "connector.slack.attentionDescription": "Что делать, сказано в статусе ниже.",
+  "connector.slack.noAgentTitle": {
+    one: "{count} рабочая область без агента",
+    few: "{count} рабочие области без агента",
+    many: "{count} рабочих областей без агента",
+    other: "{count} рабочей области без агента",
+  },
   "connector.slack.connect": "Связать со Slack",
   "connector.slack.addAgent": "Добавить агента",
   "connector.slack.actionFailed": "Slack отклонил изменение",
@@ -141,6 +147,7 @@ export const messages = {
   "connector.slack.connectStepReturn": "Когда Slack закончит, это окно продолжит работу",
   "connector.slack.connectInSlack": "Подключить через Slack",
   "connector.slack.connectWaiting": "Ждём Slack. Закончите установку в браузере.",
+  "connector.slack.connectFailed": "Подключение к Slack не завершено. Нажмите кнопку ниже, чтобы попробовать снова.",
   "connector.slack.agentStepTitle": "Добавьте Slack Orchestrator",
   "connector.slack.agentStepDescription":
     "Этот новый агент отвечает на всё, что люди отправляют @OpenBot в рабочей области {workspace}.",
@@ -191,6 +198,12 @@ export const messages = {
     other: "Серверов Discord, требующих внимания: {count}",
   },
   "connector.discord.attentionDescription": "Что делать, сказано в статусе ниже.",
+  "connector.discord.noAgentTitle": {
+    one: "{count} сервер Discord без агента",
+    few: "{count} сервера Discord без агента",
+    many: "{count} серверов Discord без агента",
+    other: "{count} сервера Discord без агента",
+  },
   "connector.discord.connect": "Связать с Discord",
   "connector.discord.addAgent": "Добавить агента",
   "connector.discord.actionFailed": "Discord отклонил изменение",
@@ -224,6 +237,8 @@ export const messages = {
   "connector.discord.connectStepReturn": "Когда Discord закончит, это окно продолжит работу",
   "connector.discord.connectInDiscord": "Подключить через Discord",
   "connector.discord.connectWaiting": "Ждём Discord. Завершите авторизацию в браузере.",
+  "connector.discord.connectFailed":
+    "Подключение к Discord не завершено. Нажмите кнопку ниже, чтобы попробовать снова.",
   "connector.discord.agentStepTitle": "Добавьте Discord Orchestrator",
   "connector.discord.agentStepDescription":
     "Этот новый агент отвечает на всё, что люди отправляют @OpenBot на сервере {workspace}.",
@@ -299,6 +314,12 @@ export const messages = {
     other: "{count} чата требуют внимания",
   },
   "connector.telegram.attentionDescription": "Статус ниже подскажет, что делать.",
+  "connector.telegram.noAgentTitle": {
+    one: "{count} чат без агента",
+    few: "{count} чата без агента",
+    many: "{count} чатов без агента",
+    other: "{count} чата без агента",
+  },
   "connector.telegram.connect": "Подключить Telegram",
   "connector.telegram.addAgent": "Добавить агента",
   "connector.telegram.actionFailed": "Telegram не принял изменение",
@@ -397,6 +418,12 @@ export const messages = {
     other: "{count} номера требуют внимания",
   },
   "connector.whatsapp.attentionDescription": "Статус ниже подскажет, что делать.",
+  "connector.whatsapp.noAgentTitle": {
+    one: "{count} номер без агента",
+    few: "{count} номера без агента",
+    many: "{count} номеров без агента",
+    other: "{count} номера без агента",
+  },
   "connector.whatsapp.connect": "Привязать WhatsApp",
   "connector.whatsapp.addAgent": "Добавить агента",
   "connector.whatsapp.actionFailed": "WhatsApp не принял изменение",

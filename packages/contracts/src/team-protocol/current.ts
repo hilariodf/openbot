@@ -26,6 +26,7 @@ import { AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY } from "./agent-delete-provide
 import { AGENT_EMAIL_SEND_CAPABILITY } from "./agent-email-send-v1";
 import { AGENT_ERROR_LINK_CAPABILITY } from "./agent-error-link-v1";
 import { AGENT_FAST_MODE_CAPABILITY } from "./agent-fast-mode-v1";
+import { AGENT_FIRST_REQUEST_CAPABILITY } from "./agent-first-request-v1";
 import { AGENT_FOLDERS_CAPABILITY } from "./agent-folders-v1";
 import { AGENT_HIDDEN_CAPABILITY } from "./agent-hidden-v1";
 import { AGENT_HOST_SETTINGS_CAPABILITY } from "./agent-host-settings-v1";
@@ -38,12 +39,14 @@ import { AGENT_MEMORIES_CAPABILITY } from "./agent-memories-v1";
 import { AGENT_MEMORY_ARCHIVE_CAPABILITY } from "./agent-memory-archive-v1";
 import { AGENT_MEMORY_LIMIT_CAPABILITY } from "./agent-memory-limit-v1";
 import { AGENT_MEMORY_SOURCE_CAPABILITY, AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY } from "./agent-memory-source-v1";
+import { AGENT_MODEL_FIXED_EFFORT_CAPABILITY } from "./agent-model-fixed-effort-v1";
 import { AGENT_MODEL_INPUTS_CAPABILITY } from "./agent-model-inputs-v1";
 import { AGENT_NEW_CHAT_CAPABILITY } from "./agent-new-chat-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "./agent-notification-levels-v1";
 import { AGENT_PENDING_RUNTIME_CAPABILITY } from "./agent-pending-runtime-v1";
 import { AGENT_PLAN_CARD_CAPABILITY } from "./agent-plan-card-v1";
 import { AGENT_PLAN_STEPS_CAPABILITY } from "./agent-plan-steps-v1";
+import { AGENT_POOL_ROOM_CAPABILITY } from "./agent-pool-room-v1";
 import { AGENT_PUBLISH_CAPABILITY } from "./agent-publish-v1";
 import { AGENT_QUEUE_TASK_CAPABILITY } from "./agent-queue-task-v1";
 import { AGENT_QUIET_START_CAPABILITY } from "./agent-quiet-start-v1";
@@ -75,6 +78,7 @@ import { AGENT_WAITS_CAPABILITY } from "./agent-waits-v1";
 import { AGENT_WELCOME_CAPABILITY } from "./agent-welcome-v1";
 import { ANTIGRAVITY_ACCOUNT_CODE_SIGN_IN_CAPABILITY } from "./antigravity-account-code-sign-in-v1";
 import { ANTIGRAVITY_CODE_SIGN_IN_CAPABILITY } from "./antigravity-code-sign-in-v1";
+import { APP_STUDIO_SETTING_CAPABILITY } from "./app-studio-setting-v1";
 import { APPROVAL_REQUEST_SCOPE_CAPABILITY } from "./approval-request-scope-v1";
 import { TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY } from "./attachment-dimensions-v1";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "./attachment-preview-v1";
@@ -119,6 +123,7 @@ import { CHANNEL_APP_SUGGESTIONS_CAPABILITY } from "./channel-app-suggestions-v1
 import { TEAM_CHANNEL_ATTENTION_CAPABILITY } from "./channel-attention-v1";
 import { CHANNEL_BROWSER_CAPABILITY } from "./channel-browser-v1";
 import { CHANNEL_COMPACT_AVAILABILITY_CAPABILITY } from "./channel-compact-availability-v1";
+import { CHANNEL_COMPACT_START_CAPABILITY } from "./channel-compact-start-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "./channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "./channel-isolation-v1";
 import { CHANNEL_PAGE_TASKS_CAPABILITY } from "./channel-page-tasks-v1";
@@ -150,6 +155,7 @@ import { CONVERSATION_UNREAD_FROM_CAPABILITY } from "./conversation-unread-from-
 import { CREDITS_HOLD_OWN_CAPABILITY } from "./credits-hold-own-v1";
 import { CRM_CAPABILITY } from "./crm-v1";
 import { CUSTOM_AGENTS_CAPABILITY } from "./custom-agents-v1";
+import { CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY } from "./custom-provider-all-models-v1";
 import { CUSTOM_PROVIDER_EDIT_CAPABILITY } from "./custom-provider-edit-v1";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY } from "./custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "./custom-provider-harness-v1";
@@ -163,6 +169,7 @@ import {
   DASHBOARD_REFRESH_CAPABILITY,
   DASHBOARD_SPARKLINE_CAPABILITY,
 } from "./dashboard-v1";
+import { DEFAULT_MODEL_CAPABILITY } from "./default-model-v1";
 import { DISCORD_ACCESS_CAPABILITY } from "./discord-access-v1";
 import { EMAIL_DRAFTS_CAPABILITY } from "./email-drafts-v1";
 import {
@@ -346,6 +353,8 @@ import { STORAGE_CHANNEL_CAPABILITY } from "./storage-channel-v1";
 import { STORAGE_DISK_CAPABILITY } from "./storage-disk-v1";
 import { STORAGE_USER_FILES_CAPABILITY } from "./storage-user-files-v1";
 import { STORAGE_WORKFLOW_FILES_CAPABILITY } from "./storage-workflow-files-v1";
+import { STUDIO_HISTORY_CAPABILITY } from "./studio-history-v1";
+import { STUDIO_SHARE_CAPABILITY } from "./studio-share-v1";
 import { TEAM_SUBAGENTS_CAPABILITY } from "./subagents-v1";
 import { SYNC_LOG_META_CAPABILITY } from "./sync-log-meta-v1";
 import { SYNC_CAPABILITY } from "./sync-v1";
@@ -366,6 +375,7 @@ import { USAGE_LIMIT_EVENT_CAPABILITY } from "./usage-limit-event-v1";
 import { TEAM_USAGE_MONEY_CAPABILITY } from "./usage-money-v1";
 import { TEAM_USAGE_READ_FAILED_REASON_CAPABILITY } from "./usage-read-failed-reason-v1";
 import { TEAM_USAGE_READ_FAILED_CAPABILITY } from "./usage-read-failed-v1";
+import { USAGE_READING_MARKERS_CAPABILITY } from "./usage-reading-markers-v1";
 import { TEAM_USAGE_TERTIARY_CAPABILITY } from "./usage-tertiary-v1";
 import { USER_ANSWER_TURN_CAPABILITY } from "./user-answer-turn-v1";
 import {
@@ -481,6 +491,7 @@ export {
   AGENT_EMAIL_SEND_CAPABILITY,
   AGENT_ERROR_LINK_CAPABILITY,
   AGENT_FAST_MODE_CAPABILITY,
+  AGENT_FIRST_REQUEST_CAPABILITY,
   AGENT_FOLDERS_CAPABILITY,
   AGENT_HIDDEN_CAPABILITY,
   AGENT_HOST_SETTINGS_CAPABILITY,
@@ -492,6 +503,7 @@ export {
   AGENT_MEMORY_LIMIT_CAPABILITY,
   AGENT_MEMORY_SOURCE_CAPABILITY,
   AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY,
+  AGENT_MODEL_FIXED_EFFORT_CAPABILITY,
   AGENT_MODEL_INPUTS_CAPABILITY,
   AGENT_NEW_CHAT_CAPABILITY,
   AGENT_NOTIFICATION_LEVELS_CAPABILITY,
@@ -523,6 +535,7 @@ export {
   AGENT_WAITS_EVENTS_CAPABILITY,
   AGENT_WELCOME_CAPABILITY,
   ANDROID_PUSH_NOTIFICATIONS_CAPABILITY,
+  APP_STUDIO_SETTING_CAPABILITY,
   ATTACHMENT_PREVIEW_CAPABILITY,
   ATTACHMENT_RANGES_CAPABILITY,
   BACKGROUND_COMPACTION_CAPABILITY,
@@ -549,6 +562,7 @@ export {
   CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY,
   CHANNEL_BROWSER_CAPABILITY,
   CHANNEL_COMPACT_AVAILABILITY_CAPABILITY,
+  CHANNEL_COMPACT_START_CAPABILITY,
   CHANNEL_DELETE_CAPABILITY,
   CHANNEL_FOLDERS_CAPABILITY,
   CHANNEL_ISOLATION_CAPABILITY,
@@ -579,6 +593,7 @@ export {
   CUSTOM_WIDGETS_CAPABILITY,
   DASHBOARD_CAPABILITY,
   DASHBOARD_PAGES_CAPABILITY,
+  DEFAULT_MODEL_CAPABILITY,
   DISCORD_ACCESS_CAPABILITY,
   EVENTS_CAPABILITY,
   FEEDBACK_CHECK_CAPABILITY,
@@ -693,6 +708,8 @@ export {
   STORAGE_CHANNEL_CAPABILITY,
   STORAGE_DISK_CAPABILITY,
   STORAGE_USER_FILES_CAPABILITY,
+  STUDIO_HISTORY_CAPABILITY,
+  STUDIO_SHARE_CAPABILITY,
   SYNC_CAPABILITY,
   SYNC_LOG_META_CAPABILITY,
   T3_CODE_CAPABILITY,
@@ -1194,6 +1211,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [VOICE_MESSAGE_AUDIO_CAPABILITY, V10],
   [ROUTINE_CALENDAR_CAPABILITY, V10],
   [BACKGROUND_COMPACTION_CAPABILITY, V10],
+  [APP_STUDIO_SETTING_CAPABILITY, V10],
   [MEMBER_MESSAGE_STATS_CAPABILITY, V10],
   [CLIENT_COMPUTER_USE_CAPABILITY, V10],
   [T3_CODE_CAPABILITY, V10],
@@ -1232,6 +1250,9 @@ const TEAM_CAPABILITY_REGISTRY = [
   [DASHBOARD_SPARKLINE_CAPABILITY, V10],
   [DASHBOARD_REFRESH_CAPABILITY, V10],
   [ROUTINE_END_TIMES_CAPABILITY, V10],
+  [AGENT_FIRST_REQUEST_CAPABILITY, V10],
+  [STUDIO_HISTORY_CAPABILITY, V10],
+  [STUDIO_SHARE_CAPABILITY, V10],
   [EMAIL_SENT_RECIPIENT_CAPABILITY, V10],
   [ROUTINE_CALENDAR_PAGES_CAPABILITY, V10],
   [PROVIDER_ACCOUNT_USAGE_CAPABILITY, V10],
@@ -1264,6 +1285,12 @@ const TEAM_CAPABILITY_REGISTRY = [
   [MEMBER_ACCOUNT_USAGE_CAPABILITY, V10],
   [TEAM_USAGE_MONEY_CAPABILITY, V10],
   [AGENT_SKILL_LIMIT_CAPABILITY, V10],
+  [DEFAULT_MODEL_CAPABILITY, V10],
+  [USAGE_READING_MARKERS_CAPABILITY, V10],
+  [CHANNEL_COMPACT_START_CAPABILITY, V10],
+  [AGENT_POOL_ROOM_CAPABILITY, V10],
+  [CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY, V10],
+  [AGENT_MODEL_FIXED_EFFORT_CAPABILITY, V10],
   [CHANNEL_THREADS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
@@ -1321,6 +1348,14 @@ export function isAgentMessageRoute(method: string, path: string): boolean {
 }
 
 export const TEAM_BOOTSTRAP_CAPABILITIES = capabilitiesWhere((placement) => placement.bootstrap);
+export const TEAM_COMPUTER_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<string>([
+  STUDIO_HISTORY_CAPABILITY,
+  STUDIO_SHARE_CAPABILITY,
+  CHANNEL_THREADS_CAPABILITY,
+]);
+export const TEAM_WATCH_CAPABILITIES: ReadonlySet<string> = new Set<string>(
+  TEAM_CURRENT_CAPABILITIES.filter((capability) => !TEAM_COMPUTER_ONLY_CAPABILITIES.has(capability)),
+);
 export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<string>(
   capabilitiesWhere((placement) => placement.since === 9),
 );

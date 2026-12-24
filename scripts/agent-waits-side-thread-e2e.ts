@@ -4,9 +4,18 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { type AgentEvent, type AgentWait, isAgentTasksSnapshot } from "@openbot/contracts/ipc";
+import {
+  type AgentEvent,
+  type AgentWait,
+  type ConversationMessage,
+  isAgentTasksSnapshot,
+  routineCardMessageId,
+  routineReportMessageId,
+  routineRunConversationEventItemType,
+} from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect } from "effect";
+import { projectChatMessages } from "../apps/mobile/src/features/chat/model/chat-messages";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
 import { deliveryPromptInput } from "../src/backend/agent/delivery-content";
 import { RoutineScheduler } from "../src/backend/agent/routine-scheduler";
@@ -22,6 +31,34 @@ import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { RoutineTimer } from "../src/backend/routine-timer";
 import { parseCreateRoutine } from "../src/main/ipc/agent-inputs";
+
+interface DesktopRow {
+  body: string;
+  turnId?: string;
+  actionMarker?: { kind: string; status?: string };
+}
+
+const DESKTOP_PROJECTION_MODULE = "../src/renderer/src/app-message-projection";
+const DESKTOP_THREAD_MODULE = "../src/renderer/src/features/conversation/narration-rows";
+const DESKTOP_TIMELINE_MODULE = "../src/renderer/src/features/conversation/routine-run-timeline";
+const { toAgentMessage }: { toAgentMessage(message: ConversationMessage): DesktopRow } = await import(
+  DESKTOP_PROJECTION_MODULE
+);
+const { classicThreadRows }: { classicThreadRows(rows: readonly DesktopRow[], provider: "codex"): DesktopRow[] } =
+  await import(DESKTOP_THREAD_MODULE);
+const {
+  placeRoutineRunTurns,
+  routineRunTurnMessages,
+  summarizeRoutineRunMessages,
+}: {
+  placeRoutineRunTurns(
+    rows: readonly DesktopRow[],
+    turns: ReadonlyMap<string, readonly DesktopRow[]>,
+    openRuns: ReadonlyMap<string, boolean>,
+  ): DesktopRow[];
+  routineRunTurnMessages(stored: readonly DesktopRow[], drawn: readonly DesktopRow[]): Map<string, DesktopRow[]>;
+  summarizeRoutineRunMessages(rows: readonly DesktopRow[]): DesktopRow[];
+} = await import(DESKTOP_TIMELINE_MODULE);
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, ".openbot-build", "agent-waits-side-thread-e2e");
@@ -111,38 +148,49 @@ const timer = new RoutineTimer(
   () => {},
 );
 const drains: string[] = [];
-const scheduler = new RoutineScheduler({
-  store,
-  mailbox,
-  conversation,
-  timer,
-  waits,
-  timezone: () => "UTC",
-  hooks: {
-    emit: (event) => events.push(event),
-    emitError: () => {},
-    emitQueue: () => {},
-    scheduleDrain: (agentId) => drains.push(agentId),
-    interrupt: () => Effect.void,
-    awaitDrain: () => undefined,
-    syncMailboxMessages: () => {},
-    listAgents: () => store.list(),
-    excludedAgents: () => new Set(),
-    isRunning: () => false,
-    usageLimited: () => false,
-    routineThread: tasks.routineThread.bind(tasks),
-    archiveFinishedRoutine: tasks.archiveFinishedRoutine.bind(tasks),
-    waitThread: (agentId, taskId) => tasks.waitThread(agentId, taskId),
-    queueHold: () => null,
-    routineDeleted: () => Effect.void,
-    checkScriptSkips: () => Effect.succeed(false),
-    forkRun: (run) => {
-      Effect.runFork(run);
+const forks: Promise<void>[] = [];
+const createScheduler = () =>
+  new RoutineScheduler({
+    store,
+    mailbox,
+    conversation,
+    timer,
+    waits,
+    timezone: () => "UTC",
+    hooks: {
+      emit: (event) => events.push(event),
+      emitError: () => {},
+      emitQueue: () => {},
+      scheduleDrain: (agentId) => drains.push(agentId),
+      interrupt: () => Effect.void,
+      awaitDrain: () => undefined,
+      syncMailboxMessages: () => {},
+      listAgents: () => store.list(),
+      excludedAgents: () => new Set(),
+      isRunning: () => false,
+      usageLimited: () => false,
+      routineThread: tasks.routineThread.bind(tasks),
+      archiveFinishedRoutine: tasks.archiveFinishedRoutine.bind(tasks),
+      waitThread: (agentId, taskId) => tasks.waitThread(agentId, taskId),
+      queueHold: () => null,
+      routineDeleted: () => Effect.void,
+      checkScriptSkips: () => Effect.succeed(false),
+      forkRun: (run) => {
+        forks.push(Effect.runPromise(run));
+      },
     },
-  },
-});
+  });
+let scheduler = createScheduler();
 
 let turn = 0;
+
+async function endRun(agentId: string, deliveryId: string, status: "completed" | "failed" | "interrupted", error = "") {
+  await runCauseEffect(mailbox.markTerminal(deliveryId, status, error || null));
+  const delivery = mailbox.getDelivery(deliveryId)?.delivery;
+  assert.ok(delivery);
+  scheduler.reconcileDeliveries(agentId, [delivery]);
+  await Promise.all(forks.splice(0));
+}
 
 async function requestInTurn(
   agentId: string,
@@ -192,6 +240,7 @@ function promptText(agentId: string, deliveryId: string, forgottenWaits: readonl
     routineRun: scheduler.runForDelivery(deliveryId),
     wokenWaits: scheduler.wokenWaits(deliveryId),
     continuesWait: scheduler.continuesWait(deliveryId),
+    endedRun: scheduler.endedRunOfWake(deliveryId),
     forgottenWaits,
     routineTimezone: "UTC",
   });
@@ -442,6 +491,370 @@ try {
     assert.deepEqual(forgotten(null), [], "A closed wait has no reminder.");
     await finish(owner.id, [nextId]);
     return { reminder: reminded.split("\n\n")[0] };
+  });
+
+  await step("A wait that opens after a run started continues when that run ends", async () => {
+    const owner = await runCauseEffect(
+      store.createAgent({ name: "Tester", description: "Tests routines", avatarSeed: "ended-run", avatarHue: null }),
+    );
+    const check = scheduler.create(
+      parseCreateRoutine({
+        agentId: owner.id,
+        name: "Build check",
+        instruction: "Check the build.",
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "custom", expression: "0 9 * * *" },
+      }),
+      { recordConversationEvent: false },
+    );
+    const routines = new AgentRoutineStore(database);
+    const thread = tasks.create(owner.id, "Follow the build", "user");
+    const start = async (source: "test" | "script" = "test") => {
+      const run = await runCauseEffect(
+        scheduler.runWithPayload({ agentId: owner.id, routineId: check.id, payload: "", source }),
+      );
+      assert.ok(run.deliveryId);
+      const turnId = `ended-run-turn-${++turn}`;
+      await runCauseEffect(mailbox.markStarting(run.deliveryId));
+      await runCauseEffect(mailbox.markRunning(run.deliveryId, turnId));
+      return { run, deliveryId: run.deliveryId, turnId };
+    };
+    const openWait = async (text: string, taskId?: string) => {
+      const turnId = await requestInTurn(owner.id, text, taskId);
+      return String(awaitEvent(owner.id, owner.threadId ?? "", turnId, `Wait for ${text}`).value.waitId);
+    };
+    const wakeOf = (waitId: string) => waits.list(owner.id).waits.find((wait) => wait.id === waitId)?.wakeDeliveryId;
+    const routineMessages = () =>
+      mailbox.listQueue(owner.id).deliveries.length + mailbox.taskRoutineDeliveries(owner.id).length;
+
+    const first = await start();
+    const chatWait = await openWait("Test the routine and tell me the result.");
+    const sideWait = await openWait("Tell me here too.", thread.taskId);
+    assert.deepEqual([wakeOf(chatWait), wakeOf(sideWait)], [null, null], "An active run wakes no wait.");
+    routines.rememberNextAgentReport(first.run, owner.id, first.turnId, "Build 7 passed.");
+    await endRun(owner.id, first.deliveryId, "completed");
+    const chatWake = wakeOf(chatWait);
+    const sideWake = wakeOf(sideWait);
+    assert.ok(chatWake && sideWake && chatWake !== sideWake);
+    assert.deepEqual([deliveryTask(chatWake), deliveryTask(sideWake)], [null, thread.taskId]);
+    const prompts = [promptText(owner.id, chatWake), promptText(owner.id, sideWake)];
+    for (const [index, waitId] of [chatWait, sideWait].entries()) {
+      assert.ok(prompts[index]?.includes(waitId), "The message names its wait.");
+      assert.ok(prompts[index]?.includes("The run completed.") && prompts[index].includes("Build 7 passed."));
+      assert.ok(!prompts[index]?.includes("Perform the task below now"), "The message does not run the routine.");
+    }
+    const messages = routineMessages();
+    const ended = mailbox.getDelivery(first.deliveryId)?.delivery;
+    assert.ok(ended);
+    scheduler.reconcileDeliveries(owner.id, [ended]);
+    const recheck = (waitId: string, since: number) =>
+      scheduler.wakeWaitOfEndedRuns(owner.id, since, { waitId, openedAfterRun: true });
+    for (const waitId of [chatWait, sideWait]) recheck(waitId, 0);
+    await Promise.all(forks.splice(0));
+    await finish(owner.id, [chatWake, sideWake]);
+    for (const waitId of [chatWait, sideWait]) recheck(waitId, 0);
+    await Promise.all(forks.splice(0));
+    assert.deepEqual([wakeOf(chatWait), wakeOf(sideWait)], [chatWake, sideWake], "A run wakes a wait once.");
+    assert.ok(routineMessages() <= messages, "A run sends one message to each chat.");
+    for (const waitId of [chatWait, sideWait]) waits.cancel(owner.id, waitId);
+
+    const failed = await start();
+    const failedWait = await openWait("Check it again.");
+    await endRun(owner.id, failed.deliveryId, "failed", "The build server is down.");
+    const failedPrompt = promptText(owner.id, wakeOf(failedWait) ?? "");
+    assert.ok(failedPrompt.includes("The run failed.") && failedPrompt.includes("The build server is down."));
+    waits.cancel(owner.id, failedWait);
+
+    const stopped = await start();
+    const stoppedWait = await openWait("Check it one more time.");
+    await runCauseEffect(scheduler.stopRun({ agentId: owner.id, routineId: check.id, runId: stopped.run.id }));
+    await Promise.all(forks.splice(0));
+    assert.ok(promptText(owner.id, wakeOf(stoppedWait) ?? "").includes("The run was stopped"));
+    waits.cancel(owner.id, stoppedWait);
+
+    const routineRef = { agentId: owner.id, routineId: check.id };
+    scheduler.update({ ...routineRef, active: true });
+    await runCauseEffect(scheduler.runWithPayload({ ...routineRef, payload: "", source: "test" }));
+    const pausedWait = await openWait("Check it before the pause.");
+    scheduler.update({ ...routineRef, active: false });
+    await Promise.all(forks.splice(0));
+    assert.ok(promptText(owner.id, wakeOf(pausedWait) ?? "").includes("The run was stopped"));
+    waits.cancel(owner.id, pausedWait);
+
+    const removed = scheduler.create(
+      parseCreateRoutine({
+        agentId: owner.id,
+        name: "Old check",
+        instruction: "Check the old build.",
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "custom", expression: "0 9 * * *" },
+      }),
+      { recordConversationEvent: false },
+    );
+    const removedRef = { agentId: owner.id, routineId: removed.id };
+    await runCauseEffect(scheduler.runWithPayload({ ...removedRef, payload: "", source: "test" }));
+    const removedWait = await openWait("Check the old build.");
+    await runCauseEffect(scheduler.delete(removedRef));
+    await Promise.all(forks.splice(0));
+    assert.equal(wakeOf(removedWait), null, "A deleted routine sends no message.");
+    waits.cancel(owner.id, removedWait);
+
+    const quick = await start();
+    await endRun(owner.id, quick.deliveryId, "completed");
+    const endedAt = Date.parse(scheduler.listRuns({ agentId: owner.id, routineId: check.id })[0]?.updatedAt ?? "");
+    const quickWait = await openWait("Check the fast build.");
+    recheck(quickWait, endedAt + 1);
+    await Promise.all(forks.splice(0));
+    assert.equal(wakeOf(quickWait), null, "A run that ended before the turn does not wake its wait.");
+    recheck(quickWait, endedAt);
+    await Promise.all(forks.splice(0));
+    assert.ok(promptText(owner.id, wakeOf(quickWait) ?? "").includes("The run completed."));
+    waits.cancel(owner.id, quickWait);
+
+    const own = await start();
+    const ownWait = String(awaitEvent(owner.id, owner.threadId ?? "", own.turnId, "The next run").value.waitId);
+    await endRun(owner.id, own.deliveryId, "completed");
+    assert.equal(wakeOf(ownWait), null, "A run does not wake the wait that it opened.");
+
+    const scripted = await start("script");
+    const laterWait = await openWait("Tell me about the next event.");
+    await endRun(owner.id, scripted.deliveryId, "completed");
+    assert.equal(wakeOf(laterWait), null, "A script event does not wake a wait that opened after it.");
+    return { chatPrompt: prompts[0], failedPrompt };
+  });
+
+  await step("A run that ends or starts while an earlier wake is open still continues the wait", async () => {
+    const owner = await runCauseEffect(
+      store.createAgent({ name: "Overlap", description: "Overlaps runs", avatarSeed: "overlap-run", avatarHue: null }),
+    );
+    const make = (name: string) =>
+      scheduler.create(
+        parseCreateRoutine({
+          agentId: owner.id,
+          name,
+          instruction: `Do ${name}.`,
+          active: false,
+          timezone: "UTC",
+          schedule: { kind: "custom", expression: "0 9 * * *" },
+        }),
+        { recordConversationEvent: false },
+      );
+    const [build, lint] = [make("Build"), make("Lint")];
+    const begin = async (deliveryId: string) => {
+      await runCauseEffect(mailbox.markStarting(deliveryId));
+      await runCauseEffect(mailbox.markRunning(deliveryId, `overlap-turn-${++turn}`));
+    };
+    const start = async (routineId: string, source: "test" | "script" = "test", waitId?: string) => {
+      const run = await runCauseEffect(
+        scheduler.runWithPayload({
+          agentId: owner.id,
+          routineId,
+          payload: source,
+          source,
+          ...(waitId ? { waitId } : {}),
+        }),
+      );
+      assert.ok(run.deliveryId);
+      await begin(run.deliveryId);
+      return run.deliveryId;
+    };
+    const openWait = async (text: string) => {
+      const turnId = await requestInTurn(owner.id, text);
+      return String(awaitEvent(owner.id, owner.threadId ?? "", turnId, text).value.waitId);
+    };
+    const wakeOf = (waitId: string) =>
+      waits.list(owner.id).waits.find((wait) => wait.id === waitId)?.wakeDeliveryId ?? "";
+    const names = (deliveryId: string) => mailbox.getDelivery(deliveryId)?.delivery.sender;
+    const routineOf = (deliveryId: string) => {
+      const sender = names(deliveryId);
+      return sender?.kind === "routine" ? sender.routineId : null;
+    };
+
+    const buildRun = await start(build.id);
+    const lintRun = await start(lint.id);
+    const [both, second] = [await openWait("Release after both checks."), await openWait("Tell me the results.")];
+    await endRun(owner.id, buildRun, "completed");
+    const buildWake = wakeOf(both);
+    assert.equal(routineOf(buildWake), build.id);
+    assert.equal(wakeOf(second), buildWake, "Two waits of one chat share one message.");
+    await begin(buildWake);
+    await endRun(owner.id, lintRun, "failed", "Lint found 3 errors.");
+    assert.equal(wakeOf(both), buildWake, "A run does not replace a wake that is in progress.");
+    await endRun(owner.id, buildWake, "completed");
+    const lintWake = wakeOf(both);
+    assert.equal(routineOf(lintWake), lint.id, "The other run continues the wait after the first wake.");
+    assert.ok(promptText(owner.id, lintWake).includes("Lint found 3 errors."));
+    await begin(lintWake);
+    await endRun(owner.id, lintWake, "completed");
+    assert.equal(wakeOf(both), lintWake, "No run wakes the wait a second time.");
+    waits.cancel(owner.id, second);
+
+    for (const source of ["test", "script"] as const) {
+      const first = await start(build.id);
+      const wake = wakeOf(both);
+      assert.equal(routineOf(wake), build.id, "A new run wakes the wait at its start.");
+      await begin(wake);
+      const next = await start(build.id, source, source === "script" ? both : undefined);
+      assert.equal(wakeOf(both), wake);
+      await endRun(owner.id, wake, "completed");
+      await endRun(owner.id, first, "completed");
+      assert.equal(wakeOf(both), wake, "The run that already woke the wait does not wake it again.");
+      await endRun(owner.id, next, "completed");
+      const nextWake = wakeOf(both);
+      assert.notEqual(nextWake, wake, `A ${source} run that started during the wake continues the wait.`);
+      assert.ok(promptText(owner.id, nextWake).includes("The run completed."));
+      await begin(nextWake);
+      await endRun(owner.id, nextWake, "completed");
+      assert.equal(wakeOf(both), nextWake);
+    }
+    const failing = await start(build.id);
+    const failingLint = await start(lint.id);
+    const failedWake = wakeOf(both);
+    await begin(failedWake);
+    await endRun(owner.id, failedWake, "failed", "The provider stopped.");
+    await endRun(owner.id, failing, "completed");
+    await runCauseEffect(mailbox.requeueFailed(failedWake));
+    await begin(failedWake);
+    await endRun(owner.id, failingLint, "completed");
+    assert.equal(wakeOf(both), failedWake, "A wake that runs again is in progress.");
+    await endRun(owner.id, failedWake, "completed");
+    const retriedWake = wakeOf(both);
+    assert.equal(routineOf(retriedWake), lint.id, "The check runs again after a wake that was sent again.");
+    await begin(retriedWake);
+    await endRun(owner.id, retriedWake, "completed");
+
+    const later = await openWait("Tell me about the next run.");
+    scheduler = createScheduler();
+    await endRun(owner.id, retriedWake, "completed");
+    assert.equal(wakeOf(later), "", "After a restart, an old run does not wake a newer wait.");
+    assert.equal(wakeOf(both), retriedWake, "After a restart, no run wakes the wait again.");
+    waits.cancel(owner.id, later);
+    waits.cancel(owner.id, both);
+    assert.ok(!promptText(owner.id, lintWake).includes("Perform the task below now"), "A closed wait runs no task.");
+    return { waits: waits.list(owner.id).waits.length };
+  });
+
+  await step("The second step of a workflow run for one agent keeps its own state", async () => {
+    const step = (id: string, second: number, status: "completed" | "failed"): ConversationMessage => ({
+      id,
+      turnId: `${id}-turn`,
+      author: "user",
+      source: "routine",
+      text: `Do ${id}.`,
+      status: status === "failed" ? "failed" : "completed",
+      createdAt: new Date(Date.UTC(2026, 0, 5, 9, 0, second)).toISOString(),
+      itemType: "routine",
+      delivery: { id, status, position: null },
+      routine: { routineId: "workflow-1", runId: "workflow-run-1", name: "Release", scheduledFor: "" },
+    });
+    const messages = [step("step-1", 1, "completed"), step("step-2", 5, "failed")];
+    const markers = projectChatMessages(messages).filter((row) => row.kind === "routine");
+    assert.deepEqual(
+      markers.map((marker) => [marker.id, marker.event]),
+      [["routine:step-2", "failed"]],
+    );
+    const wake = (id: string, second: number): ConversationMessage => ({
+      ...step(id, second, "completed"),
+      text: "Check the build.",
+    });
+    const request: ConversationMessage = {
+      id: "request",
+      author: "user",
+      source: "user",
+      text: "Tell me about the build.",
+      status: "completed",
+      createdAt: new Date(Date.UTC(2026, 0, 5, 9, 0, 3)).toISOString(),
+    };
+    const answerOf = (id: string, second: number): ConversationMessage => ({
+      id: `${id}-answer`,
+      turnId: `${id}-turn`,
+      author: "assistant",
+      text: `Answer of ${id}.`,
+      status: "completed",
+      createdAt: new Date(Date.UTC(2026, 0, 5, 9, 0, second)).toISOString(),
+      itemType: "final_answer",
+    });
+    const cardless = [wake("wake-1", 1), answerOf("wake-1", 2), request, wake("wake-2", 4), answerOf("wake-2", 5)].map(
+      (message) => toAgentMessage(message),
+    );
+    assert.deepEqual(
+      placeRoutineRunTurns(
+        summarizeRoutineRunMessages(cardless),
+        routineRunTurnMessages(cardless, cardless),
+        new Map(),
+      ).flatMap((row) => (row.actionMarker ? [] : [row.body])),
+      ["Answer of wake-1.", "Tell me about the build.", "Answer of wake-2."],
+      "With no card, the answer of a second wake stays after the request.",
+    );
+    const desktop = messages.map((message) => toAgentMessage(message));
+    assert.equal(classicThreadRows(desktop, "codex").length, 2, "A thread shows each step.");
+    assert.equal(routineRunTurnMessages(desktop, [{ body: "Step 2 failed.", turnId: "step-2-turn" }]).size, 1);
+    return { markers: markers.length };
+  });
+
+  await step("The message that continues a wait leaves the card of its run as it is", async () => {
+    const at = (second: number) => new Date(Date.UTC(2026, 0, 5, 9, 0, second)).toISOString();
+    const run = { id: "run-1", routineId: "routine-1", name: "Build check" };
+    const messages: ConversationMessage[] = [
+      {
+        id: routineCardMessageId(run.id),
+        author: "system",
+        source: "system",
+        text: run.name,
+        status: "completed",
+        createdAt: at(1),
+        itemType: routineRunConversationEventItemType("failed", run.routineId, run.id),
+        routine: { routineId: run.routineId, runId: run.id, name: run.name, scheduledFor: at(0) },
+      },
+      {
+        id: routineReportMessageId(run.id),
+        author: "assistant",
+        source: "assistant",
+        text: "The build failed.",
+        status: "completed",
+        createdAt: at(8),
+      },
+      {
+        id: "wake",
+        turnId: "wake-turn",
+        author: "user",
+        source: "routine",
+        text: "Check the build.",
+        status: "completed",
+        createdAt: at(9),
+        itemType: "routine",
+        delivery: { id: "wake", status: "completed", position: null },
+        routine: { routineId: run.routineId, runId: run.id, name: run.name, scheduledFor: at(0) },
+      },
+      {
+        id: "answer",
+        turnId: "wake-turn",
+        author: "assistant",
+        text: "I did not deploy.",
+        status: "completed",
+        createdAt: at(10),
+        itemType: "final_answer",
+      },
+    ];
+    const desktop = messages.map((message) => toAgentMessage(message));
+    const rows = placeRoutineRunTurns(
+      summarizeRoutineRunMessages(desktop),
+      routineRunTurnMessages(desktop, desktop),
+      new Map(),
+    );
+    for (const shown of [rows, classicThreadRows(desktop, "codex")])
+      assert.deepEqual(
+        shown.map((row) => (row.actionMarker?.kind === "routine-run" ? row.actionMarker.status : row.body)),
+        ["failed", "The build failed.", "I did not deploy."],
+      );
+    const markers = projectChatMessages(messages).filter((row) => row.kind === "routine");
+    assert.deepEqual(
+      markers.map((marker) => [marker.id, marker.event]),
+      [[routineCardMessageId(run.id), "failed"]],
+    );
+    return { rows: rows.length };
   });
 
   const delegated = tasks.create(agent.id, "Check the logs", "agent");

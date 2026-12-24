@@ -345,7 +345,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "שאלת צד",
   "mobile.chat.sideQuestion.send": "שליחת שאלת צד",
   "mobile.chat.sideQuestion.emptyTitle": "שאלה על הצ'אט הזה",
-  "mobile.chat.sideQuestion.emptyBody": "{name} קורא את הצ'אט הזה כדי לענות. שום דבר מכאן לא חוזר אליו.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} קורא את הצ'אט הזה כדי לענות. שום דבר מכאן לא חוזר אליו. השאלות והתשובות האלה זמניות, ו-OpenBot לא שומר אותן.",
   "mobile.chat.sideQuestion.error": "הסוכן לא השיב. השאלה שלך חזרה לתיבה שמתחת.",
   "mobile.chat.sideQuestion.delete": "מחיקת שאלת הצד",
   "mobile.chat.sideQuestion.deleteTitle": "למחוק את שאלת הצד הזו?",
@@ -882,6 +883,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "ביטול",
   "mobile.chat.appSuggestion.notAllowed": "רק הבעלים או מנהל של השרת יכולים לחבר את {name}.",
   "mobile.chat.appSuggestion.unavailable": "השרת הזה לא יכול לחבר את {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} פועל רק ב-Mac שמריץ את OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "התחברות אל {name}",
   "mobile.chat.mcpSignIn.signedIn": "מחובר",
   "mobile.chat.skillSuggestion.saveNamed": "שמירת {name} כמיומנות",

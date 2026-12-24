@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   AGENT_PROVIDERS,
+  type AgentModelOption,
   type ConversationMessage,
   PLAN_CONTINUATION_ITEM_TYPE,
   TURN_FAILURE_NOTICE_ITEM_TYPE,
@@ -14,6 +15,7 @@ import { projectChatMessages } from "../apps/mobile/src/features/chat/model/chat
 import { AcpAgentClient } from "../src/backend/acp-client";
 import { type AcpFlavor, CURSOR_ACP_FLAVOR, customAgentFlavor, HERMES_ACP_FLAVOR } from "../src/backend/acp-flavor";
 import { turnAnswerOrAnnouncement } from "../src/backend/agent/next-step-note";
+import { generateTextWithoutTools } from "../src/backend/agent/profile-generation";
 import { isMissingProviderSessionError } from "../src/backend/agent/thread-items";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient } from "../src/backend/agent-client";
@@ -22,7 +24,7 @@ import { AgentStore } from "../src/backend/agent-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { type AppServerNotification, getRecord, getString } from "../src/backend/protocol";
+import { type AppServerNotification, getRecord, getString, isRecord } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
 import { CustomAgentStore } from "../src/main/custom-agent-store";
 import {
@@ -46,6 +48,8 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/acp-flavor-e2e");
 
 const COMMANDS = ["omp", "other-agent"] as const;
 type Command = (typeof COMMANDS)[number];
+const LOAD_COMMANDS = [...COMMANDS, "droid"] as const;
+type LoadCommand = (typeof LOAD_COMMANDS)[number];
 type Outcome = "replaced" | "kept" | "restored";
 type Expected = readonly [Outcome, number];
 const BOTH_REPLACED: Readonly<Record<Command, Expected>> = { omp: ["replaced", 1], "other-agent": ["replaced", 1] };
@@ -86,8 +90,20 @@ const LOAD_ERRORS = [
   ["invalid-id-other", BOTH_KEPT],
   ["unknown-id", CUSTOM_AGENT_ONLY],
   ["unknown-id-other", BOTH_KEPT],
+  ["droid-unknown", BOTH_KEPT],
+  ["droid-unknown-internal", BOTH_KEPT],
+  ["droid-other-params", BOTH_KEPT],
 ] as const satisfies readonly (readonly [string, Readonly<Record<Command, Expected>>])[];
 type LoadError = (typeof LOAD_ERRORS)[number][0];
+
+function expectedFor(
+  command: LoadCommand,
+  loadError: LoadError,
+  expected: Readonly<Record<Command, Expected>>,
+): Expected {
+  if (command !== "droid") return expected[command];
+  return loadError === "droid-unknown" ? ["replaced", 1] : expected["other-agent"];
+}
 
 const BUDGET_NOTICE =
   "No response was returned because static system messages and tool definitions exceed this model's context budget.";
@@ -122,7 +138,7 @@ const {
 } = CURSOR_ACP_FLAVOR;
 
 interface CaseResult {
-  command: (typeof COMMANDS)[number];
+  command: LoadCommand;
   loadError: LoadError;
   loads: number;
   outcome: Outcome;
@@ -181,16 +197,39 @@ const HERMES_FAILURES = [
   ["LARGE", "context_too_long"],
   ["PARTIAL_FAILURE", "provider_unavailable"],
   ["PLAN", "usage_limit"],
+  ["CREDITS", "billing"],
+  ["CREDITS_GUIDE", "billing"],
+  ["CREDITS_402", "billing"],
+  ["CREDITS_UNVERIFIED", "billing"],
+  ["CREDITS_AFTER_TEXT", "billing"],
+  ["CREDITS_LIMIT", "usage_limit"],
+  ["CREDITS_THEN_LIMIT", "usage_limit"],
+  ["CREDITS_THEN_LARGE", "context_too_long"],
+  ["CREDITS_MENTIONED", "provider_internal_error"],
   ["SECRET", "permission"],
   ["PRIOR", "provider_internal_error"],
   ["__proto__", "provider_internal_error"],
   ["unknown", "provider_internal_error"],
 ] as const;
 
+const HERMES_REPORTS_ONLY: ReadonlySet<string> = new Set([
+  "THROTTLED",
+  "TIMED",
+  "FILTERED",
+  "CREDITS",
+  "CREDITS_GUIDE",
+  "CREDITS_402",
+  "CREDITS_UNVERIFIED",
+  "CREDITS_LIMIT",
+  "CREDITS_THEN_LIMIT",
+]);
+
 const HERMES_REPLY_CASES = [
   ["DENIED", "permission"],
   ["LIMIT", "rate_limit"],
   ["BILLING", "billing"],
+  ["BILLING_404", "billing"],
+  ["BILLING_LIMIT", "usage_limit"],
   ["BUSY", "provider_unavailable"],
   ["QUOTED", null],
   ["FOLLOWUP", null],
@@ -219,6 +258,212 @@ interface HermesBlockCase {
   error: string | null;
   answers: string[];
   thoughts: string[];
+}
+
+const HERMES_LATE_REPLY = "The subagent finished. The project has 42 files.";
+const HERMES_LATE_AGENTS = [
+  { name: "built-in", provider: "hermes", flavor: HERMES_ACP_FLAVOR, agentName: "hermes-agent", shown: true },
+  { name: "custom", provider: "acp", flavor: customAgentFlavor("hermes"), agentName: "hermes-agent", shown: true },
+  { name: "wrapper", provider: "acp", flavor: customAgentFlavor("my-agent"), agentName: "hermes-agent", shown: true },
+  { name: "other", provider: "acp", flavor: customAgentFlavor("my-agent"), agentName: "my-agent", shown: false },
+] as const;
+
+interface HermesLateReply {
+  agent: string;
+  heldAfter: Record<string, boolean>;
+  lateTurns: { status: string | null; text: string }[];
+  afterStop: { lateTurns: number; permission: string | null; nextReply: string; laterTurns: number } | null;
+}
+
+function watchLateTurns(client: AgentClient, threadId: string) {
+  const turns: { id: string; status: string | null; text: string }[] = [];
+  client.on("notification", (notification: AppServerNotification) => {
+    if (getString(notification.params, "threadId") !== threadId) return;
+    const turn = getRecord(notification.params, "turn");
+    const id = getString(turn, "id") ?? getString(notification.params, "turnId");
+    if (notification.method === "turn/started" && isRecord(notification.params) && notification.params.unprompted)
+      turns.push({ id: id ?? "", status: null, text: "" });
+    const late = turns.find((candidate) => candidate.id === id);
+    if (!late) return;
+    if (notification.method === "item/completed")
+      late.text += getString(getRecord(notification.params, "item"), "text") ?? "";
+    if (notification.method === "turn/completed") late.status = getString(turn, "status");
+  });
+  return turns;
+}
+
+async function runHermesLateReply(
+  directory: string,
+  workspace: string,
+  agent: (typeof HERMES_LATE_AGENTS)[number],
+): Promise<HermesLateReply> {
+  const executable = join(directory, "bin", "hermes");
+  const log = join(directory, "log.jsonl");
+  await installFakeAgent(executable, "hermes-late-reply", { FAKE_LOG: log, FAKE_AGENT_NAME: agent.agentName });
+  const client = new AcpAgentClient({ executable, version: "1.0.3", source: "managed" }, 20_000, {
+    provider: agent.provider,
+    flavor: agent.flavor,
+    argv: ["acp"],
+    env: {},
+    label: HERMES_LABEL,
+    signInMessage: "Sign in to the fake Hermes.",
+  });
+  try {
+    client.start();
+    const heldAfter: Record<string, boolean> = {};
+    for (const work of ["INLINE", "COMMAND", "DELEGATE"]) {
+      const thread = await startThread(client, { cwd: workspace });
+      await runTurn(client, thread, { text: work, timeoutMs: 10_000 });
+      heldAfter[work] = client.backgroundWorkThreads().includes(thread);
+    }
+    const thread = await startThread(client, { cwd: workspace });
+    const lateTurns = watchLateTurns(client, thread);
+    await runTurn(client, thread, { text: "LATE", timeoutMs: 10_000 });
+    const result = { agent: agent.name, heldAfter, lateTurns, afterStop: null };
+    if (!agent.shown) {
+      await new Promise((next) => setTimeout(next, 3_000));
+      return result;
+    }
+    const stopThread = await startThread(client, { cwd: workspace });
+    const stopped = watchLateTurns(client, stopThread);
+    await runTurn(client, stopThread, { text: "STOP", timeoutMs: 10_000 });
+    await waitForProvider("the late turn to start", () => stopped.length === 1);
+    await runCauseEffect(
+      client.request("turn/interrupt", { threadId: stopThread, turnId: stopped[0]?.id }, (value) => value),
+    );
+    const permission = async () =>
+      (await readJsonl<{ event: string; answer?: string }>(log)).find((entry) => entry.event === "permission");
+    await waitForProvider("the answer of the late approval", async () => (await permission()) !== undefined);
+    const turnsAfterStop = stopped.length;
+    const next = await runTurn(client, stopThread, { text: "PING LATE", timeoutMs: 10_000 });
+    await waitForProvider("the late turn after the next message", () => stopped.length > turnsAfterStop);
+    await waitForProvider("the late turn to end", () => lateTurns[0]?.status === "completed");
+    return {
+      ...result,
+      afterStop: {
+        lateTurns: turnsAfterStop,
+        permission: (await permission())?.answer ?? null,
+        nextReply: next.reply,
+        laterTurns: stopped.length - turnsAfterStop,
+      },
+    };
+  } finally {
+    await stopClients([client]);
+  }
+}
+
+const HERMES_DELETE_PREFIXES: Readonly<Record<string, string>> = {
+  "built-in": "sessions delete local-",
+  custom: "--profile acp sessions delete local-",
+  "custom-profile-last": "--profile work sessions delete local-",
+};
+
+const HERMES_SESSION_AGENTS: readonly {
+  name: string;
+  provider: "hermes" | "acp";
+  flavor: AcpFlavor;
+  argv: readonly string[];
+  env: Readonly<Record<string, string>>;
+}[] = [
+  { name: "built-in", provider: "hermes", flavor: HERMES_ACP_FLAVOR, argv: ["acp"], env: {} },
+  {
+    name: "custom",
+    provider: "acp",
+    flavor: customAgentFlavor("hermes"),
+    argv: ["--profile", "acp", "acp", "--yolo"],
+    env: {},
+  },
+  {
+    name: "custom-profile-last",
+    provider: "acp",
+    flavor: customAgentFlavor("hermes"),
+    argv: ["acp", "--yolo", "--profile", "work"],
+    env: {},
+  },
+  { name: "hermes-acp", provider: "acp", flavor: customAgentFlavor("hermes-acp"), argv: [], env: {} },
+  {
+    name: "deletes over ACP",
+    provider: "hermes",
+    flavor: HERMES_ACP_FLAVOR,
+    argv: ["acp"],
+    env: { FAKE_DELETES: "1" },
+  },
+];
+
+interface HermesHelperSessions {
+  agent: string;
+  created: number;
+  kept: number;
+  chatKept: boolean;
+  chatReply: string;
+  helperReply: string;
+  failedHelper: boolean;
+  commands: string[];
+}
+
+async function runHermesHelperSessions(
+  directory: string,
+  workspace: string,
+  agent: (typeof HERMES_SESSION_AGENTS)[number],
+): Promise<HermesHelperSessions> {
+  const executable = join(directory, "bin", "hermes");
+  const log = join(directory, "log.jsonl");
+  const store = join(directory, "sessions");
+  await installFakeAgent(executable, "hermes-saved-sessions", { FAKE_LOG: log, FAKE_STORE: store, ...agent.env });
+  const createClient = (profileGeneration: boolean) =>
+    new AcpAgentClient({ executable, version: "1.0.3", source: "managed" }, 20_000, {
+      provider: agent.provider,
+      flavor: agent.flavor,
+      argv: agent.argv,
+      env: {},
+      label: HERMES_LABEL,
+      signInMessage: "Sign in to the fake Hermes.",
+      profileGeneration,
+    });
+  const model: AgentModelOption = {
+    provider: agent.provider,
+    id: "scripted",
+    name: "Scripted",
+    description: "",
+    supportedReasoningEfforts: [],
+    defaultReasoningEffort: "medium",
+    reasoningEffortConfigurable: false,
+  };
+  const helper = (prompt: string) => runCauseEffect(generateTextWithoutTools(createClient(true), model, prompt));
+  const client = createClient(false);
+  try {
+    client.start();
+    const chat = await startThread(client, { cwd: workspace });
+    await runTurn(client, chat, { text: "hello", timeoutMs: 10_000 });
+    const helperReply = await helper("OpenBot finish check.");
+    await helper("OpenBot finish check. BUSY");
+    const failedHelper = await helper("OpenBot finish check. FAIL").then(
+      () => false,
+      () => true,
+    );
+    const cleans = agent.name !== "hermes-acp";
+    if (cleans)
+      await waitForProvider(
+        `the ${agent.name} agent to keep only the chat session`,
+        async () => (await readdir(store)).length === 1,
+        30_000,
+      );
+    const chatReply = (await runTurn(client, chat, { text: "again", timeoutMs: 10_000 })).reply;
+    const entries = await readJsonl<{ event: string; args?: string[]; sessionId?: string }>(log);
+    const kept = await readdir(store);
+    return {
+      agent: agent.name,
+      created: entries.filter((entry) => entry.event === "created").length,
+      kept: kept.length,
+      chatKept: kept.includes(chat),
+      chatReply,
+      helperReply,
+      failedHelper,
+      commands: entries.flatMap((entry) => (entry.event === "command" ? [(entry.args ?? []).join(" ")] : [])),
+    };
+  } finally {
+    await stopClients([client]);
+  }
 }
 
 async function runItemsTurn(client: AgentClient, threadId: string, text: string): Promise<HermesBlockCase> {
@@ -308,6 +553,8 @@ interface Report {
   }[];
   hermesReasoningBlocks: HermesBlockCase[];
   hermesUnlistedModels: HermesUnlistedModel[];
+  hermesLateReplies: HermesLateReply[];
+  hermesHelperSessions: HermesHelperSessions[];
   relayPlanContinuation: RelayPlanContinuation | null;
   cursorPlanContinuation: RelayPlanContinuation | null;
   checkedRelay: RelayPlanContinuation | null;
@@ -576,6 +823,8 @@ const report: Report = {
   cursorConnection: [],
   hermesReasoningBlocks: [],
   hermesUnlistedModels: [],
+  hermesLateReplies: [],
+  hermesHelperSessions: [],
   noWorkNotices: [],
   relayPlanContinuation: null,
   cursorPlanContinuation: null,
@@ -590,17 +839,17 @@ try {
   const stores: CustomAgentStore[] = [];
   const agents: {
     id: string;
-    command: (typeof COMMANDS)[number];
+    command: LoadCommand;
     loadError: LoadError;
     outcome: Outcome;
     loads: number;
     log: string;
   }[] = [];
-  for (const command of COMMANDS) {
+  for (const command of LOAD_COMMANDS) {
     const executable = join(root, "bin", command);
     await installFakeAgent(executable, "session-errors");
     for (const [loadError, expected] of LOAD_ERRORS) {
-      const [outcome, loads] = expected[command];
+      const [outcome, loads] = expectedFor(command, loadError, expected);
       const store = new CustomAgentStore({
         path: join(root, `${command}-${loadError}-agents.json`),
         cipher: xorCipher,
@@ -717,16 +966,21 @@ try {
       assert.equal(result.error, turn.error, `${name}: the turn error.`);
     }
     let cause: string | null = null;
+    let reportOnly = false;
     hermesClient.on("notification", (n) => {
+      if (n.method === "item/completed" && getRecord(n.params, "item")?.failureReport === true) reportOnly = true;
       if (n.method === "error") cause = getString(n.params, "causeCode");
     });
     for (const [reason, expected] of HERMES_FAILURES) {
       cause = null;
+      reportOnly = false;
       const result = await runTurn(hermesClient, threadId, { text: `FAIL:${reason}`, timeoutMs: 10_000 });
       report.hermesFailures.push({ flavor: entry.name, reason, cause });
       assert.equal(result.status, "failed", reason);
       assert.equal(cause, expected, `${entry.name} ${reason}: ${result.error}`);
+      assert.equal(reportOnly, HERMES_REPORTS_ONLY.has(reason), `${entry.name} ${reason}: the reply is only a report.`);
       assert.ok(result.error);
+      if (reason.startsWith("CREDITS") && expected === "billing") assert.match(result.error, /HTTP 4\d\d: /u);
       assert.doesNotMatch(result.error, /test-secret-value|admitted_turn_failed|__proto__/u);
       if (expected === "provider_internal_error")
         assert.equal(result.error, sourceText("error.provider.hermesTurnFailed"));
@@ -773,6 +1027,67 @@ try {
     const lost = await runTurn(hermesClient, threadId, { text: "FAIL:GATEWAY", timeoutMs: 10_000 });
     assert.equal(lost.error, sourceText("error.provider.hermesConnectionLost"));
     assert.equal(cause, "network");
+  }
+
+  report.hermesHelperSessions = await Promise.all(
+    HERMES_SESSION_AGENTS.map((agent) =>
+      runHermesHelperSessions(join(root, `hermes-sessions-${agent.name.replaceAll(" ", "-")}`), workspace, agent),
+    ),
+  );
+  for (const [index, agent] of HERMES_SESSION_AGENTS.entries()) {
+    const found = report.hermesHelperSessions[index];
+    const prefix = HERMES_DELETE_PREFIXES[agent.name];
+    assert.equal(found?.created, 8, `${agent.name}: one chat, three helpers and four model lists open a session.`);
+    assert.ok(found.chatKept, `${agent.name}: the chat session stays.`);
+    assert.equal(found.chatReply, "Done.", `${agent.name}: the chat goes on.`);
+    assert.equal(found.helperReply, "Done.", `${agent.name}: the helper answers.`);
+    assert.ok(found.failedHelper, `${agent.name}: the failed helper reports its failure.`);
+    assert.equal(found.kept, agent.name === "hermes-acp" ? 8 : 1, `${agent.name}: the sessions that stay.`);
+    assert.equal(found.commands.length, prefix ? 8 : 0, `${agent.name}: seven deletes and one repeat.`);
+    assert.ok(
+      found.commands.every((command) => command.startsWith(prefix ?? "none")),
+      `${agent.name}: the delete uses the profile of the agent.`,
+    );
+  }
+
+  for (const [argv, profile] of [
+    [
+      ["acp", "-p", "work"],
+      ["-p", "work"],
+    ],
+    [["acp", "--profile=work"], ["--profile=work"]],
+    [
+      ["-p", "work", "-m", "scripted", "acp"],
+      ["-p", "work"],
+    ],
+  ] as const)
+    assert.deepEqual(
+      customAgentFlavor("hermes").sessionDeleteCommand?.argv(argv, "local-1"),
+      [...profile, "sessions", "delete", "local-1", "--yes"],
+      `hermes ${argv.join(" ")}: the delete uses the profile of the agent.`,
+    );
+
+  report.hermesLateReplies = await Promise.all(
+    HERMES_LATE_AGENTS.map((agent) => runHermesLateReply(join(root, `hermes-late-${agent.name}`), workspace, agent)),
+  );
+  for (const [index, agent] of HERMES_LATE_AGENTS.entries()) {
+    const late = report.hermesLateReplies[index];
+    const name = `${agent.name} agent, a reply after the turn ended`;
+    assert.deepEqual(
+      late?.lateTurns.map(({ status, text }) => ({ status, text })),
+      agent.shown ? [{ status: "completed", text: HERMES_LATE_REPLY }] : [],
+      `${name}: only the new message opens a turn.`,
+    );
+    assert.deepEqual(
+      late?.heldAfter,
+      { INLINE: false, COMMAND: agent.shown, DELEGATE: agent.shown },
+      `${name}: only background work of Hermes holds the session.`,
+    );
+    if (!agent.shown) continue;
+    assert.equal(late?.afterStop?.lateTurns, 1, `${name}: a stopped late turn does not come back.`);
+    assert.match(late?.afterStop?.permission ?? "", /cancelled/u, `${name}: a stopped late turn gets no approval.`);
+    assert.equal(late?.afterStop?.nextReply, "PONG", `${name}: the next reply has no text of the stopped turn.`);
+    assert.equal(late?.afterStop?.laterTurns, 1, `${name}: a reply after the next message shows again.`);
   }
 
   for (const entry of HERMES_FLAVORS) {

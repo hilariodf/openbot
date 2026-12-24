@@ -306,6 +306,10 @@ class Account {
     d1(`UPDATE hosted_sites SET server_id = ${quote(hostId)} WHERE id = ${quote(siteId)}`, z.unknown());
   }
 
+  deleteSite(siteId: string) {
+    d1(`UPDATE hosted_sites SET status = 'deleted' WHERE id = ${quote(siteId)}`, z.unknown());
+  }
+
   expireSite(siteId: string) {
     d1(`UPDATE hosted_sites SET expires_at = ${Date.now() - DAY} WHERE id = ${quote(siteId)}`, z.unknown());
   }
@@ -649,6 +653,14 @@ const scenarios: Record<Scenario, (account: Account) => Promise<void>> = {
       "a replace keeps the uploads of new sites",
       !refused.ok && refused.code === "upload_session_limit",
       refused.ok ? "a slot was freed" : refused.code,
+    );
+    account.deleteSite(published.siteId);
+    const deleted = await account.start(null, published.siteId);
+    record(
+      "replace-retry",
+      "a replace of a deleted site says that the site was deleted",
+      !deleted.ok && deleted.code === "site_deleted",
+      deleted.ok ? "a session started" : deleted.code,
     );
   },
 

@@ -191,6 +191,8 @@ export const messages = {
     "Claude はダウンロード済みですが、起動できませんでした。OpenBot でもう一度ダウンロードしてください。",
   "error.provider.claudeMissing":
     "Claude はダウンロードされていません。続けるには OpenBot でダウンロードしてください。",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    "この Claude Code は、OpenBot が渡すファイルを開けません。WSL で動いている場合に起こることがあります。「プロバイダー」の Claude に「OpenBot 版を使う」が表示される場合は、それを選んでください。表示されない場合は、OpenBot を実行しているコンピューターの PATH からこの Claude Code を外し、OpenBot を再起動してください。",
   "error.provider.grokOutdated": "Grok CLI {version} は古すぎます。OpenBot には 1.0.5 以降が必要です。",
   "error.provider.grokNotStarted": "Grok CLI は見つかりましたが、起動できませんでした。",
   "error.provider.grokNotStartedHint":
@@ -213,6 +215,9 @@ export const messages = {
     "{provider} が時間内に応答しませんでした。コンピューターの負荷が高い可能性があります。プロバイダーを更新して再試行してください。",
   "error.provider.stoppedBeforeStart":
     "このメッセージが始まる前に {provider} が停止しました。メッセージをもう一度送信してください。",
+  "error.provider.taskStartFailed":
+    "{provider} がこのタスクを開始できませんでした。もう一度試すか、プロバイダーで {provider} を再起動してください。",
+  "error.provider.taskTurnEnded": "{provider} はこのタスクを終える前に停止しました。もう一度お試しください。",
   "error.provider.sessionStartTimedOut":
     "{provider} が時間内に新しいチャットを開けなかったため、このメッセージは開始されませんでした。OpenBot を実行しているコンピューターでプロバイダーを開き、{provider} を選択して再起動をクリックしてください。その後、もう一度お試しください。",
   "error.provider.sessionResumeTimedOut":
@@ -263,7 +268,10 @@ export const messages = {
   "error.provider.noMainlandChinaSignIn": "{provider} には中国本土向けのログインがありません。",
   "error.provider.cliNewVersionNotStarted": "新しいバージョンが起動しませんでした。",
   "error.provider.cliBusyReconnect": "{provider} CLI はターンを処理中です。終わるまで待ってから再接続してください。",
-  "error.provider.cliBusySignOut": "{provider} CLI はターンを処理中です。終わるまで待ってから切断してください。",
+  "error.provider.signOutBusyAgents":
+    "次のエージェントがまだ {provider} を使っています: {agents}。作業を停止するか終わるまで待ってから切断してください。エージェントは自分が使っているプロバイダーを切断できません。",
+  "error.provider.signOutBusyBackground":
+    "OpenBot はまだバックグラウンド作業で {provider} を使っています。少し待ってから切断してください。",
   "error.provider.opencodeCredentialsRejected":
     "モデルプロバイダーが API キーを拒否しました。設定で OpenCode のキーを修正するか、`opencode auth login` でプロバイダーのキーを修正してください。その後、もう一度お試しいただくか、別のモデルを選択してください。\n{detail}",
   "error.provider.opencodeAuthRequired":
@@ -326,6 +334,8 @@ export const messages = {
     "モデルサーバーのメモリーがこのチャットには足りません。新しいチャットを開始するか、より小さいコンテキスト長でモデルを読み込み、OpenBot のプロバイダー設定に同じウィンドウを入力してください。",
   "error.provider.opencodeContextTooSmall":
     "このチャットはモデルのコンテキストウィンドウに収まりません。Ollama または LM Studio で、より大きいコンテキスト長でモデルを読み込み、OpenBot のプロバイダー設定に同じウィンドウを入力してください。または、より大きいモデルを選んでください。",
+  "error.provider.customEndpointContextTooSmall":
+    "このチャットはモデルのコンテキストウィンドウに収まりません。OpenBot のプロバイダー設定にモデルの実際のコンテキストウィンドウを入力するか、より大きいウィンドウのモデルを選んでください。",
   "error.provider.opencodeTokensPerMinuteTooSmall":
     "モデルプロバイダーのプランでは 1 分あたり {limit} トークンまでしか受け付けません。このメッセージにはエージェントの指示とツールも含まれるため、{requested} トークンが必要です。待っても、メッセージを短くしても解決しません。別のモデルを選ぶか、プロバイダーのアカウントでより大きなプランを選んでください。",
   "error.provider.opencodeFreeLimit":
@@ -342,6 +352,10 @@ export const messages = {
     "モデルの応答が出力上限を3回超えたため、ターンを停止しました。推論の強さを下げるか別のモデルを選んでから、メッセージをもう一度送信してください。",
   "error.provider.opencodeOutputLimitEndpoint":
     "モデルの応答が出力上限を3回超えたため、ターンを停止しました。設定でカスタムプロバイダーを開き、このエンドポイントの編集をクリックして、このモデルの最大出力を大きくしてください。または、推論の強さを下げるか別のモデルを選んでください。",
+  "error.provider.opencodeOutputLimitEndpointNoLowerEffort":
+    "モデルの応答が出力上限を3回超えたため、ターンを停止しました。設定でカスタムプロバイダーを開き、このエンドポイントの編集をクリックして、このモデルの最大出力を大きくしてください。または、別のモデルを選んでください。",
+  "error.provider.opencodeOutputLimitNoLowerEffort":
+    "モデルの応答が出力上限を3回超えたため、ターンを停止しました。別のモデルを選んでから、メッセージをもう一度送信してください。",
   "error.provider.opencodeContextFull":
     "このチャットがモデルのコンテキストウィンドウを使い切ったため、モデルが応答する余地がありませんでした。コンテキストを圧縮するか新しいチャットを始めてから、メッセージをもう一度送信してください。",
   "error.provider.opencodeReasoningOverlap":
@@ -376,6 +390,8 @@ export const messages = {
     "新しいバージョンの OpenCode がデータベースを変更したため、OpenCode はデータベースを開けませんでした。OpenCode をバージョン 2 以降に更新してから、もう一度お試しください。",
   "error.provider.grokDefaultModelNotAllowed":
     "Grok の設定の allowed_models に既定のモデルが含まれていないため、Grok は起動しませんでした。既定のモデルを allowed_models に追加するか、allowed_models を削除してから、もう一度お試しください。",
+  "error.provider.hermesContextTooSmall":
+    "Hermes のデフォルトモデルのコンテキストウィンドウが、必要な 64,000 トークンより小さいため、Hermes を開始できませんでした。Ollama、LM Studio などのローカルサーバーで、より大きいコンテキスト長でモデルを読み込んでください。または、Hermes で別のデフォルトモデルを選んでください。その後、もう一度お試しください。",
   "error.provider.opencodeNoAnswer":
     "OpenCode のモデルが、回答がないままターンを終了しました。もう一度お試しいただくか、別のモデルを選択してください。",
   "error.provider.opencodeSubagentNoAnswer":
@@ -516,6 +532,8 @@ export const messages = {
     "Hermes Agent がインストールされていません。インストールしてから、もう一度お試しください。",
   "error.provider.hermesNotStarted":
     "Hermes Agent を起動できませんでした。ターミナルで `hermes --version` を実行してください。",
+  "error.provider.hermesOutdated":
+    "Hermes Agent {version} は Windows で OpenBot に接続できません。ターミナルで `hermes update` を実行して 0.23.6 以降に更新してから、OpenBot を再起動してください。",
   "error.provider.hermesVersionUnreadable": "Hermes Agent のバージョンを読み取れません。",
   "error.provider.hermesSignIn":
     "Hermes を使うには、Nous Portal でサインインするか、ターミナルで `hermes setup` を実行してください。",
@@ -631,7 +649,7 @@ export const messages = {
   "error.provider.opencodeCompactionFailed":
     "モデルがこの長いチャットを要約できず、コンテキストウィンドウに空きを作れませんでした。OpenBot はチャット履歴を引き継いだ新しい OpenCode セッションを開始しました。もう一度お試しください。エラーが続く場合は、より高性能なモデルを選んでください。",
   "error.provider.museMcpStartupFault":
-    "Muse が MCP サーバーを起動できず、このセッションで MCP をブロックしました。OpenBot はチャット履歴を引き継いだ新しい Muse セッションを開始しました。もう一度お試しください。エラーが続く場合は、このエージェントの Computer Use または失敗した MCP サーバーをオフにしてください。",
+    "Muse Code が MCP サーバーを起動できず、このセッションで MCP をブロックしました。OpenBot はチャット履歴を引き継いだ新しい Muse Code セッションを開始しました。もう一度お試しください。エラーが続く場合は、このエージェントの Computer Use または失敗した MCP サーバーをオフにしてください。",
   "error.provider.claudeSessionMissing":
     "Claude Code はこのチャットの保存済みセッションを見つけられませんでした。OpenBot はチャット履歴を引き継いだ新しい Claude Code セッションを開始しました。もう一度お試しください。",
   "error.provider.claudeMcpHistoryRefused":
@@ -762,6 +780,12 @@ export const messages = {
     "この {provider} アカウントはすでに一覧にありますが（{account}）、もう一度サインインする必要があります。サーバーの設定 → プロバイダーで、このアカウントの「もう一度サインイン」を選んでください。",
   "error.provider.accountNeedsSignInFromBrowser":
     "Google は、すでに一覧にある {provider} アカウント（{account}）でサインインしましたが、このアカウントはもう一度サインインする必要があります。このアカウントの「もう一度サインイン」を選んでください。別のアカウントを追加するには、「コードでアカウントを追加」を選び、Google のページでアカウントを選んでください。",
+  "error.provider.claudeAccountAlreadyAdded":
+    "この Claude アカウントはすでに接続されています。別の Claude アカウントを追加するには、ブラウザで Claude のウェブサイトからサインアウトしてから、もう一度アカウントを追加してください。",
+  "error.provider.codexWorkspaceAlreadyAdded":
+    "{provider} のワークスペース「{workspace}」はすでに接続されています。別のワークスペースを追加するには、もう一度「アカウントを追加」をクリックし、サインインページで別のワークスペースを選んでください。ページでワークスペースを選べない場合は、先にブラウザで chatgpt.com からサインアウトしてください。",
+  "error.provider.codexAccountAlreadyAdded":
+    "この {provider} アカウントはすでに接続されています。別のワークスペースを追加するには、もう一度「アカウントを追加」をクリックし、サインインページで別のワークスペースを選んでください。ページでワークスペースを選べない場合は、先にブラウザで chatgpt.com からサインアウトしてください。",
   "error.provider.accountDefault": "最初の {provider} アカウントは削除できません。",
   "error.provider.accountUsesKey":
     "この {provider} アカウントは保存された API キーを使うため、サインインはありません。キーはサーバーの設定 → プロバイダーで変更してください。",
@@ -826,48 +850,50 @@ export const messages = {
   "error.provider.piThreadStopped":
     "Pi がこのターンを終える前に予期せず停止しました。続けるにはメッセージを送信してください。",
   "error.provider.piModelInvalid": "プロバイダーを含む Pi のモデルを選択してください。",
+  "error.provider.piNetwork":
+    "OpenBot がモデルプロバイダーに接続できませんでした。OpenBot を実行しているコンピューターのネットワーク接続を確認してから、もう一度お試しください。\n{detail}",
   "error.provider.piToolInvalid": "ツールが無効な結果を返しました。",
   "error.provider.piSignIn":
     "ホストコンピューターの Pi で /login を使用してください。サインインが完了したら Pi を閉じてください。",
-  "error.provider.museBusy": "Muse のセッションはビジー状態です。",
-  "error.provider.museStopped": "Muse クライアントが実行されていません。",
-  "error.provider.museUnexpectedProvider": "Muse が予期しないモデルプロバイダーを返しました。",
-  "error.provider.museNoActiveTurn": "Muse には方向を修正できる実行中のターンがありません。",
-  "error.provider.museInvalidProtocol": "Muse が無効なプロトコル応答を返しました。",
-  "error.provider.museNotStarted": "Muse が起動しませんでした。",
-  "error.provider.museNativeWindows": "Windows では Muse にネイティブの実行ファイルが必要です。",
-  "error.provider.museStartTimeout": "Muse の初期化がタイムアウトしました。",
-  "error.provider.museStartStopped": "Muse が初期化中に停止しました。",
-  "error.provider.museProtocolVersion": "この Muse のプロトコルバージョンには対応していません。",
-  "error.provider.museHistoryRequired": "Muse はセッション履歴を保持する必要があります。",
-  "error.provider.museRequestUnsupported": "この Muse サーバーのリクエストには対応していません。",
+  "error.provider.museBusy": "Muse Code のセッションはビジー状態です。",
+  "error.provider.museStopped": "Muse Code クライアントが実行されていません。",
+  "error.provider.museUnexpectedProvider": "Muse Code が予期しないモデルプロバイダーを返しました。",
+  "error.provider.museNoActiveTurn": "Muse Code には方向を修正できる実行中のターンがありません。",
+  "error.provider.museInvalidProtocol": "Muse Code が無効なプロトコル応答を返しました。",
+  "error.provider.museNotStarted": "Muse Code が起動しませんでした。",
+  "error.provider.museNativeWindows": "Windows では Muse Code にネイティブの実行ファイルが必要です。",
+  "error.provider.museStartTimeout": "Muse Code の初期化がタイムアウトしました。",
+  "error.provider.museStartStopped": "Muse Code が初期化中に停止しました。",
+  "error.provider.museProtocolVersion": "この Muse Code のプロトコルバージョンには対応していません。",
+  "error.provider.museHistoryRequired": "Muse Code はセッション履歴を保持する必要があります。",
+  "error.provider.museRequestUnsupported": "この Muse Code サーバーのリクエストには対応していません。",
   "error.provider.museConnectionFailed":
-    "Muse への接続に失敗しました。保存された履歴を復元するには、会話を再開してください。",
-  "error.provider.museChatStopped": "この返信の途中で Muse が停止しました。メッセージをもう一度送信してください。",
-  "error.provider.museUnknownSession": "不明な Muse セッションです。",
+    "Muse Code への接続に失敗しました。保存された履歴を復元するには、会話を再開してください。",
+  "error.provider.museChatStopped": "この返信の途中で Muse Code が停止しました。メッセージをもう一度送信してください。",
+  "error.provider.museUnknownSession": "不明な Muse Code セッションです。",
   "error.provider.museInvalidToolResult": "OpenBot ツールの結果が無効です。",
-  "error.provider.museMcpRequired": "Muse はセッションの MCP サーバーに対応している必要があります。",
-  "error.provider.museSessionMismatch": "Muse が別のセッションを返しました。",
-  "error.provider.museCompactRejected": "Muse が圧縮を受け付けませんでした。",
-  "error.provider.museTurnMismatch": "Muse が別のターンを返しました。",
-  "error.provider.museHistoryMismatch": "Muse の履歴が複数のセッションにまたがっています。",
-  "error.provider.museRecoveryFailed": "Muse は欠落したイベントを復元できませんでした。",
-  "error.provider.museHistoryStalled": "Muse の履歴カーソルが進みませんでした。",
-  "error.provider.museApprovalUnavailable": "Muse はこの承認の応答を提示していません。",
-  "error.provider.museHistoryOwner": "Muse の履歴は別のセッションのものです。",
-  "error.provider.museHistoryMissing": "Muse がセッション履歴を返しませんでした。",
-  "error.provider.museEmptyInput": "Muse にはテキストまたは画像が必要です。",
-  "error.provider.museMethodUnsupported": "Muse は {method} に対応していません。",
-  "error.provider.museTurnFailed": "Muse のターンに失敗しました。",
+  "error.provider.museMcpRequired": "Muse Code はセッションの MCP サーバーに対応している必要があります。",
+  "error.provider.museSessionMismatch": "Muse Code が別のセッションを返しました。",
+  "error.provider.museCompactRejected": "Muse Code が圧縮を受け付けませんでした。",
+  "error.provider.museTurnMismatch": "Muse Code が別のターンを返しました。",
+  "error.provider.museHistoryMismatch": "Muse Code の履歴が複数のセッションにまたがっています。",
+  "error.provider.museRecoveryFailed": "Muse Code は欠落したイベントを復元できませんでした。",
+  "error.provider.museHistoryStalled": "Muse Code の履歴カーソルが進みませんでした。",
+  "error.provider.museApprovalUnavailable": "Muse Code はこの承認の応答を提示していません。",
+  "error.provider.museHistoryOwner": "Muse Code の履歴は別のセッションのものです。",
+  "error.provider.museHistoryMissing": "Muse Code がセッション履歴を返しませんでした。",
+  "error.provider.museEmptyInput": "Muse Code にはテキストまたは画像が必要です。",
+  "error.provider.museMethodUnsupported": "Muse Code は {method} に対応していません。",
+  "error.provider.museTurnFailed": "Muse Code のターンに失敗しました。",
   "error.provider.museModelUnavailable":
-    "Muse はこのモデルを使用できません。このエージェントが動作している国では Muse を利用できないか、このアカウントにモデルへのアクセス権がない可能性があります。別のモデルを選択してから、もう一度お試しください。\n{detail}",
+    "Muse Code はこのモデルを使用できません。このエージェントが動作している国では Muse Code を利用できないか、このアカウントにモデルへのアクセス権がない可能性があります。別のモデルを選択してから、もう一度お試しください。\n{detail}",
   "error.provider.museSavedKeyFailed":
-    "Muse はこのリクエストを完了できませんでした。Muse はサインインではなく、保存された Meta API キーを使います。キーを置き換えるか、設定でキーを削除してサインインを使ってください。\n{detail}",
+    "Muse Code はこのリクエストを完了できませんでした。Muse Code はサインインではなく、保存された Meta API キーを使います。キーを置き換えるか、設定でキーを削除してサインインを使ってください。\n{detail}",
   "error.provider.museProfileUnsupported":
-    "Muse は外部ツールにアクセスできないため、プロフィールを生成できません。別のプロバイダーでプロフィールを生成してから、エージェントに Muse を選択してください。",
+    "Muse Code は外部ツールにアクセスできないため、プロフィールを生成できません。別のプロバイダーでプロフィールを生成してから、エージェントに Muse Code を選択してください。",
   "error.provider.museAuthUnverified":
-    "Muse の認証が確認されていません。ホストコンピューターで接続するか、Meta API キーを設定してください。",
-  "error.provider.museSignIn": "続行するには、ホストコンピューターで Muse にサインインしてください。",
+    "Muse Code の認証が確認されていません。ホストコンピューターで接続するか、Meta API キーを設定してください。",
+  "error.provider.museSignIn": "続行するには、ホストコンピューターで Muse Code にサインインしてください。",
   "error.provider.inceptionSignIn": "続行するには、Inception API キーを追加してください。",
   "error.provider.deepseekSignIn": "続けるには DeepSeek API キーを追加してください。",
   "error.provider.openrouterKeyLimit":

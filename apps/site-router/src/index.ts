@@ -1,3 +1,4 @@
+import { hostedGameEngineRequest } from "@openbot/contracts/game-studio";
 import {
   decodeHostedSiteRouteManifest,
   type HostedSiteRouteFile,
@@ -105,6 +106,9 @@ export const routeRequest = Effect.fn("SiteRouter.routeRequest")(
         headers: secureHeaders({ Location: report.toString(), "Cache-Control": "no-store" }),
       });
     }
+    const engine = hostedGameEngineRequest(url.pathname);
+    if (engine === "unknown") return errorResponse(request, env, "pageNotFound");
+    if (engine) return yield* gameEngineResponse(request, env, engine);
     for (let attempt = 0; attempt < 2; attempt++) {
       const bypassCache = attempt > 0;
       const [blocked, routeRead] = yield* Effect.all(
@@ -179,6 +183,24 @@ export const routeRequest = Effect.fn("SiteRouter.routeRequest")(
   (operation, _request, env, _now, _runtime?: SiteRouterRuntime) =>
     operation.pipe(Effect.provide(SiteStorage.layer(env.SITES))),
 );
+
+const gameEngineResponse = Effect.fn("SiteRouter.gameEngineResponse")(function* (
+  request: Request,
+  env: SiteRouterEnv,
+  engine: { key: string; type: string },
+) {
+  const storage = yield* SiteStorage;
+  const object = yield* storage.get(engine.key);
+  if (!object || !hasBody(object)) return errorResponse(request, env, "pageNotFound");
+  const headers = secureHeaders({
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Content-Encoding": "gzip",
+    "Content-Type": engine.type,
+    "Cross-Origin-Resource-Policy": "cross-origin",
+  });
+  return new Response(request.method === "HEAD" ? null : object.body, { headers, encodeBody: "manual" });
+});
 
 type RouteLookup =
   | { readonly kind: "ok"; readonly route: HostedSiteRouteManifest; readonly fromCache: boolean }

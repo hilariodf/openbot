@@ -242,6 +242,8 @@ export const messages = {
   "customProvider.list.label": "Endpoint khusus",
   "customProvider.list.apiKeySaved": "Kunci API tersimpan",
   "customProvider.list.runsOn": "Berjalan di {name}",
+  "customProvider.list.tooManyModels":
+    "Satu endpoint dapat memiliki maksimal {max} model. Edit endpoint ini dan hapus model yang tidak Anda perlukan.",
   "customProvider.list.editLabel": "Edit {name}",
   "customProvider.list.deleteLabel": "Hapus {name}",
   "customProvider.list.confirmTitle": "Hapus {name}?",

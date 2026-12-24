@@ -180,6 +180,7 @@ export const messages = {
   "error.team.claudeCompactWindowUnsupported": "Bu bağlantı Claude sıkıştırma boyutunu desteklemiyor.",
   "error.team.contextCompactionSizesUnsupported": "Bu bağlantı bu sağlayıcının sıkıştırma boyutunu desteklemiyor.",
   "error.team.cacheExpiryCompactionUnsupported": "Bu bağlantı önbelleğin süresi dolmadan sıkıştırmayı desteklemiyor.",
+  "error.team.appStudioUnsupported": "Bu bağlantı App Studio ayarını desteklemiyor.",
   "error.team.backgroundCompactionUnsupported": "Bu bağlantı arka planda sıkıştırmayı desteklemiyor.",
   "error.team.promptSuggestionsUnsupported": "Bu bağlantı sonraki mesaj önerilerini desteklemiyor.",
   "error.team.mediaApprovalCreditsUnsupported": "Bu bağlantı kredi onay sınırını desteklemiyor.",

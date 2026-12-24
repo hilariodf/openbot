@@ -92,6 +92,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "请等当前轮次和队列完成后，再更改服务商。",
   "error.agent.waitForTasksBeforeProviderChange": "该助手的任务正在运行。请等它们完成或停止它们，再更改服务商。",
   "error.agent.waitBeforeClearContext": "请等当前轮次和队列完成后，再开始新对话。",
+  "error.agent.stopBeforeClearContext":
+    "助手正在工作，或队列中有等待的消息。请停止助手并移除等待的消息，或等待它完成。然后再开始新对话。",
   "error.agent.waitBeforeCompactContext": "请等当前轮次和队列完成后，再压缩上下文。",
   "error.agent.waitBeforeDeleteHistory": "请等当前轮次和队列结束后再删除历史记录。",
   "error.agent.compactContextUnavailable": "该助手目前无法压缩上下文。",
@@ -109,6 +111,8 @@ export const messages = {
   "error.agent.copyNameFailed": "OpenBot 无法为助手副本创建唯一的名称。",
   "error.agent.endpointRemoved": "该助手使用的端点已被移除。请为它选择其他模型。",
   "error.agent.turnStalled": "{provider} 停止了响应，因此 OpenBot 结束了这一轮。请重新发送消息，或选择其他模型。",
+  "error.agent.endpointUnreachable":
+    "运行此助手的计算机无法连接到 {provider}，因此 OpenBot 结束了该轮次。请确认 {provider} 正在运行且此计算机可以访问它，或选择其他模型。",
   "error.agent.stepStalled": "步骤“{detail}”长时间没有进展，因此 OpenBot 结束了该轮次。请重新发送消息。",
   "error.agent.promptCancelled": "{provider} 在开始处理前取消了这条消息。请重新发送消息。",
   "error.agent.toolLoopStopped":

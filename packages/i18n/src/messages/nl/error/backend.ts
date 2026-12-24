@@ -136,6 +136,12 @@ export const messages = {
     "Geen lid van dit kanaal kan op verzoek comprimeren. Leden die het ondersteunen, comprimeren hun context automatisch als die bijna vol is.",
   "error.backend.channelCompactProviderUnavailable":
     "De aanbieder van de kanaalleden werkt nu niet. Vernieuw de aanbieders en comprimeer het kanaal daarna opnieuw.",
+  "error.backend.channelCompactSessionUnavailable":
+    "De leden konden hun kanaalgesprek niet openen om het te comprimeren. Stuur een bericht in het kanaal en comprimeer het daarna opnieuw.",
+  "error.backend.channelCompactStartFailed":
+    "De aanbieder van de kanaalleden is niet met comprimeren begonnen. Comprimeer het kanaal later opnieuw of begin een nieuw gesprek.",
+  "error.backend.channelMemberCompactNotStarted":
+    "Deze agent kon zijn kanaalgesprek niet comprimeren. De andere leden van het kanaal hebben het hunne gecomprimeerd. Comprimeer het kanaal later opnieuw.",
   "error.backend.channelArchived": "Herstel dit kanaal voordat je berichten stuurt of taken wijzigt.",
   "error.backend.channelArchiveRunning": "Stop het lopende werk in dit kanaal en verwijder het daarna.",
   "error.backend.channelReferenceUnavailable": "Het genoemde kanaalbericht is niet beschikbaar.",
@@ -399,6 +405,8 @@ export const messages = {
     "OpenBot kan Paper niet vinden. Installeer Paper Desktop op de computer waarop OpenBot draait. Start Paper Desktop, open een bestand en maak opnieuw verbinding. Of verbind de app Paper Cloud, die zonder Paper Desktop werkt.",
   "error.backend.mcpProviderLimit":
     "Deze agent kan maar een beperkt aantal MCP-servers gebruiken. Zet een MCP-server uit die de agent niet nodig heeft om deze server te gebruiken.",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "Een agent met Alleen werkruimte kan geen MCP-server in een werkmap starten. Maak de werkmap van de server leeg, of kies Volledige toegang in de instellingen van de agent.",
   "error.backend.mcpRegistrationRefused":
     "De inlogserver accepteert OpenBot nog niet als app. Dit ligt niet aan je account. Gebruik een andere manier om te verbinden, zoals een lokale MCP-server.",
   "error.backend.mcpRegistrationUnavailable":
@@ -427,6 +435,8 @@ export const messages = {
     "OpenBot kon de inloggegevens van deze server niet lezen. Controleer het serveradres en probeer het opnieuw.",
   "error.backend.mcpSignInAnswerUnreadable":
     "De inlogserver stuurde een antwoord dat OpenBot niet kan lezen. Als de dienst je een API-sleutel of token geeft, voeg die dan toe aan de instellingen van deze server en test de verbinding opnieuw.",
+  "error.backend.mcpSignInMetadataInvalid":
+    "Deze server stuurde inloginformatie die OpenBot niet kan gebruiken. Misschien kent de server zijn eigen adres niet: stel in de app die de server uitvoert de URL in en log opnieuw in. Of, als de dienst je een API-sleutel of token geeft, voeg die dan toe bij Headers en test de verbinding opnieuw.",
   "error.backend.mcpServerExited":
     "De server is gestopt voordat hij antwoordde. Voer de opdracht uit in een terminal om de fout te zien.",
   "error.backend.mcpServerExitedWithOutput": "De server is gestopt voordat hij antwoordde. Hij schreef: {detail}",
@@ -460,6 +470,8 @@ export const messages = {
     "{provider} kon de MCP-server {name} niet starten. Open {name} in Marktplaats, Apps, en kies Verbinding testen om de oorzaak te zien.",
   "error.backend.mcpServerFailedInProvider":
     "{provider} kon de MCP-server {name} niet starten. De tools ervan zijn niet beschikbaar voor {provider}. {provider} start de server zelf, dus de verbindingstest in OpenBot kan slagen. Begin een nieuwe chat om het opnieuw te proberen.",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "{provider} kon de MCP-server {name} niet starten, omdat de server te veel verzoeken kreeg. Wacht een paar minuten en begin dan een nieuwe chat om het opnieuw te proberen.",
   "error.backend.mcpServerTimedOutInProvider":
     "{provider} kon de MCP-server {name} niet starten, omdat de server niet op tijd antwoordde. Begin een nieuwe chat om het opnieuw te proberen.",
   "error.backend.mcpServerUnavailableInProvider":
@@ -485,6 +497,8 @@ export const messages = {
     "Er reageert geen server op {address} op deze computer. Start de server, of zet hem aan in de app die hem draait, en probeer het opnieuw.",
   "error.backend.mcpServerBlocked":
     "Deze computer heeft de verbinding met de server geblokkeerd. Controleer je firewall of beveiligingssoftware en probeer het opnieuw.",
+  "error.backend.mcpServerCookieCheck":
+    "Deze server vraagt om een browsercontrole die een cookie plaatst. OpenBot kan die cookie niet bewaren en kan daarom geen verbinding maken. Vraag de eigenaar van de server om deze controle voor dit adres uit te zetten, of gebruik een ander adres.",
   "error.backend.mcpServerIncompatible":
     "Er reageerde iets op dit adres, maar niet als MCP-server via Streamable HTTP. Controleer de URL en werk de app bij die de server draait.",
   "error.backend.mcpServerKeyNotAccepted":
@@ -619,6 +633,8 @@ export const messages = {
     "De computer die dit profiel gebruikt, opent alleen openbare sites. Hij opent geen adressen in een lokaal netwerk, dus de pagina is niet geopend.",
   "error.backend.browserCertificateUntrusted":
     "Het beveiligingscertificaat van deze site wordt niet vertrouwd, dus de pagina is niet geopend.",
+  "error.backend.browserPageKeptOpen":
+    "De pagina bleef open: er zijn niet-opgeslagen wijzigingen. Sla ze op of sluit het tabblad om ze te verwijderen.",
   "error.backend.browserLowMemory":
     "Deze server heeft weinig geheugen, dus de browser kan geen tabblad meer openen. Sluit een tabblad, of wacht tot andere agents klaar zijn.",
   "error.backend.browserNoMemory":

@@ -172,6 +172,7 @@ export function createMockMessaging(orchestrator: () => string): MessagingDeskto
   };
   const statuses = new Map<string, MessagingStatusTexts>();
   const api: Omit<MessagingDesktopApi, `host${string}`> = {
+    onInstallFinished: () => () => undefined,
     getSlackOverview: slack.overview,
     connectSlackWorkspace: slack.connect,
     disconnectSlackWorkspace: slack.disconnect,

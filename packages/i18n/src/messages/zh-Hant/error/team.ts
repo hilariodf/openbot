@@ -168,6 +168,7 @@ export const messages = {
   "error.team.claudeCompactWindowUnsupported": "此連線不支援 Claude 壓縮大小。",
   "error.team.contextCompactionSizesUnsupported": "此連線不支援此供應商的壓縮大小。",
   "error.team.cacheExpiryCompactionUnsupported": "此連線不支援在快取過期前壓縮。",
+  "error.team.appStudioUnsupported": "此連線不支援 App Studio 設定。",
   "error.team.backgroundCompactionUnsupported": "此連線不支援背景壓縮。",
   "error.team.promptSuggestionsUnsupported": "此連線不支援下一條訊息建議。",
   "error.team.mediaApprovalCreditsUnsupported": "此連線不支援點數審批額度。",

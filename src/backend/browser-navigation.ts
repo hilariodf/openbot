@@ -1,4 +1,5 @@
 import type { BrowserTarget } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import type { WebContents } from "electron";
 import { type BrowserOperationError, browserFailure, browserSync } from "./browser-effects";
@@ -15,6 +16,16 @@ class NavigationTimeoutError extends Error {
   ) {
     super(NAVIGATION_TIMED_OUT);
   }
+}
+
+class PageKeptOpenError extends Error {
+  constructor() {
+    super(sourceText("error.backend.browserPageKeptOpen"));
+  }
+}
+
+export function isPageKeptOpen(failure: BrowserOperationError): boolean {
+  return failure.cause instanceof PageKeptOpenError;
 }
 
 export function isTabClosedDuringNavigation(failure: BrowserOperationError): boolean {
@@ -113,6 +124,7 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
       let timer: NodeJS.Timeout | undefined;
       const cleanup = () => {
         clearTimeout(timer);
+        contents.off("will-prevent-unload", willPreventUnload);
         contents.off("did-start-navigation", didStartNavigation);
         contents.off("did-navigate", didNavigate);
         contents.off("did-stop-loading", didStopLoading);
@@ -135,6 +147,9 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
         if (code !== ERR_ABORTED || timedOut || !successorStarted || !contents.isLoading()) return false;
         if (timer === undefined) startDeadline(SUCCESSOR_TIMEOUT_MS);
         return true;
+      };
+      const willPreventUnload = () => {
+        if (!started) finish(new PageKeptOpenError());
       };
       const didStartNavigation = (_event: unknown, _url: string, isInPlace: boolean, isMainFrame: boolean) => {
         if (!isMainFrame) return;
@@ -173,6 +188,7 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
       const destroyed = () => {
         finish(new Error(TAB_CLOSED));
       };
+      contents.on("will-prevent-unload", willPreventUnload);
       contents.on("did-start-navigation", didStartNavigation);
       contents.on("did-navigate", didNavigate);
       contents.on("did-stop-loading", didStopLoading);

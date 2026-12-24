@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, rename, rm } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result, Schema } from "effect";
 
@@ -10,6 +10,7 @@ export interface VersionedJsonFile {
 
 export interface WriteJsonFileOptions {
   createDirectory?: boolean;
+  temporaryDirectory?: string;
 }
 
 export function writeJsonFileAtomically<Content extends VersionedJsonFile>(
@@ -109,7 +110,11 @@ export const writeFileAtomically = Effect.fn("AtomicFile.write")(function* (
       catch: (cause) => new AtomicFileWriteError({ operation: "write", cause }),
     });
   yield* Effect.acquireUseRelease(
-    Effect.sync(() => `${path}.${randomUUID()}.tmp`),
+    Effect.sync(() =>
+      options.temporaryDirectory
+        ? join(options.temporaryDirectory, `${randomUUID()}.tmp`)
+        : `${path}.${randomUUID()}.tmp`,
+    ),
     (temporaryPath) =>
       Effect.gen(function* () {
         yield* Effect.tryPromise({

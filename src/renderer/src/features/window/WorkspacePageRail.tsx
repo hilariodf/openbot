@@ -245,6 +245,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         void LibraryPanel.preload();
         prefetchStorageUsage({ serverId: server.id, input: LIBRARY_FILES_INPUT });
       }}
+      onGameStudio={usage.gameStudioAvailable() ? windowPage.openGameStudio : undefined}
       onProviders={openProviders()}
       onCrm={crmRailAction()}
       onCrmConnectors={crmConnectorsAction()}

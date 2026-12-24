@@ -88,6 +88,21 @@ const WORKFLOW_ACTIONS = [
 ] as const;
 export type WorkflowAnalyticsAction = (typeof WORKFLOW_ACTIONS)[number];
 
+const GAME_STUDIO_ACTIONS = ["create", "play", "restore_version", "share", "stop_share", "save_app", "delete"] as const;
+const GAME_STUDIO_PROBLEMS = [
+  "broken",
+  "busy",
+  "changed",
+  "empty",
+  "failed",
+  "large",
+  "limit",
+  "offline",
+  "secret",
+  "sign_in",
+  "space",
+] as const;
+
 interface DesktopAnalyticsEvents {
   desktop_app_opened: { setup_completed: boolean; signed_in: boolean };
   app_updated: { from_version: string; to_version: string };
@@ -164,6 +179,12 @@ interface DesktopAnalyticsEvents {
     duration_ms: number;
     result: AnalyticsResult;
     failure_code?: string;
+  };
+  game_studio_action: {
+    action: (typeof GAME_STUDIO_ACTIONS)[number];
+    server_kind: ServerKind;
+    result: AnalyticsResult;
+    problem?: (typeof GAME_STUDIO_PROBLEMS)[number] | undefined;
   };
   server_opened: {
     server_kind: ServerKind;
@@ -474,6 +495,7 @@ const EVENT_PROPERTY_ALLOWLIST = {
   credits_card_action: ["card", "action", "server_kind", "media_kind", "still_short", "result", "failure_code"],
   routine_action: ["action", "trigger_type", "duration_ms", "result", "failure_code"],
   workflow_action: ["action", "node_kind", "duration_ms", "result", "failure_code"],
+  game_studio_action: ["action", "server_kind", "result", "problem"],
   team_action: ["action", "result", "server_kind", "role", "email_bound", "entry_point", "failure_code"],
   server_opened: ["server_kind", "connection_state", "result", "duration_ms", "saved_ms"],
   browser_action: ["action", "result", "failure_code"],
@@ -644,6 +666,7 @@ const EVENT_ACTIONS: Partial<Record<AnalyticsEventName, readonly string[]>> = {
   credits_card_action: CREDITS_CARD_ACTIONS,
   routine_action: ["create", "update", "delete", "test"],
   workflow_action: WORKFLOW_ACTIONS,
+  game_studio_action: GAME_STUDIO_ACTIONS,
   team_action: [
     "server_selected",
     "server_joined",
@@ -742,6 +765,7 @@ const EVENT_ENUMS: Partial<Record<AnalyticsEventName, Readonly<Record<string, re
   agent_template_action: { entry_point: ["deep_link", "in_app"] },
   usage_viewed: { scope: ["agent", "server"] },
   workflow_action: { node_kind: WORKFLOW_NODE_KINDS },
+  game_studio_action: { problem: GAME_STUDIO_PROBLEMS },
   credits_card_action: { card: ["hold", "approval"], media_kind: ["image", "video"] },
 };
 

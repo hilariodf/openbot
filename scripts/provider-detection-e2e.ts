@@ -3,8 +3,9 @@ import { chmod, mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "no
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { isDiscoverModelsResult } from "@openbot/contracts/ipc";
+import { type AgentModelOption, isDiscoverModelsResult } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
+import { creationModel, startingModel } from "../src/backend/agent/model-choice";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { type CustomProviderCipher, CustomProviderStore } from "../src/main/custom-provider-store";
 import { probeModels } from "../src/main/model-server-probe";
@@ -31,10 +32,10 @@ interface FakeServer {
 interface ListedModel {
   id: string;
   object?: string;
-  modalities?: { input?: string[] | string };
+  modalities?: { input?: string[] | string; output?: string[] };
   limit?: { context?: number; output?: number };
   context_length?: number;
-  architecture?: { input_modalities: string[] };
+  architecture?: { input_modalities: string[]; output_modalities?: string[] };
   top_provider?: { max_completion_tokens: number };
   max_model_len?: number;
   supports_image_input?: boolean | string;
@@ -87,6 +88,7 @@ interface Report {
   headers?: Record<string, boolean>;
   disabled?: { requestsSent: number; savedAcrossRestart: boolean };
   catalog?: unknown[];
+  firstModels?: Record<string, string | undefined>;
 }
 
 const cipher: CustomProviderCipher = {
@@ -105,6 +107,8 @@ try {
   const other = await fakeServer(["other-model"]);
   const redirecting = await fakeServer([], primary.baseUrl);
   const catalog = await fakeServer([
+    { id: "gateway-speaker", modalities: { output: ["audio"] } },
+    { id: "router-vectors", architecture: { input_modalities: ["text"], output_modalities: ["embeddings"] } },
     {
       id: "gateway-vision",
       modalities: { input: ["text", "image", "pdf"] },
@@ -330,7 +334,36 @@ try {
     { id: "flag-over-odd-list", inputs: ["image"] },
     { id: "odd-flag" },
     { id: "bare-model" },
+    { id: "gateway-speaker" },
+    { id: "router-vectors", inputs: [] },
   ]);
+
+  const option = (id: string): AgentModelOption => ({
+    provider: "opencode",
+    id,
+    name: id,
+    description: "",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["medium"],
+  });
+  const relayModels = ["speech-relay/byteplus-asr", "speech-relay/openai/whisper-1", "speech-relay/gpt-6-astra"].map(
+    option,
+  );
+  const speechOnly = relayModels.slice(0, 2);
+  const automatic = { provider: "opencode", model: null } as const;
+  report.firstModels = {
+    automatic: startingModel("opencode", relayModels, automatic)?.id,
+    providerOnly: creationModel({ provider: "opencode" }, relayModels)?.model.id,
+    savedByHand: startingModel("opencode", relayModels, { provider: "opencode", model: "speech-relay/byteplus-asr" })
+      ?.id,
+    speechOnly: startingModel("opencode", speechOnly, automatic)?.id,
+  };
+  assert.deepEqual(report.firstModels, {
+    automatic: "speech-relay/gpt-6-astra",
+    providerOnly: "speech-relay/gpt-6-astra",
+    savedByHand: "speech-relay/byteplus-asr",
+    speechOnly: "speech-relay/byteplus-asr",
+  });
 
   const cache = join(root, "cache");
   const copy = join(cache, "opencode", "models.json");

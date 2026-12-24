@@ -381,7 +381,8 @@ export class WhatsAppSession {
       catch: (cause) => new MessagingAdapterError({ cause }),
     });
     const at = this.#now();
-    for (const metadata of Object.values(all)) this.#groups.set(metadata.id, { metadata, at });
+    for (const metadata of Object.values(all))
+      if (metadata.participants.length) this.#groups.set(metadata.id, { metadata, at });
     return Object.values(all);
   });
 

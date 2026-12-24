@@ -136,6 +136,12 @@ export const messages = {
     "Tidak ada anggota saluran ini yang dapat memadatkan konteks atas permintaan. Anggota yang mendukung pemadatan akan memadatkan konteksnya secara otomatis saat hampir penuh.",
   "error.backend.channelCompactProviderUnavailable":
     "Penyedia anggota saluran sedang tidak berfungsi. Segarkan daftar penyedia, lalu coba padatkan saluran lagi.",
+  "error.backend.channelCompactSessionUnavailable":
+    "Anggota tidak dapat membuka percakapan saluran untuk memadatkannya. Kirim pesan di saluran, lalu padatkan lagi.",
+  "error.backend.channelCompactStartFailed":
+    "Penyedia anggota saluran tidak memulai pemadatan. Padatkan saluran lagi nanti atau mulai percakapan baru.",
+  "error.backend.channelMemberCompactNotStarted":
+    "Agen ini tidak dapat memadatkan percakapan salurannya. Anggota lain di saluran sudah memadatkan percakapan mereka. Padatkan saluran lagi nanti.",
   "error.backend.channelArchived": "Pulihkan saluran ini sebelum mengirim pesan atau mengubah tugas.",
   "error.backend.channelArchiveRunning": "Hentikan pekerjaan yang sedang berjalan di saluran ini, lalu hapus saluran.",
   "error.backend.channelReferenceUnavailable": "Pesan saluran yang dirujuk tidak tersedia.",
@@ -385,6 +391,8 @@ export const messages = {
     "OpenBot tidak dapat menemukan Paper. Instal Paper Desktop di komputer yang menjalankan OpenBot. Jalankan Paper Desktop, buka file, lalu hubungkan lagi. Atau hubungkan aplikasi Paper Cloud, yang berfungsi tanpa Paper Desktop.",
   "error.backend.mcpProviderLimit":
     "Jumlah server MCP yang dapat digunakan agen ini terbatas. Untuk menggunakan server ini, nonaktifkan server MCP yang tidak dibutuhkan agen.",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "Agen dengan izin Hanya ruang kerja tidak dapat memulai server MCP di direktori kerja. Kosongkan direktori kerja server, atau pilih Akses penuh di pengaturan agen.",
   "error.backend.mcpRegistrationRefused":
     "Server masuk belum menerima OpenBot sebagai aplikasi. Penyebabnya bukan akun Anda. Gunakan cara lain untuk terhubung, misalnya server MCP lokal.",
   "error.backend.mcpRegistrationUnavailable":
@@ -413,6 +421,8 @@ export const messages = {
     "OpenBot gagal membaca informasi masuk server ini. Periksa alamat server dan coba lagi.",
   "error.backend.mcpSignInAnswerUnreadable":
     "Server masuk mengirim respons yang tidak dapat dibaca OpenBot. Jika layanan menyediakan kunci API atau token, tambahkan ke pengaturan server ini, lalu uji koneksi lagi.",
+  "error.backend.mcpSignInMetadataInvalid":
+    "Server ini mengirim informasi masuk yang tidak dapat digunakan OpenBot. Mungkin server tidak mengetahui alamatnya sendiri: di aplikasi yang menjalankan server, atur URL-nya, lalu masuk lagi. Atau, jika layanan menyediakan kunci API atau token, tambahkan di bagian Header, lalu uji koneksi lagi.",
   "error.backend.mcpServerExited":
     "Server berhenti sebelum merespons. Jalankan perintah di terminal untuk melihat kesalahannya.",
   "error.backend.mcpServerExitedWithOutput": "Server berhenti sebelum merespons. Pesan server: {detail}",
@@ -446,6 +456,8 @@ export const messages = {
     "{provider} gagal memulai server MCP {name}. Buka {name} di Marketplace > Aplikasi, lalu pilih Uji koneksi untuk melihat penyebabnya.",
   "error.backend.mcpServerFailedInProvider":
     "{provider} gagal memulai server MCP {name}. Alatnya tidak tersedia bagi {provider}. Karena {provider} memulai server sendiri, uji koneksi di OpenBot bisa saja berhasil. Mulai obrolan baru untuk mencoba lagi.",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "{provider} gagal memulai server MCP {name} karena server menerima terlalu banyak permintaan. Tunggu beberapa menit, lalu mulai obrolan baru untuk mencoba lagi.",
   "error.backend.mcpServerTimedOutInProvider":
     "{provider} gagal memulai server MCP {name} karena server tidak merespons tepat waktu. Mulai obrolan baru untuk mencoba lagi.",
   "error.backend.mcpServerUnavailableInProvider":
@@ -493,6 +505,8 @@ export const messages = {
     "Tidak ada server yang merespons di {address} pada komputer ini. Mulai server atau aktifkan di aplikasi yang menjalankannya, lalu coba lagi.",
   "error.backend.mcpServerBlocked":
     "Komputer ini memblokir koneksi ke server. Periksa firewall atau perangkat lunak keamanan, lalu coba lagi.",
+  "error.backend.mcpServerCookieCheck":
+    "Server ini meminta pemeriksaan browser yang menyetel cookie. OpenBot tidak dapat menyimpan cookie ini, jadi tidak dapat terhubung. Minta pemilik server menghapus pemeriksaan ini untuk alamat ini, atau gunakan alamat lain.",
   "error.backend.mcpServerIncompatible":
     "Ada respons dari alamat ini, tetapi bukan dari server MCP melalui Streamable HTTP. Periksa URL dan perbarui aplikasi yang menjalankan server.",
   "error.backend.mcpServerKeyNotAccepted": "Server tidak menerima kunci API. Periksa kunci, lalu coba lagi.",
@@ -624,6 +638,8 @@ export const messages = {
     "Komputer yang digunakan profil ini hanya membuka situs publik. Halaman tidak terbuka karena komputer tidak membuka alamat di jaringan lokal.",
   "error.backend.browserCertificateUntrusted":
     "Sertifikat keamanan situs ini tidak tepercaya sehingga halaman tidak terbuka.",
+  "error.backend.browserPageKeptOpen":
+    "Halaman tetap terbuka: ada perubahan yang belum disimpan. Simpan, atau tutup tab untuk membuangnya.",
   "error.backend.browserLowMemory":
     "Memori server ini hampir habis sehingga browser tidak dapat membuka tab lain. Tutup satu tab atau tunggu hingga agen lain selesai.",
   "error.backend.browserNoMemory":

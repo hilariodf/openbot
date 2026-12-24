@@ -57,6 +57,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "サイドスレッドが終わると {next} を使います。それまで新しいメッセージは待機します。",
   "conversation.header.modelKeepRunning": "{running} のままにする",
+  "conversation.header.modelSwitching": "切り替え中…",
   "conversation.sidePanel.label": "サイドパネル",
   "conversation.sidePanel.open": "サイドパネルを開く",
   "conversation.sidePanel.close": "サイドパネルを閉じる",
@@ -148,7 +149,7 @@ export const messages = {
   "conversation.sidePanel.pane.subagent": "サブエージェント",
   "conversation.sideQuestion.emptyTitle": "このチャットについて質問",
   "conversation.sideQuestion.emptyBody":
-    "{name} はこのチャットを読んで回答します。ここでのやり取りはチャットに追加されません。",
+    "{name} はこのチャットを読んで回答します。ここでのやり取りはチャットに追加されません。これらの質問と回答は一時的なもので、OpenBot には保存されません。回答を残すには、スレッドで質問してください。",
   "conversation.sideQuestion.messages": "サイド質問のメッセージ",
   "conversation.sideQuestion.placeholder": "サイド質問を入力",
   "conversation.sideQuestion.send": "サイド質問を送信",
@@ -161,6 +162,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "考えています",
   "conversation.voice.phase.speaking": "話しています",
   "conversation.voice.phase.offline": "未接続",
+  "conversation.voice.phase.ended": "通話終了",
   "conversation.voice.mute": "マイクをミュート",
   "conversation.voice.talkMode": "話す方法",
   "conversation.voice.talkMode.open": "マイクを常にオン",
@@ -183,6 +185,10 @@ export const messages = {
   "conversation.voice.start": "音声会話を開始",
   "conversation.voice.end": "音声会話を終了",
   "conversation.voice.error": "音声会話を開始できませんでした。",
+  "conversation.voice.ended": "通話終了。長押しで話すか、ミュートを解除すると再開します。",
+  "conversation.voice.endedWordsKept": "通話終了。未送信の言葉はメッセージ欄にあります。",
+  "conversation.voice.wordsKept":
+    "最後の言葉はエージェントに届きませんでした。そのチャットのメッセージ欄に残っています。",
   "conversation.voice.notSent": "メッセージを送信できませんでした。もう一度話してください。",
   "conversation.voice.openSettings": "音声設定",
   "conversation.voice.replyFailed": "エージェントが応答できませんでした。理由はチャットに表示されています。",

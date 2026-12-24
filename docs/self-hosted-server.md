@@ -388,7 +388,7 @@ the script names it in `OPENBOT_AGENT_DISPLAY`. The inner one starts the display
 its windows on, at 1280x800. Main gives that display to Computer Use, to remote desktop and to the agent
 processes, so an agent's screenshot and remote desktop do not show the OpenBot window. The agent
 display has a window manager (Openbox) and a dark background with the OpenBot logo: windows have
-title bars, and a right-click on the empty screen opens a menu with a terminal and a file manager. See
+title bars, and a panel at the bottom has buttons for a terminal, a file manager and the open windows. See
 [Computer Use and remote desktop](architecture/computer-use.md#agent-display-on-a-server).
 
 Updates work as on a hosted server (see [Updates](hosted-servers.md#updates)): the timer stages a

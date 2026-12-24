@@ -25,6 +25,8 @@ import {
   ROUTINE_RUN_EVENT_ITEM_TYPE_PREFIX,
   SETTING_LINK_ITEM_TYPE_PREFIX,
   SKILL_EVENT_ITEM_TYPE_PREFIX,
+  SKILL_SUGGESTION_ITEM_TYPE_PREFIX,
+  USAGE_READING_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import {
@@ -65,6 +67,7 @@ export interface ConversationMarkerExclusions {
   excludeSettingLinks?: boolean;
   excludeDashboardPageEvents?: boolean;
   excludeCustomWidgetEvents?: boolean;
+  excludeUsageReadings?: boolean;
 }
 
 export interface ConversationPageOptions extends ConversationMarkerExclusions {
@@ -297,6 +300,18 @@ export class ConversationQueries {
     return row ? optionalStringColumn(row, "active_turn_id") : null;
   }
 
+  readLastSessionTurnId(providerSessionId: string): string | null {
+    const row = databaseRow(
+      this.#core
+        .statement(
+          `SELECT turn_id FROM projection_turns WHERE provider_session_id = ?
+           ORDER BY started_at DESC, last_event_sequence DESC LIMIT 1`,
+        )
+        .get(providerSessionId),
+    );
+    return row ? requiredStringColumn(row, "turn_id") : null;
+  }
+
   readLatestMessageTimes(notAfter: string): Map<string, number> {
     const times = new Map<string, number>();
     for (const row of databaseRows(
@@ -502,6 +517,30 @@ export class ConversationQueries {
            ORDER BY created_at, ordinal, message_id`,
         )
         .all(threadId, itemType, agentId),
+    ).map((row) => decodeConversationMessageJson(requiredStringColumn(row, "message_json")));
+  }
+
+  readLatestSkillSuggestions(agentId: string, limit: number): ConversationMessage[] {
+    return databaseRows(
+      this.#core
+        .statement(
+          `WITH latest AS (
+             SELECT message.thread_id, MIN(message.message_id) AS message_id, message.created_at, message.ordinal
+             FROM projection_threads AS owner
+             CROSS JOIN projection_thread_messages AS message INDEXED BY thread_messages_shown_order
+               ON message.thread_id = owner.thread_id
+             WHERE owner.agent_id = ? AND message.author = 'system'
+               AND message.item_type LIKE '${SKILL_SUGGESTION_ITEM_TYPE_PREFIX}%'
+             GROUP BY message.created_at, message.item_type
+             ORDER BY message.created_at DESC, message.ordinal DESC, message.message_id DESC
+             LIMIT ?
+           )
+           SELECT message.message_json FROM latest
+           JOIN projection_thread_messages AS message
+             ON message.thread_id = latest.thread_id AND message.message_id = latest.message_id
+           ORDER BY latest.created_at, latest.ordinal, latest.message_id`,
+        )
+        .all(agentId, limit),
     ).map((row) => decodeConversationMessageJson(requiredStringColumn(row, "message_json")));
   }
 
@@ -1137,6 +1176,7 @@ export function conversationMarkerSqlFilter(exclusions: ConversationMarkerExclus
       ? `AND COALESCE(item_type, '') NOT LIKE '${HOSTED_SITE_EVENT_ITEM_TYPE_PREFIX}%'`
       : "",
     exclusions.excludeRoutineQuietAnswers ? `AND COALESCE(item_type, '') != '${ROUTINE_QUIET_ANSWER_ITEM_TYPE}'` : "",
+    exclusions.excludeUsageReadings ? `AND COALESCE(item_type, '') != '${USAGE_READING_ITEM_TYPE}'` : "",
     exclusions.excludeSettingLinks ? `AND COALESCE(item_type, '') NOT LIKE '${SETTING_LINK_ITEM_TYPE_PREFIX}%'` : "",
     exclusions.excludeDashboardPageEvents
       ? `AND COALESCE(item_type, '') NOT LIKE '${DASHBOARD_PAGE_EVENT_ITEM_TYPE_PREFIX}%'`

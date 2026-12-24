@@ -51,6 +51,10 @@ export class CodexArchiveRetries {
     return this.#remember(threadId, `${ARCHIVED_AT}${Date.now()}`);
   }
 
+  archiveUnlessContinued(threadId: string, lastOwnTurnId: string | null): Effect.Effect<void> {
+    return this.#remember(threadId, lastOwnTurnId);
+  }
+
   readonly forget = Effect.fn("CodexArchiveRetries.forget")(function* (this: CodexArchiveRetries, threadId: string) {
     yield* this.#writes.withPermit(
       Effect.gen({ self: this }, function* () {

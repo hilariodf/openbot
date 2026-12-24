@@ -28,9 +28,9 @@
     },
     {
       "slug": "obsidian",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "featured": false,
-      "detailSha256": "3869f8c6df24d2ea40bdc12fe627eedc27c2fc6886b486c30dcb26a48ef1b079"
+      "detailSha256": "f45954bc8111dd8c0f26ada5649a03a1f3cfe6e26202b4bb70c9e418a5dc07ec"
     },
     {
       "slug": "atlassian",
@@ -640,9 +640,15 @@
     },
     {
       "slug": "customerio",
+      "version": "1.0.1",
+      "featured": false,
+      "detailSha256": "493fb0c0c70db38a67f017e2efd2b66205e28fd404d01224f2c2ecb229207fbb"
+    },
+    {
+      "slug": "customerio-eu",
       "version": "1.0.0",
       "featured": false,
-      "detailSha256": "81225b1043b52c653925c06179ed3ef690bdcee93015d070a598747625c6f4b3"
+      "detailSha256": "e9f368bcda2ce6e33eb49c6ee8fcc68b7682af4fa83713895b61d28005b89280"
     },
     {
       "slug": "dart",

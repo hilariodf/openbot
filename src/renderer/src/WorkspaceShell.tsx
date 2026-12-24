@@ -41,7 +41,7 @@ import { createHostedUpsellOffline } from "./features/servers/hosted-server-upse
 import { useRemoteChatContent } from "./features/servers/remote-chat-content";
 import { createRemoteSyncMarks } from "./features/servers/remote-sync-marks";
 import { renewServerPlan } from "./features/servers/server-actions";
-import { serverCanAdminister } from "./features/servers/server-capabilities";
+import { serverCanAdminister, serverConnectionBlocked } from "./features/servers/server-capabilities";
 import { createServerConnectionToast } from "./features/servers/server-connection-toast";
 import { useServerScope } from "./features/servers/server-scope";
 import { serverWaveRunning } from "./features/servers/server-sweep";
@@ -189,7 +189,10 @@ export function WorkspaceShell(props: {
   createEffect(
     () => {
       const server = activeServer();
-      if (usage.state.serverId === null || usage.state.view !== "library") return false;
+      if (usage.state.serverId === null) return false;
+      if (usage.state.view === "game-studio")
+        return (server?.kind === "local" || !!server?.compatibility?.hostAppVersion) && !usage.gameStudioAvailable();
+      if (usage.state.view !== "library") return false;
       return !!server?.compatibility?.hostAppVersion && !serverHasStorage(server);
     },
     (unsupported) => {
@@ -250,11 +253,7 @@ export function WorkspaceShell(props: {
     if (paywallServer) return paywallServer;
     const server = activeServer();
     if (server?.kind !== "remote" || server.hostedSleep) return null;
-    return server.state === "incompatible" ||
-      serverPlanBlocks(server, planDeletesAt(server.id)) ||
-      (server.issue && server.issue.code !== "network_unavailable")
-      ? server
-      : null;
+    return serverConnectionBlocked(server) || serverPlanBlocks(server, planDeletesAt(server.id)) ? server : null;
   });
   const planScreenShown = () => serverPlanScreenShown(blockedRemoteServer(), planDeletesAt);
   const retryBlockedServer = (serverId: string) => {
@@ -514,7 +513,9 @@ export function WorkspaceShell(props: {
 
   return (
     <ConnectorsProvider>
-      <WindowBackdrop remoteContent={servers().every((server) => remoteChatContent.enabled(server.id))} />
+      <WindowBackdrop
+        remoteContent={serversLoaded() && servers().every((server) => remoteChatContent.enabled(server.id))}
+      />
       <div class="app-window">
         <WorkspacePageRail hidden={secondaryWindow || remoteDesktopWorkspaceVisible() || noServers()} />
         <WorkspaceFrame

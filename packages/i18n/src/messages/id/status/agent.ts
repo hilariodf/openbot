@@ -237,6 +237,9 @@ export const messages = {
   "status.agent.meetDeclined":
     "Google Meet menolak akses tamu. Minta penyelenggara mengizinkan tamu sebelum mencoba lagi.",
   "status.agent.meetFailed": "Google Meet berhenti. Periksa tautan, akses tamu, dan model ucapan lokal.",
+  "status.agent.meetNotStarted": "Panggilan Google Meet tidak dimulai. Coba lagi dalam beberapa menit.",
+  "status.agent.meetStoppedAt": "Google Meet berhenti pada langkah ini: {detail}",
+  "status.agent.meetStoppedWaiting": "Google Meet berhenti saat {guest} menunggu untuk bergabung.",
   "status.agent.meetInterrupted": "OpenBot dimulai ulang selama panggilan ini. Hubungkan kembali untuk bergabung lagi.",
   "status.agent.meetMissing": "Panggilan ini tidak tersedia. Kirim ulang tautan Google Meet.",
   "status.agent.meetUsage":

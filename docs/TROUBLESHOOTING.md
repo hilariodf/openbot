@@ -116,6 +116,16 @@ agent dock above other apps can still move OpenBot to XWayland (see below).
 - If OpenBot stops at each start, start it with `OPENBOT_DISABLE_GPU=1` to always render on the CPU.
   This value also turns off WebGL.
 
+## 3D stops working on a Mac
+
+When the GPU process stops on a Mac, OpenBot starts it again. After some stops in a short time, Chromium
+blocks 3D (WebGL) in all pages for about 2 minutes. 3D then returns by itself: load the page or start
+the game again. Earlier versions showed no 3D until you opened OpenBot again.
+
+When the GPU process stops 6 times in 10 minutes, the next stop makes Chromium draw on the CPU, with no
+3D, until you quit and open OpenBot. OpenBot saves no file for this. The log names each stop
+(`mac-gpu`).
+
 ## OpenBot stops after a GPU driver reset on Windows
 
 On Windows, a GPU driver reset (for example a LiveKernelEvent 141 in Reliability Monitor) stops the

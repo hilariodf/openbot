@@ -374,6 +374,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "CRM sayfasını sahiplere ve yöneticilere gösterin, ajanların CRM'i okumasına izin verin ve Stripe'ı eşitleyin. Kapattığınızda veriler kalır.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "App Studio'yu bu sunucunun tüm üyelerine gösterin. Üyeler sohbetle uygulama yapabilir. Kapattığınızda uygulamalar kalır. Diğer bilgisayarlardaki üyeler değişikliği yeniden bağlandıklarında görür.",
+  "server.settings.appStudioLoadFailed": "Bu sunucunun App Studio ayarı yüklenemedi.",
   "server.settings.backgroundCompaction": "Arka planda sıkıştırma",
   "server.settings.backgroundCompactionDescription":
     "Claude ve Pi ajanları çalışırken bir sıkıştırma hazırlar, böylece uzun bir sohbet bunu beklemez. Hazırlanan her sıkıştırma bir model çağrısı daha demektir.",

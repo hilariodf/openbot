@@ -26,6 +26,7 @@ export interface SpawnTarget {
   command: string;
   args: string[];
   windowsVerbatimArguments: boolean;
+  sandboxWritableRoots?: readonly string[];
 }
 
 class ProcessConfinementUnavailableError extends Error {
@@ -512,9 +513,28 @@ export function confineSpawnTarget(
         ...target.args,
       ],
       windowsVerbatimArguments: false,
+      sandboxWritableRoots: unique(
+        [
+          ...writable,
+          ...(state.writableContents ?? []),
+          ...(state.lockFolders ?? []),
+          ...(state.lockFilesIn ?? []),
+          "/dev",
+        ].flatMap(realPaths),
+      ),
     };
   }
   throw new ProcessConfinementUnavailableError(sourceText("error.agent.workspaceOnlyMacOnly"));
+}
+
+export function writableInSandbox(path: string, sandboxWritableRoots: readonly string[]): boolean {
+  return realPaths(path)
+    .map(foldedLikeMacDisk)
+    .some((candidate) => sandboxWritableRoots.some((root) => isPathInside(foldedLikeMacDisk(root), candidate)));
+}
+
+function foldedLikeMacDisk(path: string): string {
+  return path.normalize("NFC").toLowerCase();
 }
 
 export function canConfineProcesses(platform: NodeJS.Platform = process.platform): boolean {

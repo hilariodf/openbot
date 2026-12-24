@@ -183,6 +183,7 @@ export const messages = {
   "error.team.claudeCompactWindowUnsupported": "Koneksi ini tidak mendukung ukuran pemadatan Claude.",
   "error.team.contextCompactionSizesUnsupported": "Koneksi ini tidak mendukung ukuran pemadatan untuk penyedia ini.",
   "error.team.cacheExpiryCompactionUnsupported": "Koneksi ini tidak mendukung pemadatan sebelum cache kedaluwarsa.",
+  "error.team.appStudioUnsupported": "Koneksi ini tidak mendukung pengaturan App Studio.",
   "error.team.backgroundCompactionUnsupported": "Koneksi ini tidak mendukung pemadatan di latar belakang.",
   "error.team.promptSuggestionsUnsupported": "Koneksi ini tidak mendukung saran pesan berikutnya.",
   "error.team.mediaApprovalCreditsUnsupported": "Koneksi ini tidak mendukung batas persetujuan kredit.",

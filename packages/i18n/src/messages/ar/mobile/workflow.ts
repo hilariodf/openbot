@@ -274,6 +274,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "إخفاء الإخراج",
   "mobile.workflow.run.answerYes": "الإجابة: نعم",
   "mobile.workflow.run.answerNo": "الإجابة: لا",
+  "mobile.workflow.run.startWaitRetry": "لم يبدأ {provider}. سيعيد OpenBot المحاولة في {time}.",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} غير جاهز. تبدأ هذه الخطوة عندما يصبح {provider} جاهزًا. للتحقق منه، افتح المزوّدون على الكمبيوتر الذي يشغّل OpenBot.",
   "mobile.workflow.run.inputShortened": "كان الإدخال طويلاً جداً. لم تحصل هذه الخطوة عليه كاملاً.",
   "mobile.workflow.run.approve": "موافقة",
   "mobile.workflow.run.decline": "رفض",

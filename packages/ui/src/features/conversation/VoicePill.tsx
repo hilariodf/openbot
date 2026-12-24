@@ -29,7 +29,7 @@ import {
   talkKeyTypes,
 } from "./talk-key";
 
-export type VoicePhase = "starting" | "listening" | "thinking" | "speaking" | "offline";
+export type VoicePhase = "starting" | "listening" | "thinking" | "speaking" | "offline" | "ended";
 
 const TALK_OPTIONS = [
   { value: "open", label: "conversation.voice.talkMode.open", Icon: AudioLines },
@@ -82,6 +82,7 @@ const PHASE_LABELS: Record<VoicePhase, AppTextKey> = {
   thinking: "conversation.voice.phase.thinking",
   speaking: "conversation.voice.phase.speaking",
   offline: "conversation.voice.phase.offline",
+  ended: "conversation.voice.phase.ended",
 };
 
 const PILL_LEVELS = 12;
@@ -115,7 +116,8 @@ export function VoicePill(props: VoicePillProps) {
   const downloading = () => downloadProgress() !== null;
   const unavailable = () => props.phase === "offline" || props.phase === "starting";
   const mutedInOpenMode = () => openMic() && props.muted;
-  const mood = (): "waiting" | "working" => (unavailable() || mutedInOpenMode() ? "waiting" : "working");
+  const resting = () => unavailable() || mutedInOpenMode() || props.phase === "ended";
+  const mood = (): "waiting" | "working" => (resting() ? "waiting" : "working");
   function status() {
     if (props.phase === "listening") {
       if (mutedInOpenMode()) return t("conversation.voice.phase.muted");

@@ -67,6 +67,7 @@ export function AgentActivityIndicator(props: {
   arrived?: boolean | undefined;
   since?: number;
   steps?: readonly AgentStep[] | undefined;
+  latestStepInChat?: boolean | undefined;
   stepsOpenByDefault?: boolean | undefined;
   waitingFor?: string | null | undefined;
   plain?: boolean | undefined;
@@ -107,6 +108,7 @@ export function AgentActivityIndicator(props: {
   const thinking = createMemo(() => {
     if (!props.plain || props.retry || props.waitingFor || (props.detail && props.activity !== "reviewing"))
       return null;
+    if (props.latestStepInChat) return null;
     const step = props.steps?.at(-1);
     if (step?.kind !== "thinking" || isProgressBubbleItemId(step.id, props.agent?.provider)) return null;
     return markdownPreviewText(markdownPreviewSource(step.text, THINKING_PREVIEW_LIMIT)) || null;

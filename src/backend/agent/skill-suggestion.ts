@@ -12,10 +12,6 @@ const WORK_STEP_LIMIT = 80;
 const WORK_STEP_CHARACTERS = 300;
 const CLEARED_CHAT_CHARACTERS = 24_000;
 
-export function skillSuggestionMessages(messages: readonly ConversationMessage[]): ConversationMessage[] {
-  return messages.filter((message) => skillSuggestionTarget(message) !== null);
-}
-
 export function skillSuggestionSaved(messages: readonly ConversationMessage[], index: number): boolean {
   const suggestion = messages[index];
   const target = suggestion ? skillSuggestionTarget(suggestion) : null;

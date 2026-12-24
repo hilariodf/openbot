@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { SessionUpdate } from "@agentclientprotocol/sdk";
 import { AGENT_PROVIDERS } from "@openbot/contracts/agent-providers";
-import type { AgentProviderId } from "@openbot/contracts/ipc";
+import type { AgentProviderId, McpServerConfig } from "@openbot/contracts/ipc";
 import { isMissingProviderSessionError } from "../src/backend/agent/thread-items";
 import type { AgentClient } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import type { McpServerDrop } from "../src/backend/mcp-provider-shapes";
 import {
   type AppServerNotification,
+  type AppServerRequest,
   decodeAccountReadResult,
   decodeModelListResponse,
   getRecord,
@@ -32,6 +34,7 @@ interface DriverCase {
   provider: AgentProviderId;
   missing: "protocol" | "opencode" | "antigravity" | "cursor" | "cline" | "kimi" | "devin" | "hermes" | "mistral";
   modelSet?: "kimi" | "mistral";
+  autoMode?: true;
   noSignIn?: string;
 }
 
@@ -44,7 +47,7 @@ const DRIVERS: readonly DriverCase[] = [
   { provider: "devin", missing: "devin" },
   { provider: "copilot", missing: "protocol" },
   { provider: "mistral", missing: "mistral", modelSet: "mistral" },
-  { provider: "grok", missing: "protocol" },
+  { provider: "grok", missing: "protocol", autoMode: true },
   { provider: "hermes", missing: "hermes" },
   {
     provider: "acp",
@@ -221,6 +224,16 @@ const INVENTED_PROMPT_TURNS: readonly ReplyTurn[] = [
   })),
 ];
 
+const FOLDER_SERVER = `
+require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  const { id, method, params } = JSON.parse(line);
+  if (method !== "initialize") return;
+  const serverInfo = { name: process.cwd(), version: "1.0.0" };
+  const result = { protocolVersion: params.protocolVersion, capabilities: {}, serverInfo };
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\\n");
+});
+`;
+
 interface LogEntry {
   event: string;
   sessionId?: string;
@@ -237,10 +250,24 @@ interface DriverResult {
   switched: { model: string; agentModel: string | null; status: string | null };
   cancel: { status: string | null; cancelSent: boolean; next: string | null };
   resume: { restored: boolean; status: string | null };
+  toolsInAutoMode?: ToolAnswers[];
   missingSession: boolean;
   signInRequired: boolean | string;
   goalMarkers?: ShownReply[];
   inventedPrompts?: ShownReply[];
+  mcpServers?: Record<string, McpServersResult>;
+}
+
+interface McpServersResult {
+  given: Record<string, string>;
+  drops: string[];
+  startedInFolder: boolean;
+  relayed: string[];
+}
+
+interface ToolAnswers {
+  accept: string;
+  decline: string;
 }
 
 interface ShownReply {
@@ -271,8 +298,10 @@ async function driverSetup(
   driver: DriverCase,
   name: string,
   env: Readonly<Record<string, string>>,
+  mcp: Partial<ProviderClientContext> = {},
+  command: string = driver.provider,
 ): Promise<{ open: () => AgentClient; agentModel: (raw: string) => string }> {
-  const executable = join(root, name, "bin", driver.provider);
+  const executable = join(root, name, "bin", command);
   await installFakeAgent(executable, "conformance", env);
   const provider = requireProviderDriver(driver.provider);
   let context: ProviderClientContext = NO_PROVIDER_CREDENTIALS;
@@ -284,7 +313,7 @@ async function driverSetup(
     await runCauseEffect(
       store.save({ id: name, name, command: executable, args: ["acp"], env: [], usagePrompt: null }),
     );
-    context = { ...NO_PROVIDER_CREDENTIALS, customAgents: () => store.configs() };
+    context = { ...NO_PROVIDER_CREDENTIALS, ...mcp, customAgents: () => store.configs() };
     cli = await runCauseEffect(provider.resolveCli());
     agentModel = (raw) => `${name}/${raw}`;
   }
@@ -329,6 +358,67 @@ async function shownReplies(
   return turns;
 }
 
+async function customAgentMcpServers(driver: DriverCase, command: string): Promise<McpServersResult> {
+  const folder = join(await realpath(root), `${command}-server`);
+  await mkdir(folder);
+  await writeFile(join(folder, "server.cjs"), FOLDER_SERVER);
+  const server = (name: string, workingDirectory: string): McpServerConfig => ({
+    id: name,
+    name,
+    transport: "stdio",
+    enabled: true,
+    command: process.execPath,
+    args: ["./server.cjs"],
+    env: [],
+    envPassthrough: [],
+    workingDirectory,
+    url: "",
+    headers: [],
+  });
+  const log = join(root, `${command}-mcp.jsonl`);
+  const drops: McpServerDrop[] = [];
+  const servers = [server("folder", folder), server("plain", "")];
+  const setup = await driverSetup(
+    driver,
+    `${command}-mcp`,
+    { FAKE_LOG: log, FAKE_MISSING: driver.missing },
+    {
+      mcpServers: () => servers,
+      reportMcpDrops: (_provider, dropped) => drops.push(...dropped),
+    },
+    command,
+  );
+  const client = setup.open();
+  const thread = await startThread(client, { cwd: join(root, "workspace"), model: setup.agentModel("fake-alpha") });
+  const entries = (await readJsonl<LogEntry>(log)).filter((entry) => entry.event === "mcp");
+  const result = {
+    given: Object.fromEntries(entries.map((entry) => [entry.configId ?? "", entry.value ?? ""])),
+    drops: drops.map((drop) => `${drop.name}: ${drop.reason}`),
+    startedInFolder: entries.some((entry) => entry.configId === "folder" && entry.text?.includes(folder)),
+    relayed: servers.filter((config) => client.relaysMcpServer?.(thread, config)).map((config) => config.name),
+  };
+  assert.deepEqual(
+    result,
+    { given: { folder: "http", plain: "stdio" }, drops: [], startedInFolder: true, relayed: ["folder"] },
+    `${command}: a server with a working directory starts there, and one without it stays with the agent.`,
+  );
+  return result;
+}
+
+async function toolAnswers(client: AgentClient, thread: string, model: string): Promise<ToolAnswers> {
+  const answer = async (decision: "accept" | "decline") => {
+    const onRequest = (request: AppServerRequest) => client.respond(request.id, { decision });
+    client.on("request", onRequest);
+    const turn = await runTurn(client, thread, { model, text: "use tool" });
+    client.off("request", onRequest);
+    return turn.reply;
+  };
+  const answers = { accept: await answer("accept"), decline: await answer("decline") };
+  assert.match(answers.accept, /tool allowed/, "grok: Auto mode does not block a tool that OpenBot allows.");
+  assert.match(answers.decline, /tool declined/, "grok: Auto mode does not run a tool that OpenBot declines.");
+  return answers;
+}
+
 async function conform(driver: DriverCase): Promise<DriverResult> {
   const name = `${driver.provider}-agent`;
   const log = join(root, `${driver.provider}.jsonl`);
@@ -337,6 +427,7 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
     FAKE_LOG: log,
     FAKE_MISSING: driver.missing,
     ...(driver.modelSet ? { FAKE_MODEL_SET: driver.modelSet } : {}),
+    ...(driver.autoMode ? { FAKE_AUTO_MODE: "1" } : {}),
   });
   const label = driver.provider;
 
@@ -368,6 +459,8 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
   const goalMarkers = antigravity ? await shownReplies(client, thread, beta, GOAL_MARKER_TURNS) : undefined;
   const inventedPrompts = antigravity ? await shownReplies(client, thread, beta, INVENTED_PROMPT_TURNS) : undefined;
 
+  const toolsInAutoMode = driver.autoMode ? [await toolAnswers(client, thread, beta)] : undefined;
+
   const waiting = runTurn(client, thread, { model: beta, text: "wait" });
   await waitForEntry(log, (entry) => entry.event === "prompt" && entry.text?.trim() === "wait");
   await runCauseEffect(client.request("turn/interrupt", { threadId: thread }, (value) => value));
@@ -396,6 +489,8 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
   assert.equal(resume.restored, true, `${label}: the new process restores the session.`);
   assert.equal(resume.status, "completed", `${label}: a turn on the restored session completes.`);
 
+  toolsInAutoMode?.push(await toolAnswers(client, thread, beta));
+
   const gone = thread.replace(/[^:]+$/u, "gone-1");
   const missingSession = await runCauseEffect(
     client.request("thread/resume", { threadId: gone, cwd: workspace, model: beta }, (v) => v),
@@ -418,6 +513,11 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
     assert.equal(signInRequired, true, `${label}: a signed-out agent has no account.`);
   }
 
+  const mcpServers =
+    driver.provider === "acp"
+      ? { acp: await customAgentMcpServers(driver, "acp"), omp: await customAgentMcpServers(driver, "omp") }
+      : undefined;
+
   return {
     provider: driver.provider,
     models,
@@ -425,10 +525,12 @@ async function conform(driver: DriverCase): Promise<DriverResult> {
     switched,
     cancel,
     resume,
+    ...(toolsInAutoMode ? { toolsInAutoMode } : {}),
     missingSession,
     signInRequired,
     ...(goalMarkers ? { goalMarkers } : {}),
     ...(inventedPrompts ? { inventedPrompts } : {}),
+    ...(mcpServers ? { mcpServers } : {}),
   };
 }
 

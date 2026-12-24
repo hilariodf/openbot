@@ -282,8 +282,9 @@ interface HistoryMessage {
   author: string;
   sentAt: string;
   text: string;
-  files?: { name: string; path?: string }[];
+  files?: { name: string; path?: string; note?: string }[];
   direction?: "incoming" | "outgoing";
+  mentionsOpenBot?: boolean;
 }
 
 export interface BoundedHistory {
@@ -328,7 +329,10 @@ function sameTimeGroups(messages: readonly ContextEntry[]): ContextEntry[][] {
 }
 
 function historyMessage(message: ContextEntry, maxCharacters: number): HistoryMessage {
-  const files = (message.files ?? []).map((file) => ({ name: file.name, ...(file.path ? { path: file.path } : {}) }));
+  const files = (message.files ?? []).map((file) => ({
+    name: file.name,
+    ...(file.path ? { path: file.path } : file.note ? { note: file.note } : {}),
+  }));
   return {
     id: message.id,
     author: message.authorName,
@@ -336,6 +340,7 @@ function historyMessage(message: ContextEntry, maxCharacters: number): HistoryMe
     text: historyText(message.text, maxCharacters),
     ...(files.length ? { files } : {}),
     ...(message.direction ? { direction: message.direction } : {}),
+    ...(message.mentionsOpenBot === undefined ? {} : { mentionsOpenBot: message.mentionsOpenBot }),
   };
 }
 

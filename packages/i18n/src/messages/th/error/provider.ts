@@ -162,6 +162,8 @@ export const messages = {
   "error.provider.claudeNotStartedHint": "พบ Claude CLI แต่เริ่มทำงานไม่ได้ รัน `claude --version` ในเทอร์มินัลใหม่",
   "error.provider.claudeManagedNotStarted": "ดาวน์โหลด Claude แล้วแต่เริ่มทำงานไม่ได้ ดาวน์โหลดอีกครั้งใน OpenBot",
   "error.provider.claudeMissing": "ยังไม่ได้ดาวน์โหลด Claude ดาวน์โหลดใน OpenBot เพื่อดำเนินการต่อ",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    'Claude Code นี้เปิดไฟล์ที่ OpenBot ส่งให้ไม่ได้ ซึ่งอาจเกิดขึ้นเมื่อทำงานใน WSL หากในผู้ให้บริการมี "ใช้เวอร์ชันของ OpenBot" สำหรับ Claude ให้เลือกปุ่มนั้น หากไม่มี ให้นำ Claude Code นี้ออกจาก PATH ในคอมพิวเตอร์ที่รัน OpenBot แล้วรีสตาร์ท OpenBot',
   "error.provider.grokOutdated": "Grok CLI {version} เก่าเกินไป OpenBot ต้องใช้เวอร์ชัน 1.0.5 ขึ้นไป",
   "error.provider.grokNotStarted": "พบ Grok CLI แต่เริ่มทำงานไม่ได้",
   "error.provider.grokNotStartedHint": "พบ Grok CLI แต่เริ่มทำงานไม่ได้ รัน `grok --version` ในเทอร์มินัลใหม่",
@@ -179,6 +181,8 @@ export const messages = {
   "error.provider.cliTimedOutRefresh":
     "{provider} ไม่ตอบกลับภายในเวลาที่กำหนด คอมพิวเตอร์อาจทำงานหนักอยู่ รีเฟรชผู้ให้บริการเพื่อลองอีกครั้ง",
   "error.provider.stoppedBeforeStart": "{provider} หยุดก่อนข้อความนี้จะเริ่ม ส่งข้อความอีกครั้ง",
+  "error.provider.taskStartFailed": "{provider} เริ่มงานนี้ไม่ได้ ลองอีกครั้ง หรือรีสตาร์ต {provider} ใน “ผู้ให้บริการ”",
+  "error.provider.taskTurnEnded": "{provider} หยุดก่อนทำงานนี้เสร็จ ลองอีกครั้ง",
   "error.provider.sessionStartTimedOut":
     "{provider} ไม่ได้เปิดแชทใหม่ภายในเวลาที่กำหนด ข้อความนี้จึงไม่ได้เริ่ม บนคอมพิวเตอร์ที่รัน OpenBot ให้เปิด “ผู้ให้บริการ” เลือก {provider} แล้วคลิก “รีสตาร์ต” จากนั้นลองอีกครั้ง",
   "error.provider.sessionResumeTimedOut":
@@ -222,7 +226,9 @@ export const messages = {
   "error.provider.noMainlandChinaSignIn": "{provider} ไม่มีการลงชื่อเข้าใช้สำหรับจีนแผ่นดินใหญ่",
   "error.provider.cliNewVersionNotStarted": "เวอร์ชันใหม่เริ่มทำงานไม่ได้",
   "error.provider.cliBusyReconnect": "{provider} CLI กำลังทำงานในรอบหนึ่งอยู่ รอให้เสร็จ แล้วเชื่อมต่ออีกครั้ง",
-  "error.provider.cliBusySignOut": "{provider} CLI กำลังทำงานในรอบหนึ่งอยู่ รอให้เสร็จ แล้วยกเลิกการเชื่อมต่อ",
+  "error.provider.signOutBusyAgents":
+    "เอเจนต์เหล่านี้ยังใช้ {provider} อยู่: {agents} หยุดงานของเอเจนต์ หรือรอให้งานเสร็จ แล้วยกเลิกการเชื่อมต่อ เอเจนต์ยกเลิกการเชื่อมต่อผู้ให้บริการที่ตัวเองใช้อยู่ไม่ได้",
+  "error.provider.signOutBusyBackground": "OpenBot ยังใช้ {provider} สำหรับงานเบื้องหลังอยู่ รอสักครู่ แล้วยกเลิกการเชื่อมต่อ",
   "error.provider.opencodeCredentialsRejected":
     "ผู้ให้บริการโมเดลปฏิเสธ API key แก้ไขคีย์ OpenCode ในการตั้งค่า หรือคีย์ของผู้ให้บริการด้วย `opencode auth login` จากนั้นลองอีกครั้งหรือเลือกโมเดลอื่น\n{detail}",
   "error.provider.opencodeAuthRequired":
@@ -284,6 +290,8 @@ export const messages = {
     "เซิร์ฟเวอร์โมเดลมีหน่วยความจำไม่พอสำหรับแชทนี้ เริ่มแชทใหม่ หรือโหลดโมเดลด้วยความยาวบริบทที่สั้นลง แล้วป้อนหน้าต่างบริบทเดียวกันในการตั้งค่าผู้ให้บริการของโมเดลใน OpenBot",
   "error.provider.opencodeContextTooSmall":
     "แชทนี้ยาวเกินหน้าต่างบริบทของโมเดล ใน Ollama หรือ LM Studio ให้โหลดโมเดลด้วยความยาวบริบทที่มากขึ้น แล้วป้อนหน้าต่างบริบทเดียวกันในการตั้งค่าผู้ให้บริการของโมเดลใน OpenBot หรือเลือกโมเดลที่ใหญ่กว่า",
+  "error.provider.customEndpointContextTooSmall":
+    "แชทนี้ยาวเกินหน้าต่างบริบทของโมเดล ป้อนหน้าต่างบริบทจริงของโมเดลในการตั้งค่าผู้ให้บริการของโมเดลใน OpenBot หรือเลือกโมเดลที่มีหน้าต่างใหญ่กว่า",
   "error.provider.opencodeTokensPerMinuteTooSmall":
     "แพ็กเกจของผู้ให้บริการโมเดลรับได้เพียง {limit} โทเค็นต่อนาที ข้อความนี้ต้องใช้ {requested} โทเค็น เพราะมีคำสั่งและเครื่องมือของเอเจนต์รวมอยู่ด้วย การรอหรือส่งข้อความที่สั้นลงไม่ช่วยแก้ปัญหานี้ เลือกโมเดลอื่น หรือเลือกแพ็กเกจที่ใหญ่ขึ้นในบัญชีผู้ให้บริการ",
   "error.provider.opencodeFreeLimit":
@@ -298,6 +306,10 @@ export const messages = {
     "คำตอบของโมเดลยาวเกินขีดจำกัดเอาต์พุตสามครั้ง รอบนี้จึงหยุด เลือกระดับที่ต่ำลงหรือโมเดลอื่น แล้วส่งข้อความอีกครั้ง",
   "error.provider.opencodeOutputLimitEndpoint":
     "คำตอบของโมเดลยาวเกินขีดจำกัดเอาต์พุตสามครั้ง รอบนี้จึงหยุด ในการตั้งค่า ให้เปิด “ผู้ให้บริการแบบกำหนดเอง” คลิก “แก้ไข” ที่เอนด์พอยต์นี้ แล้วตั้ง “เอาต์พุตสูงสุด” ที่มากขึ้นให้โมเดลนี้ หรือเลือกระดับที่ต่ำลงหรือโมเดลอื่น",
+  "error.provider.opencodeOutputLimitEndpointNoLowerEffort":
+    "คำตอบของโมเดลยาวเกินขีดจำกัดเอาต์พุตสามครั้ง รอบนี้จึงหยุด ในการตั้งค่า ให้เปิด “ผู้ให้บริการแบบกำหนดเอง” คลิก “แก้ไข” ที่เอนด์พอยต์นี้ แล้วตั้ง “เอาต์พุตสูงสุด” ที่มากขึ้นให้โมเดลนี้ หรือเลือกโมเดลอื่น",
+  "error.provider.opencodeOutputLimitNoLowerEffort":
+    "คำตอบของโมเดลยาวเกินขีดจำกัดเอาต์พุตสามครั้ง รอบนี้จึงหยุด เลือกโมเดลอื่น แล้วส่งข้อความอีกครั้ง",
   "error.provider.opencodeContextFull":
     "แชทนี้ใช้หน้าต่างบริบทของโมเดลจนเต็ม โมเดลจึงไม่มีที่เหลือสำหรับตอบ บีบอัดบริบทหรือเริ่มแชทใหม่ แล้วส่งข้อความอีกครั้ง",
   "error.provider.opencodeReasoningOverlap":
@@ -329,6 +341,8 @@ export const messages = {
     "OpenCode เปิดฐานข้อมูลไม่ได้เพราะ OpenCode เวอร์ชันที่ใหม่กว่าเปลี่ยนฐานข้อมูลไปแล้ว อัปเดต OpenCode เป็นเวอร์ชัน 2 ขึ้นไป แล้วลองอีกครั้ง",
   "error.provider.grokDefaultModelNotAllowed":
     "Grok ไม่เริ่มทำงานเพราะการตั้งค่า allowed_models ในการกำหนดค่าไม่มีโมเดลเริ่มต้น เพิ่มโมเดลเริ่มต้นใน allowed_models หรือนำ allowed_models ออก แล้วลองอีกครั้ง",
+  "error.provider.hermesContextTooSmall":
+    "Hermes ไม่เริ่มทำงาน เพราะหน้าต่างบริบทของโมเดลเริ่มต้นเล็กกว่า 64,000 โทเค็นที่ Hermes ต้องใช้ ใน Ollama, LM Studio หรือเซิร์ฟเวอร์ในเครื่องอื่น ให้โหลดโมเดลด้วยความยาวบริบทที่มากขึ้น หรือเลือกโมเดลเริ่มต้นอื่นใน Hermes แล้วลองอีกครั้ง",
   "error.provider.opencodeNoAnswer": "โมเดล OpenCode จบรอบโดยไม่มีคำตอบ ลองอีกครั้ง หรือเลือกโมเดลอื่น",
   "error.provider.opencodeSubagentNoAnswer": "เอเจนต์ย่อยจบการทำงานโดยไม่มีคำตอบ ขอให้เอเจนต์เรียกใช้อีกครั้ง",
   "error.provider.opencodeReasoningWithoutAnswer":
@@ -445,6 +459,8 @@ export const messages = {
   "error.provider.mistralSignIn": "ลงชื่อเข้าใช้ด้วย Mistral หรือตั้งค่า MISTRAL_API_KEY เพื่อใช้ Mistral",
   "error.provider.hermesMissing": "ยังไม่ได้ติดตั้ง Hermes Agent ติดตั้งแล้วลองอีกครั้ง",
   "error.provider.hermesNotStarted": "Hermes Agent เริ่มทำงานไม่ได้ รัน `hermes --version` ในเทอร์มินัล",
+  "error.provider.hermesOutdated":
+    "Hermes Agent {version} เชื่อมต่อกับ OpenBot บน Windows ไม่ได้ รัน `hermes update` ในเทอร์มินัลเพื่ออัปเดตเป็นเวอร์ชัน 0.23.6 ขึ้นไป แล้วรีสตาร์ท OpenBot",
   "error.provider.hermesVersionUnreadable": "อ่านเวอร์ชันของ Hermes Agent ไม่ได้",
   "error.provider.hermesSignIn": "ลงชื่อเข้าใช้ด้วย Nous Portal หรือรัน `hermes setup` ในเทอร์มินัล เพื่อใช้ Hermes",
   "error.provider.hermesImageRejected": "โมเดลใช้รูปภาพในแชตนี้ไม่ได้ ส่งรูปภาพที่เล็กลงหรือใช้ไฟล์อื่น",
@@ -555,7 +571,7 @@ export const messages = {
   "error.provider.opencodeCompactionFailed":
     "โมเดลสรุปแชทยาวนี้เพื่อเพิ่มพื้นที่ในหน้าต่างบริบทไม่ได้ OpenBot เริ่มเซสชัน OpenCode ใหม่พร้อมประวัติแชท ลองอีกครั้ง หากข้อผิดพลาดยังเกิดอยู่ ให้เลือกโมเดลที่เก่งกว่า",
   "error.provider.museMcpStartupFault":
-    "Muse เริ่มเซิร์ฟเวอร์ MCP ไม่ได้และบล็อก MCP ในเซสชันนี้ OpenBot เริ่มเซสชัน Muse ใหม่พร้อมประวัติแชท ลองอีกครั้ง หากข้อผิดพลาดยังเกิดอยู่ ให้ปิดควบคุมคอมพิวเตอร์หรือเซิร์ฟเวอร์ MCP ที่ล้มเหลวสำหรับเอเจนต์นี้",
+    "Muse Code เริ่มเซิร์ฟเวอร์ MCP ไม่ได้และบล็อก MCP ในเซสชันนี้ OpenBot เริ่มเซสชัน Muse Code ใหม่พร้อมประวัติแชท ลองอีกครั้ง หากข้อผิดพลาดยังเกิดอยู่ ให้ปิดควบคุมคอมพิวเตอร์หรือเซิร์ฟเวอร์ MCP ที่ล้มเหลวสำหรับเอเจนต์นี้",
   "error.provider.claudeSessionMissing":
     "Claude Code ไม่พบเซสชันที่บันทึกไว้ของแชทนี้ OpenBot เริ่มเซสชัน Claude Code ใหม่พร้อมประวัติแชท ลองอีกครั้ง",
   "error.provider.claudeMcpHistoryRefused":
@@ -668,6 +684,12 @@ export const messages = {
     "บัญชี {provider} นี้อยู่ในรายการแล้ว ({account}) แต่ต้องลงชื่อเข้าใช้ใหม่ เลือก ลงชื่อเข้าใช้อีกครั้ง ที่บัญชีนี้ใน การตั้งค่าเซิร์ฟเวอร์ → ผู้ให้บริการ",
   "error.provider.accountNeedsSignInFromBrowser":
     "Google ลงชื่อเข้าใช้ด้วยบัญชี {provider} ที่อยู่ในรายการแล้ว ({account}) แต่ต้องลงชื่อเข้าใช้ใหม่ เลือก ลงชื่อเข้าใช้อีกครั้ง ที่บัญชีนี้ หากต้องการเพิ่มบัญชีอื่น ให้เลือก เพิ่มบัญชีด้วยรหัส แล้วเลือกบัญชีในหน้า Google",
+  "error.provider.claudeAccountAlreadyAdded":
+    "เชื่อมต่อบัญชี Claude นี้แล้ว หากต้องการเพิ่มบัญชี Claude อื่น ให้ออกจากระบบเว็บไซต์ Claude ในเบราว์เซอร์ แล้วเพิ่มบัญชีอีกครั้ง",
+  "error.provider.codexWorkspaceAlreadyAdded":
+    'เชื่อมต่อเวิร์กสเปซ {provider} "{workspace}" แล้ว หากต้องการเพิ่มเวิร์กสเปซอื่น ให้คลิกเพิ่มบัญชีอีกครั้งและเลือกเวิร์กสเปซอื่นในหน้าลงชื่อเข้าใช้ หากหน้านั้นไม่ให้เลือกเวิร์กสเปซ ให้ออกจากระบบ chatgpt.com ในเบราว์เซอร์ก่อน',
+  "error.provider.codexAccountAlreadyAdded":
+    "เชื่อมต่อบัญชี {provider} นี้แล้ว หากต้องการเพิ่มเวิร์กสเปซอื่น ให้คลิกเพิ่มบัญชีอีกครั้งและเลือกเวิร์กสเปซอื่นในหน้าลงชื่อเข้าใช้ หากหน้านั้นไม่ให้เลือกเวิร์กสเปซ ให้ออกจากระบบ chatgpt.com ในเบราว์เซอร์ก่อน",
   "error.provider.accountDefault": "นำบัญชี {provider} บัญชีแรกออกไม่ได้",
   "error.provider.accountUsesKey":
     "บัญชี {provider} นี้ใช้ API key ที่บันทึกไว้และไม่มีการลงชื่อเข้าใช้ เปลี่ยนคีย์ใน การตั้งค่าเซิร์ฟเวอร์ → ผู้ให้บริการ",
@@ -714,45 +736,47 @@ export const messages = {
   "error.provider.piWorkspaceOnlyBlocked": "Pi หยุดเพราะโหมด “เฉพาะเวิร์กสเปซ” บล็อกไฟล์ที่ใช้ ลองใช้ “เข้าถึงเต็มรูปแบบ”",
   "error.provider.piThreadStopped": "Pi หยุดโดยไม่คาดคิดก่อนทำรอบนี้เสร็จ ส่งข้อความเพื่อดำเนินการต่อ",
   "error.provider.piModelInvalid": "เลือกโมเดล Pi ที่ระบุผู้ให้บริการ",
+  "error.provider.piNetwork":
+    "OpenBot ไม่สามารถเชื่อมต่อผู้ให้บริการโมเดลได้ ตรวจสอบการเชื่อมต่อเครือข่ายของคอมพิวเตอร์ที่รัน OpenBot แล้วลองอีกครั้ง\n{detail}",
   "error.provider.piToolInvalid": "เครื่องมือส่งผลลัพธ์ที่ไม่ถูกต้องกลับมา",
   "error.provider.piSignIn": "ใช้ /login ใน Pi บนคอมพิวเตอร์โฮสต์ ปิด Pi เมื่อลงชื่อเข้าใช้เสร็จ",
-  "error.provider.museBusy": "เซสชัน Muse ไม่ว่าง",
-  "error.provider.museStopped": "ไคลเอนต์ Muse ไม่ได้ทำงานอยู่",
-  "error.provider.museUnexpectedProvider": "Muse ส่งผู้ให้บริการโมเดลที่ไม่คาดคิดกลับมา",
-  "error.provider.museNoActiveTurn": "Muse ไม่มีรอบที่ทำงานอยู่ให้ปรับทิศทาง",
-  "error.provider.museInvalidProtocol": "Muse ส่งการตอบกลับโปรโตคอลที่ไม่ถูกต้องกลับมา",
-  "error.provider.museNotStarted": "Muse เริ่มทำงานไม่ได้",
-  "error.provider.museNativeWindows": "Muse ต้องใช้ไฟล์ปฏิบัติการแบบเนทีฟบน Windows",
-  "error.provider.museStartTimeout": "การเริ่มต้น Muse หมดเวลา",
-  "error.provider.museStartStopped": "Muse หยุดระหว่างการเริ่มต้น",
-  "error.provider.museProtocolVersion": "ไม่รองรับโปรโตคอล Muse เวอร์ชันนี้",
-  "error.provider.museHistoryRequired": "Muse ต้องเก็บประวัติเซสชันไว้",
-  "error.provider.museRequestUnsupported": "ไม่รองรับคำขอจากเซิร์ฟเวอร์ Muse นี้",
-  "error.provider.museConnectionFailed": "เชื่อมต่อ Muse ไม่สำเร็จ กลับไปทำบทสนทนาต่อเพื่อกู้คืนประวัติที่บันทึกไว้",
-  "error.provider.museChatStopped": "Muse หยุดทำงานระหว่างตอบกลับนี้ ส่งข้อความของคุณอีกครั้ง",
-  "error.provider.museUnknownSession": "ไม่รู้จักเซสชัน Muse",
+  "error.provider.museBusy": "เซสชัน Muse Code ไม่ว่าง",
+  "error.provider.museStopped": "ไคลเอนต์ Muse Code ไม่ได้ทำงานอยู่",
+  "error.provider.museUnexpectedProvider": "Muse Code ส่งผู้ให้บริการโมเดลที่ไม่คาดคิดกลับมา",
+  "error.provider.museNoActiveTurn": "Muse Code ไม่มีรอบที่ทำงานอยู่ให้ปรับทิศทาง",
+  "error.provider.museInvalidProtocol": "Muse Code ส่งการตอบกลับโปรโตคอลที่ไม่ถูกต้องกลับมา",
+  "error.provider.museNotStarted": "Muse Code เริ่มทำงานไม่ได้",
+  "error.provider.museNativeWindows": "Muse Code ต้องใช้ไฟล์ปฏิบัติการแบบเนทีฟบน Windows",
+  "error.provider.museStartTimeout": "การเริ่มต้น Muse Code หมดเวลา",
+  "error.provider.museStartStopped": "Muse Code หยุดระหว่างการเริ่มต้น",
+  "error.provider.museProtocolVersion": "ไม่รองรับโปรโตคอล Muse Code เวอร์ชันนี้",
+  "error.provider.museHistoryRequired": "Muse Code ต้องเก็บประวัติเซสชันไว้",
+  "error.provider.museRequestUnsupported": "ไม่รองรับคำขอจากเซิร์ฟเวอร์ Muse Code นี้",
+  "error.provider.museConnectionFailed": "เชื่อมต่อ Muse Code ไม่สำเร็จ กลับไปทำบทสนทนาต่อเพื่อกู้คืนประวัติที่บันทึกไว้",
+  "error.provider.museChatStopped": "Muse Code หยุดทำงานระหว่างตอบกลับนี้ ส่งข้อความของคุณอีกครั้ง",
+  "error.provider.museUnknownSession": "ไม่รู้จักเซสชัน Muse Code",
   "error.provider.museInvalidToolResult": "ผลลัพธ์เครื่องมือ OpenBot ไม่ถูกต้อง",
-  "error.provider.museMcpRequired": "Muse ต้องรองรับเซิร์ฟเวอร์ MCP ของเซสชัน",
-  "error.provider.museSessionMismatch": "Muse ส่งเซสชันอื่นกลับมา",
-  "error.provider.museCompactRejected": "Muse ไม่ยอมรับการบีบอัดบริบท",
-  "error.provider.museTurnMismatch": "Muse ส่งรอบอื่นกลับมา",
-  "error.provider.museHistoryMismatch": "ประวัติ Muse ปนกันข้ามเซสชัน",
-  "error.provider.museRecoveryFailed": "Muse กู้คืนเหตุการณ์ที่หายไปไม่ได้",
-  "error.provider.museHistoryStalled": "ตัวชี้ประวัติ Muse ไม่เลื่อนต่อ",
-  "error.provider.museApprovalUnavailable": "Muse ไม่มีตัวเลือกการอนุมัตินี้",
-  "error.provider.museHistoryOwner": "ประวัติ Muse เป็นของเซสชันอื่น",
-  "error.provider.museHistoryMissing": "Muse ไม่ได้ส่งประวัติเซสชันกลับมา",
-  "error.provider.museEmptyInput": "Muse ต้องมีข้อความหรือรูปภาพ",
-  "error.provider.museMethodUnsupported": "Muse ไม่รองรับ {method}",
-  "error.provider.museTurnFailed": "รอบของ Muse ไม่สำเร็จ",
+  "error.provider.museMcpRequired": "Muse Code ต้องรองรับเซิร์ฟเวอร์ MCP ของเซสชัน",
+  "error.provider.museSessionMismatch": "Muse Code ส่งเซสชันอื่นกลับมา",
+  "error.provider.museCompactRejected": "Muse Code ไม่ยอมรับการบีบอัดบริบท",
+  "error.provider.museTurnMismatch": "Muse Code ส่งรอบอื่นกลับมา",
+  "error.provider.museHistoryMismatch": "ประวัติ Muse Code ปนกันข้ามเซสชัน",
+  "error.provider.museRecoveryFailed": "Muse Code กู้คืนเหตุการณ์ที่หายไปไม่ได้",
+  "error.provider.museHistoryStalled": "ตัวชี้ประวัติ Muse Code ไม่เลื่อนต่อ",
+  "error.provider.museApprovalUnavailable": "Muse Code ไม่มีตัวเลือกการอนุมัตินี้",
+  "error.provider.museHistoryOwner": "ประวัติ Muse Code เป็นของเซสชันอื่น",
+  "error.provider.museHistoryMissing": "Muse Code ไม่ได้ส่งประวัติเซสชันกลับมา",
+  "error.provider.museEmptyInput": "Muse Code ต้องมีข้อความหรือรูปภาพ",
+  "error.provider.museMethodUnsupported": "Muse Code ไม่รองรับ {method}",
+  "error.provider.museTurnFailed": "รอบของ Muse Code ไม่สำเร็จ",
   "error.provider.museModelUnavailable":
-    "Muse ใช้โมเดลนี้ไม่ได้ Muse อาจไม่พร้อมใช้งานในประเทศที่เอเจนต์นี้ทำงาน หรือบัญชีนี้ไม่มีสิทธิ์เข้าถึงโมเดล เลือกโมเดลอื่น แล้วลองอีกครั้ง\n{detail}",
+    "Muse Code ใช้โมเดลนี้ไม่ได้ Muse Code อาจไม่พร้อมใช้งานในประเทศที่เอเจนต์นี้ทำงาน หรือบัญชีนี้ไม่มีสิทธิ์เข้าถึงโมเดล เลือกโมเดลอื่น แล้วลองอีกครั้ง\n{detail}",
   "error.provider.museSavedKeyFailed":
-    "Muse ทำคำขอนี้ไม่สำเร็จ Muse ใช้ Meta API key ที่บันทึกไว้ ไม่ใช่การลงชื่อเข้าใช้ของคุณ แทนที่คีย์ หรือนำคีย์ออกในการตั้งค่าเพื่อใช้การลงชื่อเข้าใช้\n{detail}",
+    "Muse Code ทำคำขอนี้ไม่สำเร็จ Muse Code ใช้ Meta API key ที่บันทึกไว้ ไม่ใช่การลงชื่อเข้าใช้ของคุณ แทนที่คีย์ หรือนำคีย์ออกในการตั้งค่าเพื่อใช้การลงชื่อเข้าใช้\n{detail}",
   "error.provider.museProfileUnsupported":
-    "Muse สร้างโปรไฟล์ไม่ได้หากไม่มีสิทธิ์เข้าถึงเครื่องมือภายนอก ใช้ผู้ให้บริการอื่นสร้างโปรไฟล์ แล้วเลือก Muse ให้เอเจนต์",
-  "error.provider.museAuthUnverified": "ยังไม่ได้ยืนยันตัวตน Muse เชื่อมต่อบนคอมพิวเตอร์โฮสต์ หรือตั้งค่า Meta API key",
-  "error.provider.museSignIn": "ลงชื่อเข้าใช้ Muse บนคอมพิวเตอร์โฮสต์เพื่อดำเนินการต่อ",
+    "Muse Code สร้างโปรไฟล์ไม่ได้หากไม่มีสิทธิ์เข้าถึงเครื่องมือภายนอก ใช้ผู้ให้บริการอื่นสร้างโปรไฟล์ แล้วเลือก Muse Code ให้เอเจนต์",
+  "error.provider.museAuthUnverified": "ยังไม่ได้ยืนยันตัวตน Muse Code เชื่อมต่อบนคอมพิวเตอร์โฮสต์ หรือตั้งค่า Meta API key",
+  "error.provider.museSignIn": "ลงชื่อเข้าใช้ Muse Code บนคอมพิวเตอร์โฮสต์เพื่อดำเนินการต่อ",
   "error.provider.inceptionSignIn": "เพิ่ม Inception API key เพื่อดำเนินการต่อ",
   "error.provider.deepseekSignIn": "เพิ่ม DeepSeek API key เพื่อดำเนินการต่อ",
   "error.provider.openrouterKeyLimit":

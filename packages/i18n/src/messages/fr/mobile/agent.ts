@@ -196,6 +196,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Impossible d’enregistrer les modifications. Réessayez.",
   "mobile.agent.record.testFailed": "Impossible de lancer l’exécution de test.",
   "mobile.agent.record.memory": "Souvenir",
+  "mobile.agent.record.memoryTooLong":
+    "Raccourcissez le souvenir à {limit} caractères ou divisez-le en plusieurs souvenirs. Un souvenir plus long n’est pas enregistré.",
   "mobile.agent.record.deleteMemoryTitle": "Supprimer le souvenir ?",
   "mobile.agent.record.deleteMemoryBody": "Ce souvenir sera supprimé.",
   "mobile.agent.record.deleteMemory": "Supprimer le souvenir",
@@ -378,6 +380,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Maximum",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Persistant",
+  "mobile.agent.runtime.effortFixed": "{effort}, fixé par {provider}",
   "mobile.agent.runtime.loadingModels": "Chargement des modèles…",
   "mobile.agent.runtime.noModels": "Aucun modèle disponible pour ce fournisseur.",
   "mobile.agent.runtime.searchModels": "Rechercher des modèles",

@@ -1,3 +1,4 @@
+import { nestedMarkdownFence, settledBeforeNestedMarkdown } from "@openbot/contracts/chat-code-fence";
 import {
   blockChatMath,
   chatMathBlockInterrupts,
@@ -17,6 +18,10 @@ const options: MarkedExtension = {
   gfm: true,
   breaks: true,
   tokenizer: {
+    fences(source) {
+      const fence = nestedMarkdownFence(source);
+      return fence ? { type: "code", ...fence } : false;
+    },
     lheading(source) {
       const heading = this.rules.block.lheading.exec(source);
       return heading && chatMathBlockInterrupts(source, heading[0].length) ? undefined : false;
@@ -166,7 +171,7 @@ function continueParse(body: string, previous: StreamingBody): TokensList {
     rawLength(previous.tokens) !== previous.body.length
   )
     return previous.parser.lexer(body);
-  const stable = previous.tokens.slice(0, settledLength(previous.tokens));
+  const stable = previous.tokens.slice(0, settledBeforeNestedMarkdown(previous.tokens, settledLength(previous.tokens)));
   if (stable.some((token) => INLINE_STATE_TAG.test(token.raw))) return previous.parser.lexer(body);
   const rest = previous.parser.lexer(body.slice(rawLength(stable)));
   return Object.assign([...stable, ...rest], { links: rest.links });

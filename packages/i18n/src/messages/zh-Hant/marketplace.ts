@@ -432,7 +432,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "我的筆記裡關於這個專案的決定是怎麼寫的？",
   "marketplace.plugin.obsidian.prompt.save": "把這個決定作為新筆記儲存到我的儲存庫。",
   "marketplace.plugin.obsidian.prompt.log": "把今天工作的總結新增到我的「工作日誌」筆記中。",
-  "marketplace.plugin.obsidian.hint.apiKey": "在 Obsidian 中開啟 Settings > Local REST API，然後複製 API 金鑰。",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    "在 Obsidian 中開啟 設定 > 社群外掛 > 瀏覽，安裝並啟用 Adam Coddington 的「Local REST API with MCP」。然後從該外掛的設定中複製 API 金鑰。",
   "marketplace.plugin.resend.tagline": "事務郵件",
   "marketplace.plugin.resend.description":
     "Resend 讓智慧體通過一個 API 傳送事務郵件並檢查送達情況。Resend 控制台中的 API 金鑰會作為一個環境變數傳給本機伺服器。",

@@ -1518,7 +1518,7 @@ export const messages = {
   "mobile.server.providers.claudeKeyAlternative":
     "หรือใช้คีย์ API ของ Anthropic ซึ่งใช้ได้โดยไม่ต้องมีแพ็กเกจ Claude และ Anthropic เรียกเก็บเงินแต่ละคำขอกับคีย์",
   "mobile.server.providers.claudePlanHint": "การลงชื่อเข้าใช้ Claude ต้องมีแพ็กเกจ Claude ที่รวม Claude Code",
-  "mobile.server.providers.museKeyInUse": "Muse ใช้คีย์นี้ ไม่ใช่การลงชื่อเข้าใช้ของคุณ หากต้องการใช้การลงชื่อเข้าใช้ ให้นำคีย์ออก",
+  "mobile.server.providers.museKeyInUse": "Muse Code ใช้คีย์นี้ ไม่ใช่การลงชื่อเข้าใช้ของคุณ หากต้องการใช้การลงชื่อเข้าใช้ ให้นำคีย์ออก",
   "mobile.server.providers.sectionUse": "การใช้งาน",
   "mobile.server.providers.useProvider": "ใช้ {name}",
   "mobile.server.providers.turnOnToUse": "เปิด {name} เพื่อใช้งาน",
@@ -1659,6 +1659,8 @@ export const messages = {
   "mobile.server.customProviders.modelNameLabel": "ชื่อที่แสดงของโมเดล {position}",
   "mobile.server.customProviders.removeModel": "นำโมเดล {position} ออก",
   "mobile.server.customProviders.addModel": "เพิ่มโมเดล",
+  "mobile.server.customProviders.tooManyModels":
+    "เอนด์พอยต์หนึ่งรายการมีโมเดลได้ไม่เกิน {max} รายการ แก้ไขเอนด์พอยต์นี้แล้วลบโมเดลที่ไม่ต้องการออก",
   "mobile.server.customProviders.modelIdRequired": "ป้อน ID โมเดล",
   "mobile.server.customProviders.modelIdDuplicate": "ผู้ให้บริการนี้มี {id} ในรายการอยู่แล้ว",
   "mobile.server.customProviders.modelIdInvalid": "ใช้ ID โมเดลนี้ไม่ได้ นำเครื่องหมายคำพูดและเครื่องหมายวรรคตอนอื่นออก",
@@ -1710,7 +1712,7 @@ export const messages = {
   "mobile.server.mcp.http": "URL (HTTP)",
   "mobile.server.mcp.stdioDescription": "เซิร์ฟเวอร์จะเริ่มคำสั่งนี้บนคอมพิวเตอร์ของเซิร์ฟเวอร์",
   "mobile.server.mcp.httpDescription": "ผู้ให้บริการทุกรายใช้เซิร์ฟเวอร์ MCP แบบ HTTP ได้",
-  "mobile.server.mcp.providerLimit": "เฉพาะ Claude และ Codex: ผู้ให้บริการอื่นจะไม่ได้รับเซิร์ฟเวอร์ที่มีไดเรกทอรีทำงาน",
+  "mobile.server.mcp.providerLimit": "ผู้ให้บริการบางรายจะไม่ได้รับเซิร์ฟเวอร์นี้ เพราะเริ่มเซิร์ฟเวอร์ในไดเรกทอรีทำงานไม่ได้",
   "mobile.server.mcp.command": "คำสั่ง",
   "mobile.server.mcp.commandHint": "เฉพาะโปรแกรม ใส่แต่ละคำที่ตามหลังในอาร์กิวเมนต์",
   "mobile.server.mcp.arguments": "อาร์กิวเมนต์",

@@ -1013,6 +1013,15 @@ the list again; the desktop main process adds the list to the snapshot that it f
 the usage-limit card for that host. Only an owner or admin sees "Next time, switch without asking" on
 the card, because the backup models use `agent-backup-models-v1`.
 
+The optional `agent-pool-room-v1` capability (protocol 10) adds `agentsWithPoolRoom` to the
+`agent-usage-limit-v1` list: the visible agents whose next message the account pool can run on an
+account that is not spent. An agent that is already on such an account is also in the list, because a
+member's agent list carries no account and the client then checks the provider's own sign-in. The host
+sends the field only to a peer that declares the capability. The desktop, the joined desktop and the web
+client show no "Usage limit reached" and no "Using credits" banner above the message field for these
+agents. Without the field the banner shows as before. The host sends the released `runtime-snapshot`
+event when the list changes.
+
 The optional `agent-setup-guide-v1` capability adds the read-only field `setupGuide: true`
 to the OpenBot agent from desktop setup. Protocol 10 clients get it on the agent list,
 individual agent and avatar responses, and roster changes. The host rejects a request

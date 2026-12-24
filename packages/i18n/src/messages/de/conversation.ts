@@ -56,6 +56,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} startet, wenn die Neben-Threads fertig sind. Bis dahin warten neue Nachrichten.",
   "conversation.header.modelKeepRunning": "{running} behalten",
+  "conversation.header.modelSwitching": "Wird gewechselt…",
   "conversation.sidePanel.label": "Seitenleiste",
   "conversation.sidePanel.open": "Seitenleiste öffnen",
   "conversation.sidePanel.close": "Seitenleiste schließen",
@@ -151,7 +152,7 @@ export const messages = {
   "conversation.sidePanel.pane.subagent": "Subagent",
   "conversation.sideQuestion.emptyTitle": "Frage zu diesem Chat",
   "conversation.sideQuestion.emptyBody":
-    "{name} liest diesen Chat, um zu antworten. Nichts von hier gelangt in den Chat.",
+    "{name} liest diesen Chat, um zu antworten. Nichts von hier gelangt in den Chat. Diese Fragen und Antworten sind nur vorübergehend, OpenBot speichert sie nicht. Um eine Antwort zu behalten, stelle die Frage in einem Thread.",
   "conversation.sideQuestion.messages": "Nachrichten der Nebenfrage",
   "conversation.sideQuestion.placeholder": "Nebenfrage stellen",
   "conversation.sideQuestion.send": "Nebenfrage senden",
@@ -164,6 +165,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Denkt nach",
   "conversation.voice.phase.speaking": "Spricht",
   "conversation.voice.phase.offline": "Nicht verbunden",
+  "conversation.voice.phase.ended": "Gespräch beendet",
   "conversation.voice.mute": "Mikrofon stummschalten",
   "conversation.voice.talkMode": "So sprichst du",
   "conversation.voice.talkMode.open": "Mikrofon immer an",
@@ -186,6 +188,10 @@ export const messages = {
   "conversation.voice.start": "Sprachgespräch starten",
   "conversation.voice.end": "Sprachgespräch beenden",
   "conversation.voice.error": "Das Sprachgespräch konnte nicht starten.",
+  "conversation.voice.ended": "Gespräch beendet. Zum Neustart halten oder Mikrofon einschalten.",
+  "conversation.voice.endedWordsKept": "Gespräch beendet. Nicht gesendete Worte stehen im Nachrichtenfeld.",
+  "conversation.voice.wordsKept":
+    "Der Agent hat deine letzten Worte nicht erhalten. Sie stehen im Nachrichtenfeld seines Chats.",
   "conversation.voice.notSent": "Die Nachricht wurde nicht gesendet. Sprich noch einmal.",
   "conversation.voice.openSettings": "Diktateinstellungen",
   "conversation.voice.replyFailed": "Der Agent konnte nicht antworten. Der Chat zeigt den Grund.",

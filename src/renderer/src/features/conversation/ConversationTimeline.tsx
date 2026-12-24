@@ -73,6 +73,7 @@ import {
 } from "@openbot/ui/features/conversation/teammate-reply-labels";
 import { MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { UnreadMessagesBanner, UnreadMessagesDivider } from "@openbot/ui/features/conversation/UnreadMessages";
+import { UsageReadingCard } from "@openbot/ui/features/conversation/UsageReadingCard";
 import { VoicePlayer } from "@openbot/ui/features/conversation/VoicePlayer";
 import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { NearPaymentRecordCard } from "@openbot/ui/features/vault/NearPaymentRecordCard";
@@ -128,6 +129,7 @@ import { createFirstTaskArrival } from "./first-task-arrival";
 import { GoogleAppsStopChatCard } from "./GoogleAppsStopChatCard";
 import { MarketplaceSuggestionChatCard, marketplaceSuggestionKnown } from "./MarketplaceSuggestionChatCard";
 import { McpSignInChatCard } from "./McpSignInChatCard";
+import { conversationMacAppsUnavailable } from "./marketplace-app-state";
 import { useMessageBackdropAction, watchAgentBackdrops } from "./message-backdrop";
 import { createMessageImageFiles, decodedPath } from "./message-image-files";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
@@ -141,6 +143,7 @@ import { SkillSuggestionChatCard, skillSuggestionOutcome } from "./SkillSuggesti
 import { PENDING_SEND_ID_PREFIX, pendingSendRetrySafe } from "./stores/pending-send-store";
 import { createTurnSteps, SUBAGENT_SPAN_PREFIX } from "./turn-steps";
 import { useTurnTrace } from "./turn-trace";
+import { usageReadingMarker } from "./UsageReadingChatCard";
 
 function markerOnlyMessage(message: AgentMessage): boolean {
   return Boolean(message.actionMarker);
@@ -214,6 +217,7 @@ export function ConversationTimeline() {
     markingRead,
     messageVirtualizer,
     newMessageCount,
+    shownMessages,
     timelineMessages,
     placedPages,
     openMeetTranscript,
@@ -881,6 +885,7 @@ export function ConversationTimeline() {
     answerShown: (messageId) => timelineIndexById().has(messageId),
     pagePlaced: (messageId) => placedPages().replyByPage.has(messageId),
     drawnAsPage: (message) => shownVisualReply(message, runtime.visualPage) !== null,
+    shownRows: shownMessages,
   });
   const showAgentSteps = useShowAgentSteps();
   const historyLine = createMemo<{ chat: string; kept: boolean }>((previous) => {
@@ -1384,43 +1389,58 @@ export function ConversationTimeline() {
                                                               <Show
                                                                 when={dashboardPageMarker(marker())}
                                                                 fallback={
-                                                                  <ChatActionMarker
-                                                                    onOpenSkill={changeMarkerActions.onOpenSkill}
-                                                                    marker={marker()}
-                                                                    agents={props.agents}
-                                                                    announce={arrives}
-                                                                    routineAvailable={routineMarkerAvailable(
-                                                                      marker(),
-                                                                      availableRoutineIds(),
+                                                                  <Show
+                                                                    when={usageReadingMarker(marker())}
+                                                                    fallback={
+                                                                      <ChatActionMarker
+                                                                        onOpenSkill={changeMarkerActions.onOpenSkill}
+                                                                        marker={marker()}
+                                                                        agents={props.agents}
+                                                                        announce={arrives}
+                                                                        routineAvailable={routineMarkerAvailable(
+                                                                          marker(),
+                                                                          availableRoutineIds(),
+                                                                        )}
+                                                                        onSelectAgent={props.onSelectAgent}
+                                                                        threadTitle={threadTitle}
+                                                                        onOpenRoutine={openRoutineSettings}
+                                                                        routineCard={changeMarkerActions.routineCard}
+                                                                        hasRoutine={(run) =>
+                                                                          routineMarkerAvailable(
+                                                                            run,
+                                                                            availableRoutineIds(),
+                                                                          )
+                                                                        }
+                                                                        openRoutineThread={openRoutineThread}
+                                                                        routineRunFailure={routineRunFailure}
+                                                                        onOpenHostedSite={(url) =>
+                                                                          void openExternalMessageUrl(url)
+                                                                        }
+                                                                        onOpenLink={(url) =>
+                                                                          void openExternalMessageUrl(url)
+                                                                        }
+                                                                        onWithdrawFeedback={withdrawFeedback()}
+                                                                        onRequestFeedbackChange={requestFeedbackChange()}
+                                                                        onToggleRoutineRun={toggleRoutineRun}
+                                                                        onToggleActivityGroup={toggleActivityGroup}
+                                                                        onToggleAgentMessage={toggleAgentMessage}
+                                                                        agentMessageText={agentMessageText}
+                                                                        instructions={changeMarkerActions.instructions}
+                                                                        onOpenInstructions={
+                                                                          changeMarkerActions.onOpenInstructions
+                                                                        }
+                                                                        onSignInProvider={signInAction(message())}
+                                                                        onKeepWorking={keepWorkingAction(message())}
+                                                                      />
+                                                                    }
+                                                                  >
+                                                                    {(reading) => (
+                                                                      <UsageReadingCard
+                                                                        usage={reading().usage}
+                                                                        providers={props.agentStatus.providers}
+                                                                      />
                                                                     )}
-                                                                    onSelectAgent={props.onSelectAgent}
-                                                                    threadTitle={threadTitle}
-                                                                    onOpenRoutine={openRoutineSettings}
-                                                                    routineCard={changeMarkerActions.routineCard}
-                                                                    hasRoutine={(run) =>
-                                                                      routineMarkerAvailable(run, availableRoutineIds())
-                                                                    }
-                                                                    openRoutineThread={openRoutineThread}
-                                                                    routineRunFailure={routineRunFailure}
-                                                                    onOpenHostedSite={(url) =>
-                                                                      void openExternalMessageUrl(url)
-                                                                    }
-                                                                    onOpenLink={(url) =>
-                                                                      void openExternalMessageUrl(url)
-                                                                    }
-                                                                    onWithdrawFeedback={withdrawFeedback()}
-                                                                    onRequestFeedbackChange={requestFeedbackChange()}
-                                                                    onToggleRoutineRun={toggleRoutineRun}
-                                                                    onToggleActivityGroup={toggleActivityGroup}
-                                                                    onToggleAgentMessage={toggleAgentMessage}
-                                                                    agentMessageText={agentMessageText}
-                                                                    instructions={changeMarkerActions.instructions}
-                                                                    onOpenInstructions={
-                                                                      changeMarkerActions.onOpenInstructions
-                                                                    }
-                                                                    onSignInProvider={signInAction(message())}
-                                                                    onKeepWorking={keepWorkingAction(message())}
-                                                                  />
+                                                                  </Show>
                                                                 }
                                                               >
                                                                 {(page) => (
@@ -1510,6 +1530,7 @@ export function ConversationTimeline() {
                                             appId={suggestion().appId}
                                             connectors={props.connectors}
                                             mcpServers={mcpServers()}
+                                            macAppsUnavailable={conversationMacAppsUnavailable(props)}
                                             onOpenMarketplaceApp={props.onOpenMarketplaceApp}
                                           />
                                         )}
@@ -2273,6 +2294,7 @@ export function ConversationTimeline() {
                       arrived={firstTaskArrival.arrived()}
                       since={activity().since}
                       steps={turnSteps.activeSteps()}
+                      latestStepInChat={turnSteps.latestStepInChat()}
                       stepsOpenByDefault={showAgentSteps()}
                       waitingFor={waitingProviderName()}
                       plain={plainActivity()}

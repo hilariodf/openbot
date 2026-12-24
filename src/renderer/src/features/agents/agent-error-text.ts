@@ -17,16 +17,31 @@ const RETRY_NOTICE_KEYS: ReadonlySet<string> = new Set([
   "error.backend.turnStartUnconfirmed",
 ]);
 
+const MCP_WAIT_KEYS: ReadonlySet<string> = new Set([
+  "error.backend.mcpServerRateLimitedInProvider",
+  "error.backend.mcpServerTimedOutInProvider",
+  "error.backend.mcpServerUnavailableInProvider",
+]);
+
+export function mcpFailureFixableInMarketplace(message: string): boolean {
+  return !matchingSourceKeys(message.trim()).some((sourceKey) => MCP_WAIT_KEYS.has(sourceKey));
+}
+
 const COMPACTION_REFUSAL_KEYS: ReadonlySet<string> = new Set([
   "error.backend.contextCompactionRefused",
   "error.backend.contextCompactionRefusedStopped",
   "error.provider.codexCompactionRefused",
   "error.provider.codexCompactionRestarted",
+  "error.provider.codexChatStopped",
+  "error.provider.codexConversationStopped",
+  "error.provider.codexLinkedChatStopped",
 ]);
 
 export function isCompactionRefusal(message: string): boolean {
   return matchingSourceKeys(message.trim()).some((sourceKey) => COMPACTION_REFUSAL_KEYS.has(sourceKey));
 }
+
+const ERRORS_KEPT_THROUGH_NEXT_TURN: ReadonlySet<string> = new Set(["pending_runtime_switch_failed"]);
 
 export function isRetryNotice(message: string): boolean {
   return matchingSourceKeys(message.trim()).some((sourceKey) => RETRY_NOTICE_KEYS.has(sourceKey));
@@ -36,14 +51,18 @@ export function createTurnErrorBanners() {
   const retryNotices = new Map<string, string>();
   const errors = new Map<string, string>();
   const errorsBeforeTurn = new Map<string, string>();
+  const keptThroughNextTurn = new Set<string>();
   return {
-    noteError(key: string, message: string, readable: string): void {
+    noteError(key: string, message: string, readable: string, code?: string): void {
       errors.set(key, readable);
       errorsBeforeTurn.delete(key);
+      if (code !== undefined && ERRORS_KEPT_THROUGH_NEXT_TURN.has(code)) keptThroughNextTurn.add(key);
+      else keptThroughNextTurn.delete(key);
       if (isRetryNotice(message)) retryNotices.set(key, readable);
       else retryNotices.delete(key);
     },
     noteTurnStarted(key: string): void {
+      if (keptThroughNextTurn.delete(key)) return;
       const error = errors.get(key);
       if (error !== undefined) errorsBeforeTurn.set(key, error);
     },
@@ -95,9 +114,12 @@ const ERROR_TOAST_DEDUPE_MS = 30_000;
 const lastErrorToastAt = new Map<string, number>();
 
 export function remoteAgentError(message: string): string {
-  return matchingSourceKeys(message.trim()).includes("error.provider.opencodeOutputLimitEndpoint")
-    ? sourceText("error.provider.opencodeOutputLimit")
-    : message;
+  const keys = matchingSourceKeys(message.trim());
+  if (keys.includes("error.provider.opencodeOutputLimitEndpoint"))
+    return sourceText("error.provider.opencodeOutputLimit");
+  if (keys.includes("error.provider.opencodeOutputLimitEndpointNoLowerEffort"))
+    return sourceText("error.provider.opencodeOutputLimitNoLowerEffort");
+  return message;
 }
 
 export function readableAgentError(message: string): string {

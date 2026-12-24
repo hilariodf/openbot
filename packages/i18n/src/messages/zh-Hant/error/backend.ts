@@ -116,6 +116,11 @@ export const messages = {
   "error.backend.channelCompactNotSupported": "此頻道沒有成員可以按需壓縮。支援的成員會在上下文快滿時自動壓縮。",
   "error.backend.channelCompactProviderUnavailable":
     "頻道成員的提供方目前無法使用。請重新整理供應商，然後再次壓縮頻道。",
+  "error.backend.channelCompactSessionUnavailable":
+    "成員無法開啟頻道對話來壓縮它。請在頻道中傳送一條訊息，然後再次壓縮。",
+  "error.backend.channelCompactStartFailed": "頻道成員的提供方沒有開始壓縮。請稍後再次壓縮頻道，或開始新的對話。",
+  "error.backend.channelMemberCompactNotStarted":
+    "此智慧體無法壓縮其頻道對話。頻道的其他成員已壓縮各自的對話。請稍後再次壓縮頻道。",
   "error.backend.channelArchived": "請先恢復此頻道，再發送訊息或更改任務。",
   "error.backend.channelArchiveRunning": "請先停止該頻道中正在執行的工作，再刪除它。",
   "error.backend.channelReferenceUnavailable": "所引用的頻道訊息不可用。",
@@ -330,6 +335,8 @@ export const messages = {
     "OpenBot 找不到 Paper。請在執行 OpenBot 的電腦上安裝 Paper Desktop。啟動 Paper Desktop，開啟一個檔案，然後重新連線。也可以連線 Paper Cloud 應用，它無需 Paper Desktop 即可使用。",
   "error.backend.mcpProviderLimit":
     "此智慧體只能使用有限數量的 MCP 伺服器。要使用此伺服器，請關閉智慧體不需要的 MCP 伺服器。",
+  "error.backend.mcpWorkingDirectoryConfined":
+    "「僅工作區」智慧體無法在工作目錄中啟動 MCP 伺服器。請清空該伺服器的工作目錄，或在智慧體設定中選擇完全訪問。",
   "error.backend.mcpRegistrationRefused":
     "該登入伺服器暫不接受 OpenBot 作為應用。這不是你的帳戶的問題。請用其他方式連線，例如本機 MCP 伺服器。",
   "error.backend.mcpRegistrationUnavailable":
@@ -354,6 +361,8 @@ export const messages = {
   "error.backend.mcpSignInMetadataUnreadable": "OpenBot 無法讀取此伺服器的登入資訊。請檢查伺服器地址後重試。",
   "error.backend.mcpSignInAnswerUnreadable":
     "登入伺服器傳送了 OpenBot 無法讀取的響應。如果該服務為你提供了 API 金鑰或令牌，請將其新增到該伺服器的設定中，然後重新測試連線。",
+  "error.backend.mcpSignInMetadataInvalid":
+    "該伺服器傳送了 OpenBot 無法使用的登入資訊。伺服器可能不知道自己的地址：請在執行該伺服器的應用中設定它的 URL，然後重新登入。或者，如果該服務為你提供了 API 金鑰或令牌，請將其新增到「請求標頭」中，然後重新測試連線。",
   "error.backend.mcpServerExited": "該伺服器在響應之前就停止了。請在終端中執行該命令，檢視它的錯誤。",
   "error.backend.mcpServerExitedWithOutput": "伺服器在響應之前就停止了。它輸出了：{detail}",
   "error.backend.mcpServerExitedWithCode": "伺服器以退出程式碼 {code} 在響應之前就停止了。它輸出了：{detail}",
@@ -383,6 +392,8 @@ export const messages = {
     "{provider} 無法啟動 MCP 伺服器 {name}。請在 市場、應用 中開啟 {name} 並選擇「測試連線」檢視原因。",
   "error.backend.mcpServerFailedInProvider":
     "{provider} 無法啟動 MCP 伺服器 {name}，{provider} 無法使用它的工具。{provider} 會自行啟動伺服器，因此 OpenBot 中的連線測試可能會成功。請開始新的聊天后再試一次。",
+  "error.backend.mcpServerRateLimitedInProvider":
+    "{provider} 無法啟動 MCP 伺服器 {name}，因為伺服器收到的請求過多。請等幾分鐘，然後開始新的聊天再試一次。",
   "error.backend.mcpServerTimedOutInProvider":
     "{provider} 無法啟動 MCP 伺服器 {name}，因為伺服器沒有及時響應。請開始新的聊天后再試一次。",
   "error.backend.mcpServerUnavailableInProvider":
@@ -405,6 +416,8 @@ export const messages = {
   "error.backend.mcpLocalServerOff":
     "這台電腦上 {address} 沒有伺服器響應。請啟動該伺服器，或在執行它的應用中將其開啟，然後重試。",
   "error.backend.mcpServerBlocked": "這台電腦阻止了與該伺服器的連線。請檢查你的防火牆或安全軟體，然後重試。",
+  "error.backend.mcpServerCookieCheck":
+    "該伺服器要求進行會設定 Cookie 的瀏覽器檢查。OpenBot 無法保留此 Cookie，因此無法連線。請讓伺服器所有者為此地址移除該檢查，或使用其他地址。",
   "error.backend.mcpServerIncompatible":
     "該地址上有響應，但不是透過 Streamable HTTP 的 MCP 伺服器。請檢查 URL，並更新執行該伺服器的應用。",
   "error.backend.mcpServerKeyNotAccepted": "伺服器沒有接受該 API 金鑰。請檢查金鑰，然後重試。",
@@ -527,6 +540,7 @@ export const messages = {
   "error.backend.browserProxyComputerLocalAddress":
     "此設定檔使用的電腦只開啟公共網站。它不開啟本機網路上的地址，因此頁面沒有開啟。",
   "error.backend.browserCertificateUntrusted": "此網站的安全證書不受信任，因此頁面沒有開啟。",
+  "error.backend.browserPageKeptOpen": "頁面保持開啟：有未儲存的更改。請儲存更改，或關閉分頁以放棄更改。",
   "error.backend.browserLowMemory": "該伺服器記憶體不足，因此瀏覽器無法再開啟分頁。請關閉一個分頁，或等其他助手完成。",
   "error.backend.browserNoMemory": "該伺服器記憶體幾乎耗盡，瀏覽器現在無法開啟分頁。請等其他助手結束後再試。",
   "error.backend.browserOpenFailed": "打不開 {url}：{reason}",

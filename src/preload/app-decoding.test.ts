@@ -43,6 +43,7 @@ import {
   decodeNavigationSwipe,
   decodeNotificationOpenedEvent,
   decodeNotificationPreference,
+  decodePendingChatLink,
   decodePendingEmailLink,
   decodePendingMarketplaceListing,
   decodeProviderDetectionSettings,
@@ -913,6 +914,29 @@ describe("pending Marketplace listing", () => {
     ["an id that is not text", { kind: "agent", id: 42 }],
   ])("refuses %s", (_name, value) => {
     expect(decodePendingMarketplaceListing(value)).toBeNull();
+  });
+});
+
+describe("pending chat link", () => {
+  const link = { serverId: AGENT_ID, agentId: "agent-1", threadId: "thread-1" };
+
+  it("keeps a link and drops a field main did not name", () => {
+    expect(decodePendingChatLink(link)).toEqual(link);
+    expect(decodePendingChatLink({ ...link, send: "text" })).toEqual(link);
+    expect(decodePendingChatLink({ ...link, threadId: null })).toEqual({ ...link, threadId: null });
+  });
+
+  it.each([
+    ["no link", null],
+    ["a link as text", "openbot://chat/server/agent"],
+    ["a server id with a path", { ...link, serverId: "../account" }],
+    ["an agent id with a slash", { ...link, agentId: "agent/1" }],
+    ["an agent id that is not text", { ...link, agentId: 42 }],
+    ["a thread id with a space", { ...link, threadId: "thread 1" }],
+    ["a link without a thread field", { serverId: link.serverId, agentId: link.agentId }],
+    ["an agent id over 128 characters", { ...link, agentId: "a".repeat(129) }],
+  ])("refuses %s", (_name, value) => {
+    expect(decodePendingChatLink(value)).toBeNull();
   });
 });
 

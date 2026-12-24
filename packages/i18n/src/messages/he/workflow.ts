@@ -87,6 +87,9 @@ export const messages = {
   "workflow.node.result.title": "תוצאה",
   "workflow.node.result.copy": "העתקת התוצאה",
   "workflow.node.result.empty": "אין פלט",
+  "workflow.node.startWait.retry": "{provider} לא התחיל לפעול. OpenBot ינסה שוב בשעה {time}.",
+  "workflow.node.startWait.notReady":
+    "{provider} לא מוכן. השלב הזה יתחיל כאשר {provider} יהיה מוכן. כדי לבדוק, יש לפתוח את ספקים במחשב שמריץ את OpenBot.",
   "workflow.node.result.inputShortened": "הקלט היה ארוך מדי. השלב הזה לא קיבל את כולו.",
   "workflow.node.result.yes": "כן",
   "workflow.node.result.no": "לא",

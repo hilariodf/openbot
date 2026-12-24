@@ -121,6 +121,7 @@ async function open() {
         prompt.includes("Is it urgent?")
           ? Effect.succeed(conditionReply)
           : Effect.fail({ message: "The model step fails." }),
+      generateMedia: () => Effect.succeed("picture-file"),
       notify: () => {},
       connectionOn: (connectionId) =>
         database.connection
@@ -381,9 +382,9 @@ try {
     "yes",
   );
   const model = afterGraph({ id: "llm", kind: "llm", at: { x: 0, y: 0 }, fields: { prompt: "Write the post." } });
-  for (const [title, graph] of [
-    ["Condition", checked],
-    ["Failed text", model],
+  for (const [title, graph, status] of [
+    ["Condition", checked, "skipped"],
+    ["Failed text", model, "done"],
   ] as const) {
     postsQuiet = report.posts.length;
     step = await outputStep(
@@ -393,7 +394,7 @@ try {
     );
     check(
       `${title}: a picture does not go out when its text step gave no text`,
-      step.status === "done" && report.posts.length === postsQuiet,
+      step.status === status && report.posts.length === postsQuiet,
       { step, posts: report.posts.slice(postsQuiet) },
     );
   }
@@ -420,6 +421,16 @@ try {
     edges: [...edges, { id: "picture-edge", from: "picture", to: "output", type: "image" }],
     strokes: [],
   });
+  const withGeneratedPicture = (nodes: WorkflowNode[], edges: WorkflowGraph["edges"]): WorkflowGraph => {
+    const graph = withPicture(nodes, edges);
+    const picture: WorkflowNode = { id: "picture", kind: "image", at, fields: { prompt: "A menu." } };
+    return { ...graph, nodes: graph.nodes.map((node) => (node.id === picture.id ? picture : node)) };
+  };
+  const style: WorkflowNode = { id: "style", kind: "prompt", at, fields: { text: "Short and friendly." } };
+  const promptedBranch = withGeneratedPicture(
+    [prompt, gate, style, failing],
+    [text("prompt", "gate"), text("gate", "llm", "yes"), text("style", "llm"), text("llm", "output")],
+  );
   const eitherBranch = withPicture(
     [prompt, gate, approval],
     [text("prompt", "gate"), text("gate", "approval", "yes"), text("approval", "output"), text("gate", "output", "no")],
@@ -443,6 +454,13 @@ try {
       ),
       reply: "no",
       sends: false,
+    },
+    { title: "Prompted text step on a closed branch", graph: promptedBranch, reply: "no", sends: false },
+    {
+      title: "Generated picture after a passed check",
+      graph: withGeneratedPicture([prompt, gate], [text("prompt", "gate"), text("gate", "output", "yes")]),
+      reply: "yes",
+      sends: true,
     },
     {
       title: "Check passed before its loop ran",

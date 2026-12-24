@@ -33,6 +33,7 @@ const claudeHome = join(root, "own-sign-in");
 const startLog = join(root, "claude-starts.jsonl");
 const executable = join(root, "claude");
 const refusalFile = join(root, "refusal");
+const loginErrorsFile = join(root, "login-errors");
 const servedFile = join(root, "served.json");
 const sessionLog = join(root, "claude-sessions.log");
 const heldTurnEnd = join(root, "held-turn-end");
@@ -101,6 +102,11 @@ if (command === "auth logout") {
   process.exit(0);
 }
 if (command.startsWith("auth login")) {
+  if (fs.existsSync(${JSON.stringify(loginErrorsFile)})) {
+    process.stdout.write("If the browser didn't open, visit:" + NL + "https://claude.example/authorize?state=e2e-login-state" + NL);
+    process.stderr.write(fs.readFileSync(${JSON.stringify(loginErrorsFile)}, "utf8"));
+    process.exit(1);
+  }
   const credentials = readJson(credentialsPath);
   credentials.claudeAiOauth = { ...credentials.claudeAiOauth, accessToken: "rt-login", refreshToken: "rt-login" };
   fs.writeFileSync(credentialsPath, JSON.stringify(credentials));
@@ -717,6 +723,27 @@ async function refusedPlan() {
     writeSignIn("");
     await runCauseEffect(service.agents.restartProvider("claude"));
     await waitFor("Claude to ask for a sign-in", () => service.claude()?.state === "sign-in-required");
+    const failedLogin = async (errors: string) => {
+      writeFileSync(loginErrorsFile, errors);
+      await runCauseEffect(service.agents.connectProvider("claude", async () => {}));
+      await waitFor("the failed sign-in to end", () => service.claude()?.connectionState !== "connecting");
+      return service.claude();
+    };
+    const refusedLogin = await failedLogin(
+      "Couldn't log in: Request failed with status code 400, state=e2e-login-state" + "\n",
+    );
+    const silentLogin = await failedLogin("");
+    await rm(loginErrorsFile);
+    pass(
+      "A failed sign-in shows the reason of Claude Code with no link or state",
+      refusedLogin?.state === "sign-in-required" &&
+        refusedLogin.message ===
+          sourceText("error.provider.acpSignInFailedReason", {
+            reason: "Request failed with status code 400, state=[redacted]",
+          }) &&
+        silentLogin?.message === "OpenBot could not connect Claude. Try again.",
+      { refusedLogin, silentLogin },
+    );
     writeSignIn("rt-new");
     await runCauseEffect(service.agents.restartProvider("claude")).catch(() => {});
     await waitFor("Claude to be available after a new sign-in", () => service.claude()?.state === "available");

@@ -1739,6 +1739,39 @@ try {
       decodeRemoteWorkflowRunDetail,
     );
     assert.deepEqual([run.run.source, run.run.status, run.steps[0]?.status], ["manual", "stopped", "stopped"]);
+    const waitingStep = (startWait?: unknown) => ({
+      run: { ...newerRun, source: "manual", status: "running" },
+      steps: [
+        {
+          id: "s",
+          workflowId: "w",
+          runId: "r",
+          nodeId: "prompt",
+          attempt: 1,
+          agentId: "agent",
+          status: "running",
+          output: null,
+          branch: null,
+          error: null,
+          startedAt: null,
+          endedAt: null,
+          waiting: true,
+          fieldOfANewerHost: true,
+          ...(startWait === undefined ? {} : { startWait }),
+        },
+      ],
+    });
+    const waitOf = (startWait?: unknown) => {
+      const [step] = answer(WORKFLOWS_ROUTES.run, waitingStep(startWait), decodeRemoteWorkflowRunDetail).steps;
+      assert.ok(step && !("fieldOfANewerHost" in step), "A client without a field drops it and keeps the step.");
+      assert.equal(step.waiting, true);
+      return step.startWait;
+    };
+    const retried = { provider: "ChatGPT", retryAt: "2026-10-25T00:05:00.000Z" };
+    assert.deepEqual(waitOf(retried), retried, "The reason and the time of the next try cross.");
+    assert.deepEqual(waitOf({ provider: "ChatGPT", retryAt: null }), { provider: "ChatGPT", retryAt: null });
+    assert.equal(waitOf(), undefined, "A host without the reason still sends a queued step.");
+    assert.throws(() => waitOf({ provider: "ChatGPT" }));
     assert.throws(() => answer(WORKFLOWS_ROUTES.get, { ...detail, revision: -1 }, decodeRemoteWorkflowDetail));
     assert.throws(() =>
       answer(

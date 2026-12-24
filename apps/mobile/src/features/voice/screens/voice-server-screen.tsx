@@ -4,6 +4,8 @@ import {
   shortVoiceServerModel,
   type VoiceServerRoute,
   voiceServerModelChoices,
+  voiceServerSpeechChoice,
+  voiceServerVoiceChoices,
 } from "@openbot/contracts/voice-server";
 import { router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
@@ -174,6 +176,8 @@ export function VoiceServerScreen() {
   const setRoute = (change: Partial<VoiceServerRoutes>) => setRoutes((before) => ({ ...before, ...change }));
   const choices = (route: VoiceServerRoute) =>
     models ? voiceServerModelChoices(models, route) : { options: [], other: false };
+  const speechChoice = (speechModel: string | null) =>
+    models ? voiceServerSpeechChoice(models, speechModel, routes.voice) : {};
   const routeFooter = (route: VoiceServerRoute) => {
     const { options, other } = choices(route);
     if (options.length === 0) return t("mobile.settings.voice.server.missing");
@@ -269,11 +273,11 @@ export function VoiceServerScreen() {
             <SettingsRow>
               <SettingsSwitch
                 value={routes.speech}
-                disabled={disabled || choices("speech").options.length === 0 || models.voices.length === 0}
+                disabled={disabled || choices("speech").options.length === 0}
                 label={t("mobile.settings.voice.server.speech")}
                 dark={dark}
                 onValueChange={(speech) =>
-                  setRoute({ speech, speechModel: routes.speechModel ?? choices("speech").options[0] ?? null })
+                  setRoute({ speech, ...speechChoice(routes.speechModel ?? choices("speech").options[0] ?? null) })
                 }
               />
             </SettingsRow>
@@ -283,14 +287,14 @@ export function VoiceServerScreen() {
                 value={routes.speechModel}
                 disabled={disabled}
                 format={shortVoiceServerModel}
-                onChoose={(speechModel) => setRoute({ speechModel })}
+                onChoose={(speechModel) => setRoute(speechChoice(speechModel))}
               />
             ) : null}
           </SettingsSection>
           {routes.speech ? (
             <SettingsSection title={t("mobile.settings.voice.voice")}>
               <ChoiceRows
-                options={models.voices}
+                options={voiceServerVoiceChoices(models, routes.speechModel)}
                 value={routes.voice}
                 disabled={disabled}
                 format={(voice) => voice}

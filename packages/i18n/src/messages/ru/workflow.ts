@@ -97,6 +97,9 @@ export const messages = {
   "workflow.node.result.title": "Результат",
   "workflow.node.result.copy": "Копировать результат",
   "workflow.node.result.empty": "Нет вывода",
+  "workflow.node.startWait.retry": "{provider} не запустился. OpenBot попробует снова в {time}.",
+  "workflow.node.startWait.notReady":
+    "{provider} не готов. Этот шаг начнётся, когда {provider} будет готов. Чтобы проверить, откройте «Провайдеры» на компьютере, где работает OpenBot.",
   "workflow.node.result.inputShortened": "Входные данные были слишком длинными. Этот шаг получил их не полностью.",
   "workflow.node.result.yes": "Да",
   "workflow.node.result.no": "Нет",

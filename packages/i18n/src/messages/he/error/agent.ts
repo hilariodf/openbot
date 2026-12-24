@@ -97,6 +97,8 @@ export const messages = {
   "error.agent.waitForTasksBeforeProviderChange":
     "משימות של הסוכן הזה פועלות. יש להמתין לסיומן, או לעצור אותן, לפני החלפת ספק.",
   "error.agent.waitBeforeClearContext": "יש להמתין לסיום התור הפעיל ולריקון התור לפני תחילת צ'אט חדש.",
+  "error.agent.stopBeforeClearContext":
+    "הסוכן עובד עכשיו, או שהודעות ממתינות בתור שלו. צריך לעצור את הסוכן ולמחוק את ההודעות הממתינות, או לחכות שיסיים. אחר כך אפשר להתחיל צ'אט חדש.",
   "error.agent.waitBeforeCompactContext": "יש להמתין לסיום התור הפעיל ולריקון התור לפני דחיסת ההקשר.",
   "error.agent.waitBeforeDeleteHistory": "יש להמתין לסיום התור הפעיל ולריקון התור לפני מחיקת ההיסטוריה.",
   "error.agent.compactContextUnavailable": "הסוכן הזה לא יכול לדחוס את ההקשר שלו כעת.",
@@ -115,6 +117,8 @@ export const messages = {
   "error.agent.endpointRemoved": "נקודת הקצה שהסוכן הזה השתמש בה הוסרה. יש לבחור עבורו מודל אחר.",
   "error.agent.turnStalled":
     "{provider} הפסיק להגיב, ולכן OpenBot סיים את התור הזה. יש לשלוח את ההודעה שוב, או לבחור מודל אחר.",
+  "error.agent.endpointUnreachable":
+    "המחשב שמריץ את הסוכן הזה לא מצליח להתחבר אל {provider}, ולכן OpenBot סיים את התור הזה. יש לוודא ש-{provider} פועל ושהמחשב הזה יכול להגיע אליו, או לבחור מודל אחר.",
   "error.agent.stepStalled": 'השלב "{detail}" לא התקדם זמן רב, ולכן OpenBot סיים את התור הזה. יש לשלוח את ההודעה שוב.',
   "error.agent.promptCancelled": "{provider} ביטל את ההודעה הזו לפני שהתחילה. יש לשלוח את ההודעה שוב.",
   "error.agent.toolLoopStopped":

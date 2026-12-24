@@ -50,6 +50,7 @@ export const messages = {
   "sidebar.topbar.forward": "Vooruit",
   "sidebar.topbar.forwardTo": "Vooruit naar {name}",
   "sidebar.empty.noAgents": "Nog geen agents",
+  "sidebar.empty.notConnected": "Niet verbonden",
   "sidebar.empty.firstAgent": "Maak je eerste agent",
   "sidebar.section.layoutUnsupported": "Deze server ondersteunt geen wijzigingen in de indeling van de zijbalk.",
   "sidebar.section.actions": "Mapacties",

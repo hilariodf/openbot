@@ -21,11 +21,16 @@ import {
   type McpTestResult,
   type PasteProviderRelaySignInInput,
   type ProviderRelaySignInStatus,
+  type SaveSetupInput,
   type SubmitProviderAccountCodeLoginInput,
   type SubmitProviderCodeLoginInput,
 } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import type { TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
+import {
+  CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY,
+  CUSTOM_PROVIDER_ALL_MODELS_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-all-models-v1";
 import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
@@ -49,6 +54,7 @@ import {
   CUSTOM_PROVIDER_UNREADABLE_CAPABILITY,
   CUSTOM_PROVIDER_UNREADABLE_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-unreadable-v1";
+import { DEFAULT_MODEL_CAPABILITY, DEFAULT_MODEL_ROUTES } from "@openbot/contracts/team-protocol/default-model-v1";
 import {
   decodeLiveVoiceAccount,
   LIVE_VOICE_ACCOUNT_CAPABILITY,
@@ -330,11 +336,21 @@ export function providerAdminIpcHandlers({
     return runCauseEffect(remoteServers.request(serverId, path, decoder, { method: "POST", body }));
   }
 
-  function hostDefaultProvider(serverId: string, path: string, body: unknown) {
-    if (!remoteServers.supportsCapability(serverId, PROVIDER_DEFAULT_CAPABILITY))
+  function hostDefaultProvider(serverId: string, input?: SaveSetupInput) {
+    const choosesModel = remoteServers.supportsCapability(serverId, DEFAULT_MODEL_CAPABILITY);
+    if (!choosesModel && !remoteServers.supportsCapability(serverId, PROVIDER_DEFAULT_CAPABILITY))
       throw new Error(sourceText("error.team.providerDefaultUnsupported"));
+    const routes = choosesModel ? DEFAULT_MODEL_ROUTES : PROVIDER_DEFAULT_ROUTES;
+    const body = input && {
+      provider: input.preferredProvider,
+      model: input.preferredModel,
+      ...(choosesModel ? { effort: input.preferredReasoningEffort ?? null } : {}),
+    };
     return runCauseEffect(
-      remoteServers.request(serverId, path, decodeHostDefaultProviderFromHost, { method: "POST", body }),
+      remoteServers.request(serverId, body ? routes.update : routes.settings, decodeHostDefaultProviderFromHost, {
+        method: "POST",
+        body: body ?? {},
+      }),
     );
   }
 
@@ -393,12 +409,17 @@ export function providerAdminIpcHandlers({
     if (running) await Effect.runPromise(Fiber.interrupt(running.fiber));
   }
 
-  function sendsModelSettings(serverId: string): boolean {
-    return remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY);
+  function modelSettingsRoutes(serverId: string) {
+    if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY))
+      return CUSTOM_PROVIDER_ALL_MODELS_ROUTES;
+    return remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY)
+      ? CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES
+      : undefined;
   }
 
   function customRoutes(serverId: string) {
-    if (sendsModelSettings(serverId)) return CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
+    const settingsRoutes = modelSettingsRoutes(serverId);
+    if (settingsRoutes) return settingsRoutes;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY))
       return CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_EDIT_CAPABILITY)) return CUSTOM_PROVIDER_EDIT_ROUTES;
@@ -558,15 +579,11 @@ export function providerAdminIpcHandlers({
       }),
       hostDefaultProvider: scopedQueryHandler({
         local: () => Promise.reject(new Error(sourceText("error.team.providerDefaultUnsupported"))),
-        remote: (serverId) => hostDefaultProvider(serverId, PROVIDER_DEFAULT_ROUTES.settings, {}),
+        remote: (serverId) => hostDefaultProvider(serverId),
       }),
       setHostDefaultProvider: scopedHandler(parseSetup, {
         local: () => Promise.reject(new Error(sourceText("error.team.providerDefaultUnsupported"))),
-        remote: (input, serverId) =>
-          hostDefaultProvider(serverId, PROVIDER_DEFAULT_ROUTES.update, {
-            provider: input.preferredProvider,
-            model: input.preferredModel,
-          }),
+        remote: (input, serverId) => hostDefaultProvider(serverId, input),
       }),
       providerUse: scopedQueryHandler({
         local: () => Promise.reject(new Error(sourceText("error.team.providerUseUnsupported"))),
@@ -689,16 +706,17 @@ export function providerAdminIpcHandlers({
             serverId,
             customRoutes(serverId).customList,
             {},
-            sendsModelSettings(serverId) ? decodeCustomProviderModelSettingsSummaries : decodeCustomProviderSummaries,
+            modelSettingsRoutes(serverId) ? decodeCustomProviderModelSettingsSummaries : decodeCustomProviderSummaries,
           ),
       }),
       saveCustomProvider: scopedHandler(parseSaveCustomProvider, {
         local: (input) => runCauseEffect(customProviders.save(input)),
         remote: (input, serverId) => {
-          if (sendsModelSettings(serverId))
+          const settingsRoutes = modelSettingsRoutes(serverId);
+          if (settingsRoutes)
             return remote(
               serverId,
-              CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customSave,
+              settingsRoutes.customSave,
               {
                 ...input,
                 models: input.models.map(customProviderModelSettingsBody),
@@ -717,10 +735,11 @@ export function providerAdminIpcHandlers({
       updateCustomProvider: scopedHandler(parseUpdateCustomProvider, {
         local: (input) => runCauseEffect(customProviders.update(input)),
         remote: (input, serverId) => {
-          if (sendsModelSettings(serverId))
+          const settingsRoutes = modelSettingsRoutes(serverId);
+          if (settingsRoutes)
             return remote(
               serverId,
-              CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customUpdate,
+              settingsRoutes.customUpdate,
               {
                 id: input.id,
                 name: input.name,
@@ -762,7 +781,7 @@ export function providerAdminIpcHandlers({
             serverId,
             customRoutes(serverId).customDelete,
             input,
-            sendsModelSettings(serverId) ? decodeCustomProviderModelSettingsResult : decodeCustomProviderResult,
+            modelSettingsRoutes(serverId) ? decodeCustomProviderModelSettingsResult : decodeCustomProviderResult,
           ),
       }),
       listUnreadableCustomProviders: scopedQueryHandler({

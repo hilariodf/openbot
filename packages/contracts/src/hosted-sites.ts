@@ -3,8 +3,8 @@ import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runti
 
 export const HOSTED_SITE_UPLOAD_LIMITS = {
   files: 20,
-  totalBytes: 2 * 1024 * 1024,
-  fileBytes: 1024 * 1024,
+  totalBytes: 10 * 1024 * 1024,
+  fileBytes: 10 * 1024 * 1024,
   pathLength: 240,
   uploadLifetimeMs: 15 * 60_000,
 } as const;

@@ -231,7 +231,7 @@ export const messages = {
   "agentSettings.runtime.workspaceNote":
     "Hanya ruang kerja membatasi penulisan ke ruang kerja agen ini, folder bersama, dan folder sementara. Akses baca dan jaringan tetap tersedia.",
   "agentSettings.runtime.workspaceEnforcedCommand":
-    "Perintah yang perlu menulis di luar area tersebut akan meminta izin terlebih dahulu.",
+    "Perintah yang perlu menulis di luar area tersebut, atau yang memerlukan GPU di Mac, akan meminta izin terlebih dahulu. Jika Anda setuju, hanya perintah itu yang berjalan di luar sandbox.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "Pengeditan file di luar area tersebut memerlukan izin Anda terlebih dahulu. Perintah tidak dapat menulis di luar area tersebut.",
   "agentSettings.runtime.workspaceUnlimited":

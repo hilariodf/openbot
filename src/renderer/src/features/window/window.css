@@ -1326,6 +1326,10 @@
     min-width: 0;
   }
 
+  .app-frame[data-narrow-pane="conversation"] > .conversation-panel.window-page {
+    grid-column: 1 / -1;
+  }
+
   .app-frame[data-narrow-pane="workspace"] {
     grid-template-columns: 56px minmax(0, 1fr);
   }

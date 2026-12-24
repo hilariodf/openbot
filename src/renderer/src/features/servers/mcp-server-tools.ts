@@ -80,14 +80,19 @@ export function useMcpRuns(tools: () => McpServerTools) {
   const takesSignInApp = (config: McpServerConfig) =>
     tools().signIn()?.app !== undefined && !tools().isCatalogServer(config);
 
-  function signInAppNeeded(error: string, config: McpServerConfig): SettledTest | null {
-    if (!isMcpRegistrationRefused(error) || !takesSignInApp(config)) return null;
-    return { status: "failed", error: t("error.backend.mcpSignInAppNeeded"), kind: "sign-in-app" };
+  function signInAppNeeded(error: string, config: McpServerConfig, toolCount: number): SettledTest | null {
+    const needed = isMcpRegistrationRefused(error) || mcpFailureKind(error) === "sign-in-app";
+    if (!needed || !takesSignInApp(config)) return null;
+    return {
+      status: "failed",
+      error: toolCount > 0 ? t("mcp.panel.signInAppNeededTools", { count: toolCount }) : t("mcp.panel.signInAppNeeded"),
+      kind: "sign-in-app",
+    };
   }
 
   function settled(result: McpTestResult, config: McpServerConfig): SettledTest {
     if (result.error) {
-      const appNeeded = signInAppNeeded(result.error, config);
+      const appNeeded = signInAppNeeded(result.error, config, result.toolCount);
       if (appNeeded) return appNeeded;
       const address = mcpSignInAddress(result.error);
       return {
@@ -103,7 +108,7 @@ export function useMcpRuns(tools: () => McpServerTools) {
 
   function thrown(error: unknown, config: McpServerConfig): SettledTest {
     if (!(error instanceof Error)) return { status: "failed", error: t("mcp.panel.noAnswer"), kind: "other" };
-    const appNeeded = signInAppNeeded(error.message, config);
+    const appNeeded = signInAppNeeded(error.message, config, 0);
     if (appNeeded) return appNeeded;
     return {
       status: "failed",

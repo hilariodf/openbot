@@ -39,6 +39,11 @@ function windowRead(args: DynamicRecord): { content: DynamicRecord[]; structured
   const composited = args.own_pixels !== true;
   const file = typeof args.screenshot_out_file === "string" ? args.screenshot_out_file : null;
   const tree = args.include_accessibility_tree === false ? null : TREE;
+  if (args.include_screenshot === false)
+    return {
+      content: [text(TREE)],
+      structuredContent: { ...APP_WINDOW, snapshot_id: "s0000000b", tree_markdown: TREE },
+    };
   const picture = file
     ? text(`window_id=${APP_WINDOW.window_id} pid=${APP_WINDOW.pid} size=1280x800 screenshot written to ${file}`)
     : image(composited ? SCREEN_PNG : APP_PNG);
@@ -100,6 +105,7 @@ function driverResult(tool: unknown, args: DynamicRecord): DynamicRecord {
         steps: [{ tool: "press_key", ok: true }],
         observation: { ok: true, tool: "get_window_state", state: read.structuredContent },
       },
+      isError: isDynamicRecord(args.observe) && args.observe.include_accessibility_tree === false,
     };
   }
   return { content: [text("clicked")], structuredContent: { effect: "confirmed" } };
@@ -128,6 +134,81 @@ class LineClient {
   close(): void {
     this.#socket.destroy();
   }
+}
+
+const AGENT = "agent";
+const PICTURE_ONLY = { include_accessibility_tree: false, include_screenshot: true };
+
+async function checkRecoveryReads(
+  windowsClient: LineClient,
+  otherClient: LineClient,
+  batches: DynamicRecord[],
+): Promise<DynamicRecord[]> {
+  const results: DynamicRecord[] = [];
+  const click = { tool: "click", args: { ...APP_WINDOW, x: 300, y: 200 } };
+  const check = async (name: string, client: LineClient, args: DynamicRecord, observe: unknown) => {
+    await client.call("run_steps", args);
+    const sent = batches.at(-1);
+    assert.deepEqual(sent, observe === undefined ? args : { ...args, observe }, name);
+    results.push({ name });
+  };
+  const session = (label: string) => ({ session: label });
+
+  await check("a click with no picture gets a picture only", windowsClient, { steps: [click] }, PICTURE_ONLY);
+  await check("the picture of that read is known", windowsClient, { steps: [click] }, undefined);
+  await check("another session has no picture", windowsClient, { ...session("b"), steps: [click] }, PICTURE_ONLY);
+  await check("another platform stays as it is", otherClient, { steps: [click] }, undefined);
+
+  await windowsClient.call("get_window_state", { ...APP_WINDOW, ...session("c") });
+  await check("a read with a picture is enough", windowsClient, { ...session("c"), steps: [click] }, undefined);
+  await windowsClient.call("get_window_state", { ...APP_WINDOW, ...session("c"), include_screenshot: false });
+  await check("a read with no picture drops it", windowsClient, { ...session("c"), steps: [click] }, PICTURE_ONLY);
+  await windowsClient.call("end_session", session("c"));
+  await check("an ended session has no picture", windowsClient, { ...session("c"), steps: [click] }, PICTURE_ONLY);
+
+  const inherited = { ...session("d"), ...APP_WINDOW, steps: [{ press_key: { key: "a" } }, { click: { x: 1, y: 2 } }] };
+  await check("a step takes the window of the batch", windowsClient, inherited, PICTURE_ONLY);
+  const drag = { drag: { ...APP_WINDOW, from_x: 1, from_y: 2, to_x: 3, to_y: 4 } };
+  await check("a drag needs a picture", windowsClient, { ...session("e"), steps: [drag] }, PICTURE_ONLY);
+  await check(
+    "a refused observe is no observe",
+    windowsClient,
+    { ...session("f"), steps: [click], observe: false },
+    PICTURE_ONLY,
+  );
+
+  const unchanged: Array<[string, DynamicRecord]> = [
+    ["an own observe stays", { steps: [click], observe: { query: "Save" } }],
+    ["a key press needs no picture", { steps: [{ press_key: { ...APP_WINDOW, key: "a" } }] }],
+    ["a desktop click needs no window picture", { steps: [{ click: { x: 1, y: 2, scope: "desktop" } }] }],
+    ["a click in a zoom stays", { steps: [{ click: { ...click.args, from_zoom: true } }] }],
+    ["a named element stays", { steps: [{ click: { ...APP_WINDOW, name: "Save" } }, click] }],
+    ["a check stays", { steps: [{ ...click, expect: [{ text: "Saved" }] }] }],
+    ["a read step stays", { steps: [click, { tool: "get_window_state", args: APP_WINDOW }] }],
+  ];
+  for (const [name, args] of unchanged) await check(name, windowsClient, { ...session(name), ...args }, undefined);
+  return results;
+}
+
+async function checkLateReadAfterStop(
+  tap: CuaDriverActionTap,
+  client: LineClient,
+  batches: DynamicRecord[],
+  holdRead: () => { held: Promise<void>; release: () => void },
+): Promise<DynamicRecord> {
+  const name = "a read that ends after a stop gives no picture to the next session";
+  const steps = [{ tool: "click", args: { ...APP_WINDOW, x: 300, y: 200 } }];
+  tap.turnStarted(AGENT, "thread");
+  const { held, release } = holdRead();
+  const read = client.call("get_window_state", APP_WINDOW);
+  await held;
+  await Effect.runPromise(tap.stopAgent(AGENT));
+  release();
+  await read;
+  tap.turnEnded(AGENT, "thread");
+  await client.call("run_steps", { steps });
+  assert.deepEqual(batches.at(-1), { steps, observe: PICTURE_ONLY }, name);
+  return { name };
 }
 
 const READ = { ...APP_WINDOW };
@@ -352,6 +433,18 @@ async function main(): Promise<void> {
     process.platform === "win32" ? `\\\\.\\pipe\\openbot-locked-${process.pid}-${name}` : join(work, `${name}.sock`);
   let locked = false;
   let lockAtAnswer = false;
+  const batches: DynamicRecord[] = [];
+  let heldRead: ((answer: () => void) => void) | null = null;
+  const holdRead = () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((reached) => {
+      heldRead = (answer) => {
+        release = answer;
+        reached();
+      };
+    });
+    return { held, release: () => release() };
+  };
   const driver = createServer((socket) => {
     socket.on("error", () => undefined);
     createInterface({ input: socket }).on("line", (line) => {
@@ -359,11 +452,20 @@ async function main(): Promise<void> {
       assert.ok(request);
       locked = lockAtAnswer;
       const args = isDynamicRecord(request.args) ? request.args : {};
-      socket.write(`${JSON.stringify({ ok: true, result: driverResult(request.name, args) })}\n`);
+      if (request.name === "run_steps") batches.push(args);
+      const answer = () => {
+        socket.write(`${JSON.stringify({ ok: true, result: driverResult(request.name, args) })}\n`);
+      };
+      if (heldRead && request.name === "get_window_state") {
+        heldRead(answer);
+        heldRead = null;
+      } else answer();
     });
   });
   const guarded = new CuaDriverActionTap(Date.now, undefined, null, false, process.platform, () => locked);
   const unguarded = new CuaDriverActionTap();
+  const windowsTap = new CuaDriverActionTap(Date.now, undefined, null, false, "win32");
+  const linuxTap = new CuaDriverActionTap(Date.now, undefined, null, false, "linux");
   const clients: LineClient[] = [];
   const results: DynamicRecord[] = [];
   let passed = false;
@@ -371,6 +473,21 @@ async function main(): Promise<void> {
     await new Promise<void>((listening) => driver.listen(address("driver"), listening));
     await Effect.runPromise(guarded.listen({ upstream: address("driver"), tap: address("tap") }));
     await Effect.runPromise(unguarded.listen({ upstream: address("driver"), tap: address("plain-tap") }));
+    await Effect.runPromise(
+      windowsTap.listen({ upstream: address("driver"), tap: address("windows-tap"), agentAddress: address }),
+    );
+    await Effect.runPromise(linuxTap.listen({ upstream: address("driver"), tap: address("linux-tap") }));
+    const windowsClient = new LineClient(address("windows-tap"));
+    const linuxClient = new LineClient(address("linux-tap"));
+    clients.push(windowsClient, linuxClient);
+    results.push(...(await checkRecoveryReads(windowsClient, linuxClient, batches)));
+    const agentAddress = windowsTap.addressFor(AGENT);
+    assert.ok(agentAddress);
+    while (!windowsTap.openAddresses().includes(agentAddress)) await new Promise(setImmediate);
+    const agentClient = new LineClient(agentAddress);
+    clients.push(agentClient);
+    results.push(await checkLateReadAfterStop(windowsTap, agentClient, batches, holdRead));
+
     const client = new LineClient(address("tap"));
     const plainClient = new LineClient(address("plain-tap"));
     clients.push(client, plainClient);
@@ -422,6 +539,8 @@ async function main(): Promise<void> {
     for (const client of clients) client.close();
     await Effect.runPromise(guarded.close());
     await Effect.runPromise(unguarded.close());
+    await Effect.runPromise(windowsTap.close());
+    await Effect.runPromise(linuxTap.close());
     await new Promise<void>((closed) => driver.close(() => closed()));
     await rm(work, { recursive: true, force: true });
     writeFileSync(join(OUT, "report.json"), `${JSON.stringify({ passed, results }, null, 2)}\n`);

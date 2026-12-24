@@ -11,6 +11,8 @@ import {
 import { isNumber } from "@openbot/contracts/runtime-values";
 import type { AccountRateLimitGroupResult, AccountRateLimitResult, AccountRateLimitsReadResult } from "../protocol";
 
+export const ACCOUNT_USAGE_READ_TIMEOUT_MS = 30_000;
+
 export class UsageReadFailed extends Error {
   readonly reason: AccountUsageReadFailedReason | null;
 

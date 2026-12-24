@@ -1482,24 +1482,28 @@ try {
       !events.some((event) => event.type === "turn-completed" && event.turnId === quietFailedRun.delivery.turnId),
     { failedTurns, failedThread },
   );
+  const placeholderChecker = await createAgent("Placeholders");
+  await runCauseEffect(agents.updateAgent({ agentId: placeholderChecker.id, allowAutomation: true }));
   const lookalikeRun = async (name: string, answer: string) => {
-    const routine = createRoutine(checker.id, name, `Check quietly. <<ANSWER${answer}ANSWER>>`);
+    const routine = createRoutine(placeholderChecker.id, name, `Check quietly. <<ANSWER${answer}ANSWER>>`);
     const { run, delivery } = await settledRun(
       name,
       await runCauseEffect(
-        agents.runRoutineFromAutomation({ agentId: checker.id, routineId: routine.id, payload: "" }),
+        agents.runRoutineFromAutomation({ agentId: placeholderChecker.id, routineId: routine.id, payload: "" }),
       ),
     );
-    const thread = routineThread(routine.id);
+    const thread = agents.listTasks(placeholderChecker.id).tasks.find((task) => task.routineId === routine.id);
     const rows = thread
       ? agents
-          .readTask(checker.id, thread.id)
+          .readTask(placeholderChecker.id, thread.id)
           .messages.filter((message) => message.turnId === delivery.turnId && message.author === "assistant")
       : [];
     return {
       answer,
       status: run.status,
-      shown: shownAnswers(routine.id, delivery.turnId),
+      shown: thread
+        ? rows.filter((message) => message.itemType !== ROUTINE_QUIET_ANSWER_ITEM_TYPE).map(({ text }) => text)
+        : null,
       folded: rows.filter((message) => message.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE).map(({ text }) => text),
       routineTurns: routineTurns(delivery.turnId).length,
     };
@@ -1514,6 +1518,13 @@ try {
     "NO_REPLY",
     "<!-- routine_no_update -->",
     "routine_no_update",
+    "[no output]",
+    "(empty)",
+    "[empty response]",
+    "[No response]",
+    "[no message]",
+    "`no text`",
+    "[\u200bno output]",
   ])
     lookalikes.push(await lookalikeRun(`Lookalike ${answer}`, answer));
   pass(
@@ -1533,6 +1544,10 @@ try {
     "⚠️",
     "No reply.",
     "Silent",
+    "Empty",
+    "No output.",
+    "👨‍👩‍👧",
+    "(empty) is the new name of the folder",
     "(Silent run failed: disk full)",
     "No updates to the backup since 09:00.",
   ])
@@ -1548,13 +1563,15 @@ try {
     reports,
   );
   const placeholderRuns = [];
-  for (const [runIn, started] of [
-    ["thread", "script"],
-    ["chat", "script"],
-    ["thread", "test"],
+  for (const [runIn, started, line] of [
+    ["thread", "script", "No response requested."],
+    ["chat", "script", "No response requested."],
+    ["thread", "test", "No response requested."],
+    ["thread", "script", "\u200b"],
+    ["chat", "script", "\u200b\ufeff"],
+    ["thread", "test", "\u200b"],
   ] as const) {
-    const name = `Placeholder ${runIn} ${started}`;
-    const line = "No response requested.";
+    const name = `Placeholder ${runIn} ${started} ${JSON.stringify(line)}`;
     const { id: routineId } = createRoutine(checker.id, name, `Check quietly. ${finalAnswer(line)}`, runIn);
     const linesInChat = async () =>
       (await runCauseEffect(agents.readConversation(checker.id))).messages.filter(
@@ -1571,6 +1588,7 @@ try {
     );
     placeholderRuns.push({
       started,
+      line,
       status: run.status,
       quiet: run.quiet === true,
       answers: store.database.readTurnAssistantMessages(checker.id, delivery.turnId ?? "").map(({ text }) => text),
@@ -1579,13 +1597,13 @@ try {
     });
   }
   pass(
-    'An automatic run that answers only "No response requested." has nothing new, and a Test run keeps the answer',
+    'An automatic run that answers only "No response requested." or invisible characters has nothing new, and a Test run keeps the answer',
     placeholderRuns.every((outcome) =>
       outcome.started === "test"
-        ? outcome.status === "succeeded" && !outcome.quiet && outcome.answers.includes("No response requested.")
+        ? outcome.status === "succeeded" && !outcome.quiet && outcome.answers.includes(outcome.line)
         : outcome.status === "succeeded" &&
           outcome.quiet &&
-          !outcome.answers.includes("No response requested.") &&
+          !outcome.answers.includes(outcome.line) &&
           outcome.addedToChat === 0 &&
           outcome.routineTurns === 0,
     ),
@@ -1609,6 +1627,12 @@ try {
     (entry) => entry.method === "turn/start" && entry.turnId === quietFailedRun.delivery.turnId,
   )?.text;
   pass("The script-run prompt names the tool", scriptPrompt?.includes("call the routine_report_failure tool") === true);
+  const noToolLine = "Only when this run does not have that tool, answer only [[no-update]] instead";
+  pass(
+    "The script-run prompt says how to end quiet without the tool, and the Test-run prompt does not (#37954)",
+    scriptPrompt?.includes(noToolLine) === true && healthPrompt?.includes("[[no-update]]") === false,
+    { scriptPrompt, healthPrompt },
+  );
   pass(
     "A script run may pause only its own routine, and a Test run may not change routines (#8963)",
     scriptPrompt?.includes(`routineId "${quietFailed.id}" and active false`) === true &&
@@ -1781,7 +1805,18 @@ try {
         passedOn.last?.deliveryId ? mailbox.getDelivery(passedOn.last.deliveryId)?.delivery.turnId : null,
       ).includes(NEXT_AGENT_LINE),
   );
-  for (const text of ["Nothing to report.", "Brak nowych wiadomości.", "[NO_UPDATE]"]) {
+  const handOffPrompts = [promptOf(passedOn.linkedTurnId), promptOf(passedOn.ownerTurnId)];
+  pass(
+    "A step with a next agent and without the tool writes its result, and ends quiet only with nothing new (#37954)",
+    handOffPrompts.every(
+      (prompt) =>
+        prompt.includes("write your full result as your final answer when the next agent needs it") &&
+        prompt.includes("or answer only [[no-update]] when there is nothing new to work on") &&
+        !prompt.includes(noToolLine),
+    ),
+    handOffPrompts,
+  );
+  for (const text of ["Nothing to report.", "Brak nowych wiadomości.", "[NO_UPDATE]", "[[no-update]]"]) {
     const nothingNew = await quietFlow(`Quiet: ${text}`, finalAnswer(text), [
       text.startsWith("Nothing") ? passOn(null) : noUpdate,
     ]);

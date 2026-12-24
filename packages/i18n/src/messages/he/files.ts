@@ -143,6 +143,7 @@ export const messages = {
   "files.storage.emptyTitle": "עדיין לא נשמר דבר",
   "files.storage.emptyDescription":
     "סביבות עבודה של סוכנים, קבצי צ'אט והיסטוריית צ'אטים יופיעו כאן כשתתחיל להשתמש ב-OpenBot.",
+  "files.games": "אפליקציות",
   "files.storage.agents": "סוכנים",
   "files.storage.largestChats": "הצ'אטים הגדולים ביותר",
   "files.storage.files": "קבצים",
@@ -184,6 +185,8 @@ export const messages = {
   "files.cleanup.canBeCleared": "אפשר לפנות {size}",
   "files.cleanup.description.caches": "עותקים של קבצי שרת. OpenBot מוריד אותם שוב כשפותחים אותם.",
   "files.cleanup.description.logs": "יומני אבחון. יומנים חדשים מתחילים מיד.",
+  "files.cleanup.gameEngine": "הכלים של App Studio",
+  "files.cleanup.description.gameEngine": "App Studio מוריד שוב את הכלים כשאפליקציה צריכה אותם.",
   "files.cleanup.description.runtimes":
     "גרסאות CLI ישנות של ספקים שאף סוכן לא משתמש בהן. OpenBot שומר את הגרסה שבשימוש.",
   "files.cleanup.description.runtimeDownloads":
@@ -192,6 +195,7 @@ export const messages = {
   "files.cleanup.clearCategory": "ניקוי {category}",
   "files.cleanup.confirm.caches": "לנקות את קבצי השרת במטמון?",
   "files.cleanup.confirm.logs": "לנקות את היומנים?",
+  "files.cleanup.confirm.gameEngine": "להסיר את הכלים של App Studio?",
   "files.cleanup.confirm.runtimes": "להסיר גרסאות CLI ישנות של ספקים?",
   "files.cleanup.confirm.runtimeDownloads": "להסיר הורדות CLI של ספקים?",
   "files.cleanup.confirmDescription": "הפעולה תפנה {size}. {description}",

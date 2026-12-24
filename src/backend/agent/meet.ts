@@ -37,6 +37,7 @@ const retry = /^(?:try again(?: now)?|retry|join again|spr[óo]buj (?:ponownie|j
 const retryWindowMs = 30 * 60 * 1000;
 const pageLoadMs = 120000;
 const joinStepMs = 45000;
+const callSettleMs = 3000;
 
 function invitation(message: ConversationMessage | undefined) {
   if (
@@ -226,14 +227,19 @@ function evaluate(page: WebContents, path: string, code: string) {
   });
 }
 
-const waitForPage = Effect.fn("Meet.waitForPage")(function* (page: WebContents, path: string, code: string) {
+const waitForPage = Effect.fn("Meet.waitForPage")(function* (
+  page: WebContents,
+  path: string,
+  code: string,
+  accept: (state: unknown) => boolean = (state) => state === true,
+) {
   const check = `[...document.querySelectorAll('h1,h2,[role="heading"]')].some(heading =>
     heading.clientHeight && /you can['’]t join (?:this )?(?:video call|meeting)|request to join was denied|you were denied entry/i.test(heading.innerText)
   ) ? "declined" : (${code})`;
   for (;;) {
     const state = yield* evaluate(page, path, check);
     if (state === "declined") return yield* new MeetDeclined();
-    if (state === true) return;
+    if (accept(state)) return state;
     yield* Effect.sleep(250);
   }
 });
@@ -244,8 +250,27 @@ function showThinking(page: WebContents, path: string, active: boolean) {
 
 const inCall = "!!document.querySelector('[aria-label=\"Leave call\"]')";
 const waitingForHost =
-  "/wait until.{0,30}host|asking to join|let you in|waiting for (?:the |a )?host|request to join has been sent/is.test(document.body.innerText)";
-const connected = `${inCall} && !(${waitingForHost}) && openbotListener.connected()`;
+  "/wait until.{0,30}host|asking to join|let you in|waiting for (?:the |a )?host|request to join has been sent|sent to the waiting room/is.test(document.body.innerText)";
+const callOnlyButton = `[...document.querySelectorAll('button[aria-label]')].some(button =>
+  button.clientHeight && !button.disabled && /^(?:captions and translation|turn on captions|share screen)/i.test(button.ariaLabel)
+)`;
+const admission = `${waitingForHost} ? "waiting" :
+  !(${inCall} && openbotListener.connected()) ? "joining" :
+  ${callOnlyButton} ? "admitted" : "settling"`;
+
+function admissionCheck() {
+  let settlingSince: number | undefined;
+  return (state: unknown) => {
+    if (state === "admitted") return true;
+    if (state !== "settling") {
+      settlingSince = undefined;
+      return false;
+    }
+    settlingSince ??= performance.now();
+    return performance.now() - settlingSince >= callSettleMs;
+  };
+}
+
 const Room = Schema.Struct({
   present: Schema.Boolean,
   people: Schema.NullOr(Schema.Number),
@@ -710,18 +735,20 @@ export class AgentMeet {
             yield* waitForPage(page, path, guestForm);
           }).pipe(Effect.timeoutOrElse({ duration: joinStepMs, orElse: () => Effect.fail(new MeetFormTimeout()) }));
           step = "ask";
-          yield* Effect.gen(function* () {
+          const admitted = admissionCheck();
+          const asked = yield* Effect.gen(function* () {
             yield* progress(sourceText("status.agent.meetStepName", { guest }));
             yield* askToJoin(page, path, guest);
             yield* progress(sourceText("status.agent.meetStepRequest", { guest }));
-            yield* waitForPage(page, path, `${waitingForHost} || (${connected})`);
+            return yield* waitForPage(page, path, admission, (state) => state === "waiting" || admitted(state));
           }).pipe(Effect.timeoutOrElse({ duration: joinStepMs, orElse: () => Effect.fail(new MeetRequestTimeout()) }));
           step = "admit";
-          if (yield* evaluate(page, path, waitingForHost))
+          if (asked === "waiting") {
             yield* progress(sourceText("status.agent.meetStepAdmit", { guest }));
-          yield* waitForPage(page, path, connected).pipe(
-            Effect.timeoutOrElse({ duration: 180000, orElse: () => Effect.fail(new MeetAdmitTimeout()) }),
-          );
+            yield* waitForPage(page, path, admission, admitted).pipe(
+              Effect.timeoutOrElse({ duration: 180000, orElse: () => Effect.fail(new MeetAdmitTimeout()) }),
+            );
+          }
           if ((yield* evaluate(page, path, "openbotListener.silent()")) !== true)
             return yield* browserFailure("Unexpected audio sender");
           step = "call";

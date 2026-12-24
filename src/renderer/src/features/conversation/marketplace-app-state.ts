@@ -4,17 +4,26 @@ import { connectorNeedsAgent, connectorSummary } from "@openbot/ui/features/conn
 import { CONNECTOR_LISTINGS } from "@openbot/ui/features/connectors/connector-catalog";
 import { isConnectorId } from "@openbot/ui/features/connectors/connectors";
 import type { MarketplaceSuggestionState } from "@openbot/ui/features/conversation/MarketplaceSuggestionCard";
+import { pluginNeedsMac } from "@openbot/ui/features/marketplace/marketplace-model";
 import { isPluginAppConfig, type MarketplacePluginDetail } from "@openbot/ui/features/settings/marketplace-plugins";
 import type { TextValue } from "@openbot/ui/text";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
+import { serverMacAppsUnavailable } from "../servers/server-capabilities";
 import { localizedPlugin } from "../settings/marketplace-plugin-text";
+import type { ConversationProps } from "./conversation-types";
 
 type ConnectorEntry = ReturnType<ConnectorRegistry["get"]>;
+
+export function conversationMacAppsUnavailable(props: Pick<ConversationProps, "server" | "platform">): boolean {
+  return serverMacAppsUnavailable(props.server, props.platform && props.platform === "darwin");
+}
 
 export function pluginConnectState(
   plugin: MarketplacePluginDetail | undefined,
   mcpServers: readonly McpServerConfig[],
+  macAppsUnavailable: boolean,
 ): MarketplaceSuggestionState {
+  if (plugin && pluginNeedsMac({ macAppsUnavailable }, plugin)) return "unavailable";
   const apps = plugin?.apps ?? [];
   const held = apps.map((app) => mcpServers.some((config) => isPluginAppConfig(config, app)));
   if (held.length > 0 && held.every(Boolean)) return "connected";
@@ -36,9 +45,10 @@ export function appsToConnect(input: {
   connectors: ConnectorRegistry | undefined;
   plugins: readonly MarketplacePluginDetail[];
   mcpServers: readonly McpServerConfig[];
+  macAppsUnavailable: boolean;
   t: TextValue["t"];
 }): ComposerApp[] {
-  const { connectors, plugins, mcpServers, t } = input;
+  const { connectors, plugins, mcpServers, macAppsUnavailable, t } = input;
   if (connectors && !connectors.canManage()) return [];
   const connectorApps = (connectors?.entries() ?? []).flatMap((entry): ComposerApp[] => {
     if (connectorConnectState(entry, t) !== "available") return [];
@@ -49,7 +59,7 @@ export function appsToConnect(input: {
   });
   const pluginApps = plugins.flatMap((plugin): ComposerApp[] => {
     if (isConnectorId(plugin.slug) || plugin.apps.length === 0) return [];
-    if (pluginConnectState(plugin, mcpServers) !== "available") return [];
+    if (pluginConnectState(plugin, mcpServers, macAppsUnavailable) !== "available") return [];
     const description = localizedPlugin(plugin, t).tagline;
     return [{ id: plugin.slug, name: plugin.name, description, iconUrl: plugin.iconUrl }];
   });

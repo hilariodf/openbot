@@ -448,7 +448,7 @@ load, so the first load reads the synced handles and does not send the same HTTP
 - `agents.v1`, `channels.v1`, `hidden-agents.v1`, `notification-levels.v1` and
   `conversation-reads.v1` open on all servers. `sidebar-pins.v1`, `sidebar-layout.v1`,
   `workflows.v1` and `crm-customers.v1` open only for a server that a window shows (the selected
-  server or the server of a chat window), or at the first IPC read of the collection. Thus a
+  server or the server of a chat or game window), or at the first IPC read of the collection. Thus a
   desktop with many joined servers does not sync the large collections of servers that no window
   shows. The synced copy stays in memory only.
 - The main process sorts a list once for each new synced copy and keeps the result until the next

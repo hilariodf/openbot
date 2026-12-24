@@ -1,7 +1,9 @@
+import { resolve } from "node:path";
 import solidPlugin from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import type { StorybookConfig } from "storybook-solidjs-vite";
 import { mergeConfig, type PluginOption } from "vite";
+import { threeGameLibraryAsset } from "../scripts/three-game-library-vite-plugin";
 import { chatVisualPages } from "./chat-visual-pages";
 import { stopWhenIdle } from "./idle-stop";
 
@@ -23,7 +25,12 @@ const config = {
   },
   viteFinal: async (viteConfig) => {
     const mergedConfig = mergeConfig(viteConfig, {
-      plugins: [tailwindcss({ optimize: false }), chatVisualPages(), stopWhenIdle()],
+      plugins: [
+        tailwindcss({ optimize: false }),
+        chatVisualPages(),
+        stopWhenIdle(),
+        threeGameLibraryAsset(resolve(import.meta.dirname, "..")),
+      ],
       build: {
         chunkSizeWarningLimit: 1_200,
       },

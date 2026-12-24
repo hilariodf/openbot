@@ -111,6 +111,8 @@ export const messages = {
   "error.agent.waitForTasksBeforeProviderChange":
     "Tugas agen ini sedang berjalan. Tunggu hingga selesai atau hentikan tugas sebelum mengganti penyedia.",
   "error.agent.waitBeforeClearContext": "Tunggu hingga giliran aktif dan antrean selesai sebelum memulai obrolan baru.",
+  "error.agent.stopBeforeClearContext":
+    "Agen sedang bekerja, atau ada pesan yang menunggu di antreannya. Hentikan agen dan hapus pesan yang menunggu, atau tunggu hingga agen selesai. Lalu mulai obrolan baru.",
   "error.agent.waitBeforeCompactContext": "Tunggu hingga giliran aktif dan antrean selesai sebelum memadatkan konteks.",
   "error.agent.waitBeforeDeleteHistory": "Tunggu hingga giliran aktif dan antrean selesai sebelum menghapus riwayat.",
   "error.agent.compactContextUnavailable": "Agen ini tidak dapat memadatkan konteksnya saat ini.",
@@ -131,6 +133,8 @@ export const messages = {
   "error.agent.endpointRemoved": "Endpoint yang digunakan agen ini telah dihapus. Pilih model lain untuk agen ini.",
   "error.agent.turnStalled":
     "{provider} berhenti merespons sehingga OpenBot mengakhiri giliran ini. Kirim ulang pesan atau pilih model lain.",
+  "error.agent.endpointUnreachable":
+    "Komputer yang menjalankan agen ini tidak dapat terhubung ke {provider}, jadi OpenBot mengakhiri giliran ini. Pastikan {provider} berjalan dan komputer ini dapat menjangkaunya, atau pilih model lain.",
   "error.agent.stepStalled":
     "Langkah “{detail}” tidak menunjukkan kemajuan dalam waktu lama sehingga OpenBot mengakhiri giliran ini. Kirim ulang pesan.",
   "error.agent.promptCancelled": "{provider} membatalkan pesan ini sebelum mulai memprosesnya. Kirim ulang pesan.",

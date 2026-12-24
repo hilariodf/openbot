@@ -1,6 +1,6 @@
 import { sourceText } from "@openbot/i18n/source";
 import type { CauseCode } from "@openbot/telemetry";
-import { getString } from "../protocol";
+import { getString, isRecord } from "../protocol";
 
 export function isMcpSubsystemDiagnostic(message: string): boolean {
   if (/openbot/i.test(message)) return false;
@@ -20,10 +20,11 @@ export function isMcpSessionClosingDiagnostic(message: string): boolean {
   return /\bsession is closing \(process scope already reclaimed\)/u.test(message);
 }
 
-export type McpProviderFailureKind = "sign_in" | "timeout" | "unavailable" | "unreachable" | "failed";
+export type McpProviderFailureKind = "sign_in" | "rate_limit" | "timeout" | "unavailable" | "unreachable" | "failed";
 
 export function mcpProviderFailureKind(message: string): McpProviderFailureKind {
   if (isMcpSignInDiagnostic(message)) return "sign_in";
+  if (isMcpRateLimitDiagnostic(message)) return "rate_limit";
   if (isMcpTimeoutDiagnostic(message)) return "timeout";
   if (isMcpUnavailableDiagnostic(message)) return "unavailable";
   return isMcpUnreachableDiagnostic(message) ? "unreachable" : "failed";
@@ -31,11 +32,18 @@ export function mcpProviderFailureKind(message: string): McpProviderFailureKind 
 
 export const MCP_PROVIDER_FAILURE_TEXT = {
   sign_in: "error.backend.mcpServerSignInForProvider",
+  rate_limit: "error.backend.mcpServerRateLimitedInProvider",
   timeout: "error.backend.mcpServerTimedOutInProvider",
   unavailable: "error.backend.mcpServerUnavailableInProvider",
   unreachable: "error.backend.mcpServerUnreachableInProvider",
   failed: "error.backend.mcpServerFailedInProvider",
 } as const;
+
+function isMcpRateLimitDiagnostic(message: string): boolean {
+  return /\b(?:HTTP|status(?:\s+code)?)\W{0,3}429\b|\btoo many requests\b|\brate[- ]?limits? (?:exceeded|reached)\b|\brate[- ]?limited\b/i.test(
+    message,
+  );
+}
 
 function isMcpTimeoutDiagnostic(message: string): boolean {
   return /\btimed out\b|\bdeadline has elapsed\b/i.test(message);
@@ -276,10 +284,14 @@ function googleResetDelayMs(message: string): number {
   return retry ? durationMs(retry) : 0;
 }
 
-export function providerResetDelayMs(message: string): number | null {
+export function providerResetDelayMs(message: string, retryAfterMs = 0): number | null {
   const named = RESET_DELAY.exec(message)?.[1];
-  const delay = named ? durationMs(named) : googleResetDelayMs(message);
+  const delay = Math.max(retryAfterMs, named ? durationMs(named) : googleResetDelayMs(message));
   return delay > 0 ? delay : null;
+}
+
+export function reportedRetryAfter(params: unknown): { retryAfterMs?: number } {
+  return isRecord(params) && typeof params.retryAfterMs === "number" ? { retryAfterMs: params.retryAfterMs } : {};
 }
 
 export function isBalanceDiagnostic(message: string): boolean {

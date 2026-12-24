@@ -1,6 +1,7 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   DEFAULT_PROVIDER_ACCOUNT_ID,
+  isWorkflowConstantInputKind,
   isWorkflowStepKind,
   WORKFLOW_ANSWER_FIELD,
   WORKFLOW_STEP_NAME_FIELD,
@@ -15,6 +16,7 @@ import {
   type WorkflowNode,
   type WorkflowNodeKind,
   type WorkflowStepSource,
+  workflowConstantsStart,
   workflowLoopEdges,
 } from "@openbot/contracts/ipc";
 import { redactText } from "@openbot/logging";
@@ -181,6 +183,7 @@ export function nextActions(
   const loops = workflowLoopEdges(graph.nodes, graph.edges);
   const forward = graph.edges.filter((edge) => !loops.has(edge.id));
   const before = incoming(graph.edges);
+  const forwardBefore = incoming(forward);
   const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]));
   const reasons = { before, loops, latest };
   const due = new Set<string>();
@@ -207,7 +210,8 @@ export function nextActions(
     if (!current || inputChanges) thisRound.add(nodeId);
     if (ahead.some((edge) => due.has(edge.from) || isWaiting(latest.get(edge.from)))) continue;
     const outside = (before.get(nodeId) ?? []).length > edges.length;
-    const answered = edges.some(fresh);
+    const constantsStart = workflowConstantsStart(ahead, forwardBefore, (id) => latest.get(id));
+    const answered = edges.some((edge) => fresh(edge) && (constantsStart || !isConstantInput(kinds, edge)));
     if (!answered && (ahead.length > 0 || outside)) {
       actions.push({ nodeId, action: "skip" });
       continue;
@@ -216,6 +220,10 @@ export function nextActions(
     actions.push({ nodeId, action: "run", inputs: edgeInputs(join, textEdges(kinds, edges), reasons) });
   }
   return actions;
+}
+
+function isConstantInput(kinds: ReadonlyMap<string, WorkflowNode["kind"]>, edge: WorkflowEdge): boolean {
+  return isWorkflowConstantInputKind(kinds.get(edge.from));
 }
 
 export function soloInputs(
@@ -324,7 +332,11 @@ export function blankTextMeansSilence(
     const source = latest.get(edge.from);
     if (!source) return kinds.get(edge.from) === "trigger" ? "other-trigger" : "branch-not-taken";
     const inputs = before.get(source.nodeId) ?? [];
-    if (source.status === "skipped") return causeOf(source.nodeId, inputs);
+    if (source.status === "skipped")
+      return causeOf(
+        source.nodeId,
+        inputs.filter((input) => !isConstantInput(kinds, input)),
+      );
     if (source.status !== "done") return "nothing-to-say";
     if (!edgeActive(edge, source)) return "branch-not-taken";
     if (TEXT_WRITER_KINDS.has(source.kind)) return "nothing-to-say";

@@ -237,7 +237,8 @@ export const messages = {
   "agentSettings.checkIn.failed": "无法更改主动查看。请重试。",
   "agentSettings.runtime.workspaceNote":
     "“仅限工作区”会将写入限制在此助手的工作区、共享文件夹和临时文件夹内。读取和网络访问仍可使用。",
-  "agentSettings.runtime.workspaceEnforcedCommand": "必须在外部写入的命令会先询问你。",
+  "agentSettings.runtime.workspaceEnforcedCommand":
+    "必须在外部写入，或在 Mac 上需要使用 GPU 的命令会先询问你。如果你同意，只有该命令会在沙盒外运行。",
   "agentSettings.runtime.workspaceEnforcedClaude": "在外部编辑文件会先询问你。命令无法在外部写入。",
   "agentSettings.runtime.workspaceUnlimited": "Computer Use 和 OpenBot 浏览器不受限制；你可以在下方关闭 Computer Use。",
   "agentSettings.computerUse.title": "Computer Use",

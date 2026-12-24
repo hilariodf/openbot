@@ -376,6 +376,7 @@ export class QueueControls {
               wokenWaits: context.delivery.sender.kind === "routine" ? this.#routines.wokenWaits(input.deliveryId) : [],
               continuesWait:
                 context.delivery.sender.kind === "routine" && this.#routines.continuesWait(input.deliveryId),
+              endedRun: this.#routines.endedRunOfWake(input.deliveryId),
               forgottenWaits,
               routineTimezone:
                 context.delivery.sender.kind === "routine"

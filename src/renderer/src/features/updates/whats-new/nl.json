@@ -1,5 +1,45 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": ["Werk je aangesloten server bij naar 0.96.0 om de nieuwe serverfuncties en oplossingen te gebruiken."],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Maak je eigen app of game in App Studio. Zeg wat je wilt, speel het meteen en deel het met een link. App Studio is experimenteel.",
+          "Stel in Serverinstellingen › Kluis een limiet per betaling en per dag in voor een opgeslagen kaart. Agents betalen dan op de goedgekeurde sites zonder te vragen, tot deze limieten.",
+          "Laat Proactiviteit je agenda controleren. Verbind Google Calendar of Outlook Calendar in Apps en zet daarna “Afspraken in je agenda controleren” aan in Instellingen › Proactiviteit › Bronnen.",
+          "Kies welke agents GitHub mogen gebruiken. Open Marktplaats › Apps › GitHub › Agents.",
+          "Ruim oude gegevens automatisch op. Zet “Automatisch opruimen” aan in Serverinstellingen › Opslag. Het staat uit totdat je het aanzet.",
+          "Beëindig een spraakgesprek met je stem. Zeg “doei” of “ophangen”."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Een opgeslagen kaart zonder limiet vraagt nu voor elke betaling om je toestemming. Eerder konden agents hem op een goedgekeurde site opnieuw gebruiken zonder te vragen.",
+          "Als je een agent verwijdert, verwijdert OpenBot ook de chatgeschiedenis die Claude, Pi en OpenCode ervoor bewaren.",
+          "OpenBot start sneller en heeft een nieuwe startanimatie. Je kunt de animatie uitzetten in Instellingen › Weergave.",
+          "De kaarten in een chat hebben nu één ontwerp. Een beantwoorde kaart wordt één korte regel met je antwoord.",
+          "Agents kunnen bestanden groter dan 100 MB uploaden naar websites in de browser, zoals een lange video."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Op een Mac met weinig geheugen wachten nieuwe berichten aan agents nu in de wachtrij. Eerder konden agents al het geheugen gebruiken tot de Mac vastliep.",
+          "Een routine-uitvoering gaat niet meer verloren wanneer de database van OpenBot bezet is.",
+          "Een OpenCode-chat mislukt niet meer bij elk bericht nadat de modelaanbieder er een heeft geweigerd.",
+          "Eén beschadigde aangepaste aanbieder verbergt niet langer al je andere aangepaste aanbieders.",
+          "Wanneer je op een goedkeuringskaart “Weigeren” kiest, start de agent niet meer vanzelf opnieuw.",
+          "Je kunt je eigen bestanden uploaden naar een website in de browser van een server.",
+          "Een inlogcode per e-mail werkt nu 60 minuten. Eerst verliep de code na 10 minuten."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

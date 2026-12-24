@@ -1519,7 +1519,7 @@ export const messages = {
     "Ou use uma chave de API da Anthropic. Ela funciona sem um plano Claude. A Anthropic cobra cada solicitação na chave.",
   "mobile.server.providers.claudePlanHint": "O login no Claude precisa de um plano Claude que inclua o Claude Code.",
   "mobile.server.providers.museKeyInUse":
-    "O Muse usa esta chave, não o seu login. Para usar o seu login, remova a chave.",
+    "O Muse Code usa esta chave, não o seu login. Para usar o seu login, remova a chave.",
   "mobile.server.providers.sectionUse": "Uso",
   "mobile.server.providers.useProvider": "Usar {name}",
   "mobile.server.providers.turnOnToUse": "Ative {name} para usá-lo.",
@@ -1533,6 +1533,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "Não foi possível atualizar o agente",
   "mobile.server.acpRegistry.removeFailedTitle": "Não foi possível remover o runtime",
   "mobile.server.acpRegistry.cancelFailedTitle": "Não foi possível cancelar a instalação",
+  "mobile.server.customProviders.tooManyModels":
+    "Um endpoint pode ter no máximo {max} modelos. Edite este e remova os modelos de que você não precisa.",
   "mobile.server.customProviders.removeFailedTitle": "Não foi possível remover o endpoint",
   "mobile.server.customProviders.unreadableUnnamed": "Endpoint sem nome",
   "mobile.server.customProviders.unreadable":
@@ -1565,7 +1567,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "O servidor inicia este comando no computador do servidor.",
   "mobile.server.mcp.httpDescription": "Todo provedor pode usar um servidor MCP HTTP.",
   "mobile.server.mcp.providerLimit":
-    "Somente Claude e Codex: os outros provedores não recebem um servidor que tem um diretório de trabalho.",
+    "Alguns provedores não recebem este servidor, porque não conseguem iniciá-lo em um diretório de trabalho.",
   "mobile.server.mcp.command": "Comando",
   "mobile.server.mcp.commandHint": "Somente o programa. Coloque cada palavra seguinte em Argumentos.",
   "mobile.server.mcp.arguments": "Argumentos",

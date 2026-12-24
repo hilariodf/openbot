@@ -8,6 +8,7 @@ import type { AgentProfile } from "@openbot/ui/data";
 import { BROWSER_NEW_TAB_URL, browserAddressUrl } from "@openbot/ui/features/browser/browser-suggestions";
 import { MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { currentText } from "@openbot/ui/text";
+import { isBrowserPageKeptOpen } from "@openbot/user-errors";
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { actionToast } from "../../../action-toast";
 import { desktopAnalytics } from "../../../analytics";
@@ -106,6 +107,10 @@ export interface BrowserStoreDeps {
   setTakeoverPageRequest: (request: null) => void;
   setComposerError: (error: string | null, targetOverride?: ConversationTarget, cause?: unknown) => void;
   panels: BrowserPanels;
+}
+
+function browserPageError(error: unknown, title: string): string {
+  return isBrowserPageKeptOpen(error) ? currentText().errorMessage(error, title) : title;
 }
 
 export function createBrowserStore(deps: BrowserStoreDeps) {
@@ -663,7 +668,7 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
       await conversationRuntime(deps.props).browser.reload(tabId);
       analytics.track("browser_action", { action: "reload", result: "succeeded" });
     } catch (error) {
-      deps.setComposerError(currentText().t("browser.error.reloadTab"), target, error);
+      deps.setComposerError(browserPageError(error, currentText().t("browser.error.reloadTab")), target, error);
       analytics.track("browser_action", {
         action: "reload",
         result: "failed",
@@ -740,7 +745,10 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
       await conversationRuntime(deps.props).browser.navigate({ tabId, direction });
     } catch (error) {
       deps.setComposerError(
-        currentText().t(direction === "back" ? "browser.error.navigateBack" : "browser.error.navigateForward"),
+        browserPageError(
+          error,
+          currentText().t(direction === "back" ? "browser.error.navigateBack" : "browser.error.navigateForward"),
+        ),
         target,
         error,
       );

@@ -57,6 +57,7 @@ export const messages = {
   "conversation.header.modelAfterThreadsDetail":
     "{next} inizia quando i thread laterali finiscono. Fino ad allora i nuovi messaggi aspettano.",
   "conversation.header.modelKeepRunning": "Mantieni {running}",
+  "conversation.header.modelSwitching": "Cambio…",
   "conversation.sidePanel.label": "Pannello laterale",
   "conversation.sidePanel.open": "Apri il pannello laterale",
   "conversation.sidePanel.close": "Chiudi il pannello laterale",
@@ -150,7 +151,8 @@ export const messages = {
   "conversation.sidePanel.pane.question": "Domanda a parte",
   "conversation.sidePanel.pane.subagent": "Subagente",
   "conversation.sideQuestion.emptyTitle": "Chiedi su questa chat",
-  "conversation.sideQuestion.emptyBody": "{name} legge questa chat per rispondere. Niente di qui finisce nella chat.",
+  "conversation.sideQuestion.emptyBody":
+    "{name} legge questa chat per rispondere. Niente di qui finisce nella chat. Queste domande e risposte sono temporanee e OpenBot non le salva. Per conservare una risposta, fai la domanda in un thread.",
   "conversation.sideQuestion.messages": "Messaggi della domanda a parte",
   "conversation.sideQuestion.placeholder": "Fai una domanda a parte",
   "conversation.sideQuestion.send": "Invia domanda a parte",
@@ -163,6 +165,7 @@ export const messages = {
   "conversation.voice.phase.thinking": "Sta pensando",
   "conversation.voice.phase.speaking": "Sta parlando",
   "conversation.voice.phase.offline": "Non connesso",
+  "conversation.voice.phase.ended": "Chiamata terminata",
   "conversation.voice.mute": "Disattiva il microfono",
   "conversation.voice.talkMode": "Modo di parlare",
   "conversation.voice.talkMode.open": "Microfono sempre attivo",
@@ -185,6 +188,10 @@ export const messages = {
   "conversation.voice.start": "Avvia conversazione vocale",
   "conversation.voice.end": "Termina la conversazione vocale",
   "conversation.voice.error": "Impossibile avviare la conversazione vocale.",
+  "conversation.voice.ended": "Chiamata terminata. Tieni premuto o riattiva il microfono per riprendere.",
+  "conversation.voice.endedWordsKept": "Chiamata terminata. Le parole non inviate sono nella casella del messaggio.",
+  "conversation.voice.wordsKept":
+    "L’agente non ha ricevuto le tue ultime parole. Sono nella casella del messaggio della sua chat.",
   "conversation.voice.notSent": "Il messaggio non è stato inviato. Parla di nuovo.",
   "conversation.voice.openSettings": "Impostazioni voce",
   "conversation.voice.replyFailed": "L'agente non è riuscito a rispondere. La chat mostra il motivo.",

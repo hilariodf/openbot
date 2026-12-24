@@ -1000,6 +1000,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Pressez les touches",
   "settings.voice.talkKey.refused": "Ajoutez une touche de plus",
   "settings.voice.talkKey.reset": "Réinitialiser",
+  "settings.voice.talkKey.typesNote":
+    "Cette touche saisit du texte. Elle ne démarre pas la prise de parole quand le curseur est dans une zone de texte. Ajoutez une touche de plus, comme Ctrl, ou réinitialisez-la.",
+  "settings.voice.talkKey.pressesNote":
+    "Cette touche saisit du texte et active les boutons. Elle ne démarre pas la prise de parole quand le curseur est dans une zone de texte ou sur un bouton. Ajoutez une touche de plus, comme Ctrl, ou réinitialisez-la.",
   "settings.tab.keyboard.title": "Clavier",
   "settings.tab.keyboard.description": "Modifiez les raccourcis clavier sur cet appareil.",
   "settings.tab.readAloud.title": "Lecture à voix haute",

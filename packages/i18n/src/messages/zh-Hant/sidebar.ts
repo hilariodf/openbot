@@ -48,6 +48,7 @@ export const messages = {
   "sidebar.topbar.forward": "下一步",
   "sidebar.topbar.forwardTo": "轉到 {name}",
   "sidebar.empty.noAgents": "還沒有智慧體",
+  "sidebar.empty.notConnected": "未連線",
   "sidebar.empty.firstAgent": "建立你的第一個助手",
   "sidebar.section.layoutUnsupported": "此伺服器不支援更改側邊欄佈局。",
   "sidebar.section.actions": "資料夾操作",

@@ -232,6 +232,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "隐藏输出",
   "mobile.workflow.run.answerYes": "回答：是",
   "mobile.workflow.run.answerNo": "回答：否",
+  "mobile.workflow.run.startWaitRetry": "{provider} 未能启动。OpenBot 将在 {time} 重试。",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} 尚未就绪。{provider} 就绪后，此步骤会开始。如需检查，请在运行 OpenBot 的电脑上打开服务商。",
   "mobile.workflow.run.inputShortened": "输入过长。此步骤只收到了部分输入。",
   "mobile.workflow.run.approve": "批准",
   "mobile.workflow.run.decline": "拒绝",

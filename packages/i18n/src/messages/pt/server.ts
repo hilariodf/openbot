@@ -374,6 +374,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Mostra a página do CRM a proprietários e administradores, permite que os agentes leiam o CRM e sincroniza o Stripe. Ao desativar, os dados ficam.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Mostra o App Studio a todos os membros deste servidor. Eles podem criar apps pelo chat. Ao desativar, os apps ficam. Membros em outros computadores veem a mudança quando se conectam de novo.",
+  "server.settings.appStudioLoadFailed": "Não foi possível carregar a configuração do App Studio deste servidor.",
   "server.settings.backgroundCompaction": "Compactação em segundo plano",
   "server.settings.backgroundCompactionDescription":
     "Os agentes Claude e Pi preparam uma compactação enquanto trabalham, para que um chat longo não precise esperar por ela. Cada compactação preparada é uma chamada a mais ao modelo.",

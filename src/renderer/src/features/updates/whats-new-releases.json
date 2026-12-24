@@ -1,5 +1,45 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": ["Update your joined server to 0.96.0 to use the new server features and fixes."],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Make your own app or game in App Studio. Say what you want, play it at once, and share it with a link. App Studio is experimental.",
+          "Set a limit per payment and per day on a saved card in Server settings > Vault. Agents then pay on the approved sites without asking, up to these limits.",
+          "Let Proactivity check your calendar. Connect Google Calendar or Outlook Calendar in Apps, then turn on \"Check calendar meetings\" in Settings > Proactivity > Sources.",
+          "Choose which agents can use GitHub. Open Marketplace > Apps > GitHub > Agents.",
+          "Clean up old data automatically. Turn on \"Automatic cleanup\" in Server settings > Storage. It is off until you turn it on.",
+          "End a voice conversation with your voice. Say \"bye\" or \"hang up\"."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "A saved card with no limit now asks you before each payment. Before, agents could use it again on an approved site without asking.",
+          "When you delete an agent, OpenBot also deletes the chat history that Claude, Pi and OpenCode keep for it.",
+          "OpenBot starts faster and has a new start animation. You can turn off the animation in Settings > Appearance.",
+          "The cards in a chat have one design. An answered card becomes one short line with your answer.",
+          "Agents can upload files larger than 100 MB to websites in the browser, such as a long video."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "On a Mac that is low on memory, new messages to agents now wait in the queue. Before, agents could use all the memory until the Mac froze.",
+          "A routine run is no longer lost when the OpenBot database is busy.",
+          "An OpenCode chat no longer fails on every message after the model provider refuses one.",
+          "One damaged custom provider no longer hides all your other custom providers.",
+          "When you select \"Deny\" on an approval card, the agent no longer starts again by itself.",
+          "You can upload your own files to a website in the browser of a server.",
+          "An email sign-in code now works for 60 minutes. Before, it stopped after 10 minutes."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

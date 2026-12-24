@@ -55,6 +55,7 @@ const BACKUP: AgentModelId = PRIMARY === "claude-sonnet-5-5" ? "claude-opus-5-5"
 const PROVIDER_ERROR =
   'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"},"request_id":"req_e2e"}';
 const CONNECTION_ERROR = "API Error: Connection error.";
+const STALLED = sourceText("error.agent.turnStalled", { provider: "Hermes" });
 const REFUSED_MODEL_SWITCH =
   "API error: 429 This request would exceed your account's rate limit. Please try again later \u00b7 model not changed";
 const RATE_LIMITED =
@@ -68,6 +69,9 @@ const SPEND_CAP_AT_PLAN_LIMIT =
   "You've hit your individual spend limit \u00b7 run /usage-credits to raise it, or visit https://claude.ai/admin-settings/usage \u00b7 your Fable limit resets 9am (UTC) \u00b7 Switch to another model to continue.";
 const SPEND_CAP_WITH_RESET_FRAME = "You've hit your individual spend limit \u00b7 run /usage-credits to raise it";
 const CREDITS_OUT = "You're out of usage credits. Run /usage-credits to keep using Claude Code.";
+const FORBIDDEN_REQUEST =
+  'API Error: 403 {"type":"error","error":{"type":"forbidden","message":"Your client does not have permission to get URL /v1beta/models/e2e from this server."}}';
+const LOCAL_PERMISSION = "EACCES: permission denied, open '/e2e/locked-file'";
 const defaultClaudeConfig = join(home, ".claude");
 const MODEL_NOT_OFFERED = `There's an issue with the selected model (${PRIMARY}). It may not exist or you may not have access to it.`;
 
@@ -344,6 +348,14 @@ const turn = (message) => {
     result({ is_error: true, result: ${JSON.stringify(REFUSED_REQUEST)} });
     return;
   }
+  if (input.includes("forbidden-request") && model === ${JSON.stringify(PRIMARY)}) {
+    result({ is_error: true, result: ${JSON.stringify(FORBIDDEN_REQUEST)} });
+    return;
+  }
+  if (input.includes("local-permission") && model === ${JSON.stringify(PRIMARY)}) {
+    result({ is_error: true, result: ${JSON.stringify(LOCAL_PERMISSION)} });
+    return;
+  }
   if (fails) {
     if (acts) assistant("Partial answer.");
     result({ is_error: true, result: drops ? ${JSON.stringify(CONNECTION_ERROR)} : ${JSON.stringify(PROVIDER_ERROR)} });
@@ -465,6 +477,11 @@ function execute(thread, params, reply) {
       }
     }
     if (current.includes("usage-wait")) return;
+    if (current.includes("silent-stall") || current.includes("plain-stall")) {
+      const marked = current.includes("silent-stall") ? { silentWithoutWork: true } : {};
+      notify("error", { turnId, message: ${JSON.stringify(STALLED)}, causeCode: "stalled", stoppedBy: "openbot", ...marked });
+      return finish("failed");
+    }
     if (current.includes("held-turn")) {
       const release = () => {
         if (!fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(release, 25);
@@ -1365,6 +1382,43 @@ try {
     return { ran: ran.map((turn) => turn.model) };
   });
 
+  await check("a provider that answers 403 before work moves the agent to its backup model", async () => {
+    const forbidden = await withBackup("Forbidden");
+    const since = events.length;
+    const before = turns().length;
+    const outcome = await send(forbidden.id, "forbidden-request");
+    assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
+    const ran = turns().slice(before);
+    assert.deepEqual(
+      ran.map((turn) => turn.model),
+      [PRIMARY, BACKUP],
+      "The message ran on the own model, then on the backup.",
+    );
+    assert.equal(agentOf(forbidden.id).model, BACKUP, "The agent is on the backup model.");
+    assert.deepEqual(errorsFor(forbidden.id, since), [], "No error shows for the moved turn.");
+    await restart();
+    return { ran: ran.map((turn) => turn.model) };
+  });
+
+  await check("a local file permission error keeps the agent on its model", async () => {
+    const local = await withBackup("Locked");
+    const since = events.length;
+    const before = turns().length;
+    const outcome = await send(local.id, "local-permission");
+    assert.equal(outcome.status, "failed", "The turn fails.");
+    assert.deepEqual(
+      turns()
+        .slice(before)
+        .map((turn) => turn.model),
+      [PRIMARY],
+      "No backup runs the message.",
+    );
+    assert.equal(agentOf(local.id).model, PRIMARY, "The agent stays on its own model.");
+    assert.ok(errorsFor(local.id, since).length > 0, "The error shows.");
+    await restart();
+    return { status: outcome.status };
+  });
+
   await check("a model that the account cannot use moves the agent to its backup model", async () => {
     const denied = await withBackup("Denied");
     const since = events.length;
@@ -2011,6 +2065,60 @@ try {
     assert.equal(agentOf(agent.id).provider, "codex", "The agent stays on its own model.");
     assert.deepEqual(errorsFor(agent.id, since), [], "No capacity error shows.");
     return outcome;
+  });
+
+  await check("a silent turn that did no work moves to the backup model", async () => {
+    await restart();
+    const agent = await createCodex("Silent stall", automaticBackups);
+    const other = await createCodex("Healthy on the same model", automaticBackups);
+    const since = events.length;
+    const beforeClaude = turns().length;
+    const outcome = await send(agent.id, "silent-stall: answer the question.");
+    assert.equal(outcome.status, "completed", `The message completes on the backup: ${outcome.error}`);
+    assert.deepEqual(
+      turns()
+        .slice(beforeClaude)
+        .map((turn) => turn.model),
+      [PRIMARY],
+      "The first backup model runs the message.",
+    );
+    const moved = agentOf(agent.id);
+    assert.equal(moved.provider, "claude", "The agent is on its backup model.");
+    const notes = await markers(agent.id, MODEL_SWITCH_ITEM_TYPES["provider-error"]);
+    const backup = `Claude · ${modelName(moved.model)}`;
+    assert.deepEqual(notes, [sourceText("status.agent.modelSwitchedForError", { model: backup })]);
+    assert.deepEqual(errorsFor(agent.id, since), [], "The stall error does not show.");
+    const healthy = await send(other.id, "Answer the question.");
+    assert.equal(healthy.status, "completed", `The other agent answers: ${healthy.error}`);
+    assert.equal(agentOf(other.id).provider, "codex", "Another agent on the same model does not move.");
+    assert.equal(turns().length, beforeClaude + 1, "The other agent does not run on a backup model.");
+    return { outcome, notes };
+  });
+
+  await check("a stalled turn without the no-work mark stays on its model", async () => {
+    await restart();
+    const agent = await createCodex("Plain stall", automaticBackups);
+    const since = events.length;
+    const beforeClaude = turns().length;
+    const outcome = await send(agent.id, "plain-stall: answer the question.");
+    assert.equal(outcome.status, "failed", "The message fails.");
+    assert.equal(turns().length, beforeClaude, "No backup model runs the message.");
+    assert.equal(agentOf(agent.id).provider, "codex", "The agent stays on its own model.");
+    const shown = errorsFor(agent.id, since).map((event) => (event.type === "error" ? event.message : ""));
+    assert.deepEqual(shown, [STALLED], "The chat shows the stall once.");
+    return { shown };
+  });
+
+  await check("without a backup, a silent turn shows the stall", async () => {
+    await restart();
+    const agent = await createCodex("Silent stall alone");
+    const since = events.length;
+    const outcome = await send(agent.id, "silent-stall: answer the question.");
+    assert.equal(outcome.status, "failed", "The message fails.");
+    assert.equal(agentOf(agent.id).provider, "codex", "The agent stays on its own model.");
+    const shown = errorsFor(agent.id, since).map((event) => (event.type === "error" ? event.message : ""));
+    assert.deepEqual(shown, [STALLED], "The chat shows the stall once.");
+    return { shown };
   });
 
   await check("a spent balance names the model it left and what to do", async () => {
@@ -4086,22 +4194,23 @@ try {
     pooled: boolean,
     run: (accountId: string) => Promise<unknown>,
     strategy?: "fillFirst",
+    provider: "claude" | "codex" = "claude",
   ) => {
     const accounts = new ProviderAccountStore(
       join(userData, "openbot-provider-accounts-v1.json"),
       join(root, "provider-accounts"),
     );
     await runCauseEffect(accounts.load());
-    const second = accounts.list("claude")[0] ?? (await runCauseEffect(accounts.create("claude")));
-    assert.ok(second, "The second Claude account exists.");
+    const second = accounts.list(provider)[0] ?? (await runCauseEffect(accounts.create(provider)));
+    assert.ok(second, "The second account exists.");
     await runCauseEffect(
-      accounts.setPool("claude", pooled ? { leftOut: [], ...(strategy ? { strategy } : {}) } : null),
+      accounts.setPool(provider, pooled ? { leftOut: [], ...(strategy ? { strategy } : {}) } : null),
     );
     await restart(accounts);
-    await waitFor("the second Claude account to connect", () =>
+    await waitFor("the second account to connect", () =>
       service
         .getStatus()
-        .providers?.find((row) => row.id === "claude")
+        .providers?.find((row) => row.id === provider)
         ?.accounts?.some((candidate) => candidate.id === second.id && candidate.state === "connected"),
     );
     failing([]);
@@ -4112,10 +4221,42 @@ try {
       stopClockControl();
       failing([]);
       writeFileSync(usageWindowFile, "");
-      await runCauseEffect(accounts.setPool("claude", null));
+      await runCauseEffect(accounts.setPool(provider, null));
       await restart();
     }
   };
+
+  await check("a limit on an added account ends only when a new usage reading shows room", () =>
+    withSecondAccount(
+      false,
+      async (accountId) => {
+        const agent = await createCodex("Added account", automaticBackups);
+        await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: accountId }));
+        writeFileSync(usageWindowFile, "1");
+        const savedReading = async () =>
+          (await runCauseEffect(service.getUsage())).limits.find((limit) => limit.accountId === accountId)?.primary
+            ?.usedPercent;
+        await passTime(5);
+        assert.equal(await savedReading(), 0, "The saved reading from before the limit shows room.");
+        const limitedAt = Date.now();
+        await reachOwnLimit(agent);
+        await passTime(40);
+        assert.equal(agentOf(agent.id).provider, "claude", "The old reading does not end the limit.");
+        assert.equal(await savedReading(), 100, "The saved reading shows the limit.");
+        writeFileSync(usageWindowFile, "1");
+        const freeAt = Date.now();
+        const backAt = await advanceClockUntil(
+          "the agent to go back after the reset",
+          () => agentOf(agent.id).provider === "codex" && Date.now(),
+          20 * 60_000,
+        );
+        assert.equal(agentOf(agent.id).providerAccountId, accountId, "The agent is on its own account again.");
+        return { heldMinutes: minutes(freeAt - limitedAt), backAfterMinutes: minutes(backAt - freeAt) };
+      },
+      undefined,
+      "codex",
+    ),
+  );
 
   await check("a first backup with no credits is not tried again by itself", () =>
     withSecondAccount(false, async (accountId) => {

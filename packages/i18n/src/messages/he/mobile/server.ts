@@ -1652,7 +1652,7 @@ export const messages = {
     "או להשתמש במפתח Anthropic API. הוא עובד בלי תוכנית Claude, ו-Anthropic מחייבת כל בקשה למפתח.",
   "mobile.server.providers.claudePlanHint": "כניסה ל-Claude דורשת תוכנית Claude שכוללת את Claude Code.",
   "mobile.server.providers.museKeyInUse":
-    "Muse משתמש במפתח הזה, לא בהתחברות שלך. כדי להשתמש בהתחברות, יש להסיר את המפתח.",
+    "Muse Code משתמש במפתח הזה, לא בהתחברות שלך. כדי להשתמש בהתחברות, יש להסיר את המפתח.",
   "mobile.server.providers.sectionUse": "שימוש",
   "mobile.server.providers.useProvider": "שימוש ב-{name}",
   "mobile.server.providers.turnOnToUse": "יש להפעיל את {name} כדי להשתמש בו.",
@@ -1801,6 +1801,8 @@ export const messages = {
   "mobile.server.customProviders.modelNameLabel": "שם לתצוגה של מודל {position}",
   "mobile.server.customProviders.removeModel": "הסרת מודל {position}",
   "mobile.server.customProviders.addModel": "הוספת מודל",
+  "mobile.server.customProviders.tooManyModels":
+    "בנקודת קצה יכולים להיות עד {max} מודלים. יש לערוך את נקודת הקצה הזו ולהסיר את המודלים שאינם נחוצים.",
   "mobile.server.customProviders.modelIdRequired": "יש להזין מזהה מודל.",
   "mobile.server.customProviders.modelIdDuplicate": "הספק הזה כבר מפרט את {id}.",
   "mobile.server.customProviders.modelIdInvalid": "אי אפשר להשתמש במזהה המודל הזה. יש להסיר מרכאות וסימני פיסוק אחרים.",
@@ -1854,7 +1856,7 @@ export const messages = {
   "mobile.server.mcp.http": "URL (HTTP)",
   "mobile.server.mcp.stdioDescription": "השרת מפעיל את הפקודה הזו במחשב של השרת.",
   "mobile.server.mcp.httpDescription": "כל ספק יכול להשתמש בשרת MCP מסוג HTTP.",
-  "mobile.server.mcp.providerLimit": "Claude ו-Codex בלבד: ספקים אחרים לא מקבלים שרת שיש לו ספריית עבודה.",
+  "mobile.server.mcp.providerLimit": "חלק מהספקים לא מקבלים את השרת הזה, כי הם לא יכולים להפעיל אותו בספריית עבודה.",
   "mobile.server.mcp.command": "פקודה",
   "mobile.server.mcp.commandHint": "התוכנית בלבד. כל מילה אחריה נכנסת לארגומנטים.",
   "mobile.server.mcp.arguments": "ארגומנטים",

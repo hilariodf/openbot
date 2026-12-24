@@ -17,6 +17,13 @@ import {
 } from "@openbot/contracts/ipc";
 import { z } from "zod";
 import { agentFoldersArgument } from "./agent-folders-tool";
+import {
+  assignAgentSectionToolSchema,
+  createSectionToolSchema,
+  deleteSectionToolSchema,
+  moveSectionToolSchema,
+  renameSectionToolSchema,
+} from "./sidebar-tools";
 
 const AVATAR_HUE_NAMES = {
   0: "red",
@@ -99,9 +106,7 @@ const backupModelToolSchema = z
   .object({
     provider: z.enum(AGENT_PROVIDERS),
     model: z.string().trim().min(1).max(INPUT_LIMITS.modelName).describe("Model id from list_models."),
-    providerAccountId: providerAccountId
-      .describe("Account id from list_models. Omit it for the provider's own sign-in.")
-      .optional(),
+    providerAccountId: providerAccountId.optional(),
     reasoningEffort: z.enum(AGENT_REASONING_EFFORTS).describe("Omit for the agent's effort.").optional(),
   })
   .strict();
@@ -152,6 +157,7 @@ export const updateProfileToolSchema = z
         "Account id from list_models ('default' is the provider's own sign-in), or null for it (also after a provider change). A runtime change during work waits as pendingRuntime for the next turn. With pooled accounts, a named account stays until a limit; null gives it to the pool.",
       )
       .optional(),
+    providerAccountEmail: z.string().trim().describe("Or the email from the user.").optional(),
     backupModels: backupModelsToolSchema
       .nullable()
       .describe("Replaces the backup models. null removes them: the agent asks in the chat.")
@@ -257,6 +263,11 @@ const PROFILE_TOOL_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
   ["create_agent", Object.keys(createAgentToolSchema.shape)],
   ["update_profile", Object.keys(updateProfileToolSchema.shape)],
   ["update_agents", Object.keys(updateAgentsToolSchema.shape)],
+  ["create_section", Object.keys(createSectionToolSchema.shape)],
+  ["move_section", Object.keys(moveSectionToolSchema.shape)],
+  ["rename_section", Object.keys(renameSectionToolSchema.shape)],
+  ["delete_section", Object.keys(deleteSectionToolSchema.shape)],
+  ["assign_agent_section", Object.keys(assignAgentSectionToolSchema.shape)],
 ]);
 const BACKUP_MODELS_FIELDS = Object.keys(backupModelsToolSchema.shape).join(", ");
 const BACKUP_MODEL_FIELDS = Object.keys(backupModelToolSchema.shape).join(", ");

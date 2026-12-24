@@ -1,4 +1,5 @@
 import type { BrowserViewContextMenu, BrowserViewInput } from "@openbot/contracts/team-protocol/browser-view-v1";
+import { isBrowserPageKeptOpen } from "@openbot/user-errors";
 import * as Clipboard from "expo-clipboard";
 import { GlassView } from "expo-glass-effect";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
@@ -341,20 +342,21 @@ function BrowserView({
     }
   };
 
+  const navigationFailed = (error: unknown) => {
+    const title = t("mobile.browser.notice.navigateFailed");
+    showFailureAlert(error, "browser", title, isBrowserPageKeptOpen(error) ? errorMessage(error, title) : undefined);
+  };
+
   const navigate = (direction: "back" | "forward") => {
     if (!tab) return;
     void haptics.impact("soft");
-    void controlBrowserTab(agent.serverId, { type: "navigate", tabId: tab.id, direction }).catch((error: unknown) =>
-      showFailureAlert(error, "browser", t("mobile.browser.notice.navigateFailed")),
-    );
+    void controlBrowserTab(agent.serverId, { type: "navigate", tabId: tab.id, direction }).catch(navigationFailed);
   };
 
   const reload = () => {
     if (!tab) return;
     void haptics.impact("soft");
-    void controlBrowserTab(agent.serverId, { type: "reload", tabId: tab.id }).catch((error: unknown) =>
-      showFailureAlert(error, "browser", t("mobile.browser.notice.navigateFailed")),
-    );
+    void controlBrowserTab(agent.serverId, { type: "reload", tabId: tab.id }).catch(navigationFailed);
   };
 
   const clearSiteData = () => {
@@ -381,9 +383,7 @@ function BrowserView({
       return;
     }
     void haptics.impact("soft");
-    void controlBrowserTab(agent.serverId, { type: "load", tabId: tab.id, url }).catch((error: unknown) =>
-      showFailureAlert(error, "browser", t("mobile.browser.notice.navigateFailed")),
-    );
+    void controlBrowserTab(agent.serverId, { type: "load", tabId: tab.id, url }).catch(navigationFailed);
   };
 
   const openTab = async (url: string) => {

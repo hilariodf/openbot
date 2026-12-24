@@ -307,8 +307,9 @@ supports GitHub Copilot.
 
 Mistral uses a Mistral account or a Mistral API key. OpenBot downloads and pins Mistral Vibe's ACP
 server (`vibe-acp`) when you select Download on the Mistral row in More providers. Sign in opens
-Mistral's sign-in page in your browser. Vibe saves an API key in the system keychain, or in
-`~/.vibe/.env` when there is no keychain. If `MISTRAL_API_KEY` is set for OpenBot, Vibe uses that key,
+Mistral's sign-in page in your browser. Vibe saves the sign-in in the system keychain, or in a file in
+`~/.vibe` when there is no keychain. On macOS, OpenBot tells Vibe to use the file
+`~/.vibe/oidc_tokens.json`. If `MISTRAL_API_KEY` is set for OpenBot, Vibe uses that key,
 and Disconnect cannot remove it. OpenBot turns off Vibe's telemetry, and turns on Vibe's model
 catalogue, so the model picker shows the models of your Mistral account, not only Mistral Medium 3.5. If you installed `vibe-acp`
 yourself, OpenBot uses it until a download exists. Set `OPENBOT_MISTRAL_PATH` to select an executable
@@ -750,7 +751,7 @@ list of documents, text, data, and source files.
   Copilot CLI. Its sign-in is in the system keychain.
 - `~/.vibe` (or `$VIBE_HOME`) — settings, logs and session history managed exclusively by Mistral
   Vibe. OpenBot makes an empty `trusted_folders.toml` there when it is missing. The sign-in is in the
-  system keychain, or in `.env`.
+  system keychain, or in `oidc_tokens.json` or `.env` there. On macOS, it is in `oidc_tokens.json`.
 - `~/.hermes` (or `$HERMES_HOME`) — your own Hermes Agent settings, memories, skills, sign-ins and
   session history. OpenBot reads only the change time of `auth.json`, `.env` and `config.yaml`, to
   see a sign-in.

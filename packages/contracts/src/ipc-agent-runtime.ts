@@ -242,6 +242,7 @@ export interface AgentRuntimeSnapshot {
   usageLimitedModels?: AgentModelChoice[];
   failedModels?: AgentModelChoice[];
   agentFailedModels?: AgentFailedModel[];
+  agentsWithPoolRoom?: string[];
   subagentTurns?: Array<{ agentId: string; turnId: string }>;
   backgroundWork?: Array<{ agentId: string; taskId: string | null; since: number }>;
   planSteps?: AgentRuntimePlanStep[];
@@ -346,6 +347,10 @@ export function isAgentRuntimeSnapshot(value: unknown): value is AgentRuntimeSna
       (Array.isArray(value.agentFailedModels) &&
         value.agentFailedModels.length <= INPUT_LIMITS.hostAgents &&
         value.agentFailedModels.every(isAgentFailedModel))) &&
+    (value.agentsWithPoolRoom === undefined ||
+      (Array.isArray(value.agentsWithPoolRoom) &&
+        value.agentsWithPoolRoom.length <= INPUT_LIMITS.hostAgents &&
+        value.agentsWithPoolRoom.every(isIdentifier))) &&
     (value.subagentTurns === undefined ||
       (Array.isArray(value.subagentTurns) &&
         value.subagentTurns.length <= INPUT_LIMITS.hostAgents &&

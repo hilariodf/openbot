@@ -140,6 +140,7 @@ export const messages = {
   "files.storage.emptyTitle": "Nog niets opgeslagen",
   "files.storage.emptyDescription":
     "Agentwerkruimten, chatbestanden en chatgeschiedenis verschijnen hier zodra je OpenBot gaat gebruiken.",
+  "files.games": "Apps",
   "files.storage.agents": "Agents",
   "files.storage.largestChats": "Grootste chats",
   "files.storage.files": "Bestanden",
@@ -182,12 +183,16 @@ export const messages = {
   "files.cleanup.canBeCleared": "{size} kan worden gewist",
   "files.cleanup.description.caches": "Kopieën van serverbestanden. OpenBot downloadt ze opnieuw wanneer je ze opent.",
   "files.cleanup.description.logs": "Diagnostische logboeken. Nieuwe logboeken beginnen meteen.",
+  "files.cleanup.gameEngine": "Hulpmiddelen van App Studio",
+  "files.cleanup.description.gameEngine":
+    "App Studio downloadt de hulpmiddelen opnieuw wanneer een app ze nodig heeft.",
   "files.cleanup.description.runtimes":
     "Oudere CLI-versies van aanbieders die geen agent gebruikt. OpenBot bewaart de gebruikte versie.",
   "files.cleanup.clear": "Wissen",
   "files.cleanup.clearCategory": "{category} wissen",
   "files.cleanup.confirm.caches": "Gecachete serverbestanden wissen?",
   "files.cleanup.confirm.logs": "Logboeken wissen?",
+  "files.cleanup.confirm.gameEngine": "De hulpmiddelen van App Studio verwijderen?",
   "files.cleanup.confirm.runtimes": "Oude CLI-versies van aanbieders verwijderen?",
   "files.cleanup.confirmDescription": "Dit maakt {size} vrij. {description}",
   "files.cleanup.clearing": "Wissen…",

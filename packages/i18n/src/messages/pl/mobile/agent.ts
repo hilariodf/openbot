@@ -206,6 +206,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Nie udało się zapisać zmian. Spróbuj ponownie.",
   "mobile.agent.record.testFailed": "Nie udało się uruchomić testu.",
   "mobile.agent.record.memory": "Wspomnienie",
+  "mobile.agent.record.memoryTooLong":
+    "Skróć wspomnienie do {limit} znaków lub podziel je na kilka wspomnień. Dłuższe wspomnienie nie zostanie zapisane.",
   "mobile.agent.record.deleteMemoryTitle": "Usunąć wspomnienie?",
   "mobile.agent.record.deleteMemoryBody": "To wspomnienie zostanie usunięte.",
   "mobile.agent.record.deleteMemory": "Usuń wspomnienie",
@@ -390,6 +392,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Maks.",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Wytrwały",
+  "mobile.agent.runtime.effortFixed": "{effort}, ustawia {provider}",
   "mobile.agent.runtime.loadingModels": "Wczytywanie modeli…",
   "mobile.agent.runtime.noModels": "Brak dostępnych modeli dla tego dostawcy.",
   "mobile.agent.runtime.searchModels": "Szukaj modeli",

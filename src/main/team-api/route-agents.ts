@@ -19,6 +19,11 @@ import {
 } from "@openbot/contracts/ipc";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-delete-provider-history-v1";
+import { AGENT_FIRST_REQUEST_CAPABILITY } from "@openbot/contracts/team-protocol/agent-first-request-v1";
+import {
+  AGENT_MODEL_FIXED_EFFORT_CAPABILITY,
+  AGENT_MODEL_FIXED_EFFORT_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-model-fixed-effort-v1";
 import {
   AGENT_MODEL_INPUTS_CAPABILITY,
   AGENT_MODEL_INPUTS_ROUTES,
@@ -272,6 +277,17 @@ export async function routeAgents(
       models: listed.flatMap(({ provider, id, inputs }) => (inputs ? [{ provider, id, inputs }] : [])),
     });
   }
+  if (method === "POST" && url.pathname === AGENT_MODEL_FIXED_EFFORT_ROUTES.list) {
+    if (!visibleModels || !capabilities.has(AGENT_MODEL_FIXED_EFFORT_CAPABILITY))
+      throw new HttpError(400, sourceText("error.team.modelVisibilityUnsupported"));
+    await readJson(request);
+    const listed = await runCauseEffect(visibleModels.picker(await agents.listModels()));
+    return json(200, {
+      models: listed.flatMap(({ provider, id, reasoningEffortConfigurable }) =>
+        reasoningEffortConfigurable === false ? [{ provider, id }] : [],
+      ),
+    });
+  }
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.agents.all) {
     return json(200, withoutWorkflowBuilder(agents.listAgents()));
   }
@@ -280,9 +296,11 @@ export async function routeAgents(
   }
   if (method === "POST" && url.pathname === TEAM_API_ROUTES.agents.all) {
     requireCompatibleDefault();
-    const input = agentCreate(await readJson(request));
+    const { firstRequest, ...input } = agentCreate(await readJson(request));
+    if (firstRequest && !capabilities.has(AGENT_FIRST_REQUEST_CAPABILITY))
+      throw new HttpError(400, sourceText("error.team.agentInstallUnsupported"));
     requireVisibleProvider(input);
-    const welcome = capabilities.has(AGENT_WELCOME_CAPABILITY);
+    const welcome = !firstRequest && capabilities.has(AGENT_WELCOME_CAPABILITY);
     return json(
       201,
       await runCauseEffect(agents.createAgent(input, undefined, undefined, memberSender(member), welcome)),

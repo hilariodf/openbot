@@ -269,6 +269,8 @@ export const messages = {
   "customProvider.list.label": "Eigene Endpunkte",
   "customProvider.list.apiKeySaved": "API-Schlüssel gespeichert",
   "customProvider.list.runsOn": "Läuft mit {name}",
+  "customProvider.list.tooManyModels":
+    "Ein Endpunkt kann höchstens {max} Modelle haben. Bearbeite ihn und entferne die Modelle, die du nicht brauchst.",
   "customProvider.list.editLabel": "{name} bearbeiten",
   "customProvider.list.deleteLabel": "{name} löschen",
   "customProvider.list.confirmTitle": "{name} entfernen?",

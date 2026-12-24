@@ -46,6 +46,7 @@ export const messages = defineMessages("sidebar", {
   "sidebar.topbar.forward": "Forward",
   "sidebar.topbar.forwardTo": "Forward to {name}",
   "sidebar.empty.noAgents": "No agents yet",
+  "sidebar.empty.notConnected": "Not connected",
   "sidebar.empty.firstAgent": "Create your first agent",
   "sidebar.section.layoutUnsupported": "This server does not support sidebar layout changes.",
   "sidebar.section.actions": "Folder actions",

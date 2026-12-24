@@ -52,6 +52,7 @@ import {
   type PointerPoint,
   pressesMouse,
   printableKeyCode,
+  releasesInput,
   SHIFT_MODIFIER,
   startsInput,
 } from "./browser-cdp-input";
@@ -60,6 +61,7 @@ import {
   CardValueScrub,
   collectBoundedSnapshot,
   collectFocus,
+  collectionElements,
   controlIdentity,
   cssObjectMatch,
   describeTargetCandidates,
@@ -142,6 +144,10 @@ import type { VaultCardSecret } from "./vault-items";
 export const SNAPSHOT_NAVIGATED_MESSAGE = "Page navigated during the browser snapshot. Take a fresh snapshot.";
 
 const ACTION_TIMEOUT_MS = 10_000;
+const UNSAVED_CHANGES_ADVICE =
+  "Do not repeat it. Save the changes on the page, or open the address in a new tab. close_tab closes the page with no question and loses text that was not saved: if the user typed it, ask the user first.";
+export const LEAVE_REFUSED_NOTE = `The page warns about unsaved changes, so it stayed open: the link, download or form that this action started did not open. ${UNSAVED_CHANGES_ADVICE}`;
+export const NAVIGATION_REFUSED = `The page warns about unsaved changes, so it stayed open and the navigation did not start. ${UNSAVED_CHANGES_ADVICE}`;
 const SELECT_RELOAD_UNCONFIRMED = "The page reloaded after the select changed. Take a snapshot to check the selection.";
 const SELECT_RELOAD_UNKNOWN =
   "The page reloaded before select_option reached the requested option, so the page can now be for another option. Take a snapshot to check the page before you continue.";
@@ -162,6 +168,9 @@ const BROWSER_LOCATION_DEFAULT_ACCURACY = 50;
 const PAGE_ANSWER_WAIT_MS = 2_000;
 const PAGE_ANSWER_RETRY_MS = 100;
 const SNAPSHOT_CONTROL_RESERVE_MS = 2_500;
+const MAX_CONTROL_LABELS = 4;
+const INTERACTIVE_CONTENT_SELECTOR =
+  'a[href], area[href], button, details, embed, iframe, input:not([type="hidden"]), select, textarea, summary, audio[controls], video[controls], [contenteditable=""], [contenteditable="true" i], [tabindex]:not([tabindex^="-"]), [role="link" i], [role="button" i], [role="checkbox" i], [role="radio" i], [role="switch" i], [role="menuitem" i], [role="tab" i], [role="option" i], [role="combobox" i], [role="textbox" i]';
 const MAX_RESULT_BYTES = 64 * 1024;
 const DOCUMENT_ID_PROPERTY = "__openbot_browser_document_id__";
 const MAX_SNAPSHOT_FRAMES = 12;
@@ -182,6 +191,16 @@ const NEXT_FRAME_WAIT_MS = 500;
 const DROP_FRAME_SCRIPT = "new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))";
 const NEW_PAGE_MS = 1_500;
 const NEW_PAGE_FRAME_SCRIPT = `performance.now() - (performance.getEntriesByType("navigation")[0]?.responseStart ?? 0) < ${NEW_PAGE_MS} && ${DROP_FRAME_SCRIPT}`;
+const FIELD_NAME_SCRIPT = `const words = (text) => text.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const labelledBy = (this.getAttribute('aria-labelledby') ?? '').split(/\\s+/).map((id) => (id && this.getRootNode().getElementById?.(id)?.textContent) || '');
+  const named = words([this.id, this.name, this.getAttribute('aria-label') ?? '', this.getAttribute('placeholder') ?? '', this.title, ...[...(this.labels ?? [])].map((label) => label.textContent ?? ''), ...labelledBy].join(' '));`;
+const NEW_PASSWORD_FIELD = `function() {
+  const autocomplete = (this.getAttribute('autocomplete') ?? '').toLowerCase().split(/\\s+/);
+  if (autocomplete.includes('current-password')) return false;
+  if (autocomplete.includes('new-password')) return true;
+  ${FIELD_NAME_SCRIPT}
+  return /\\b(?:new|confirm|create|repeat|retype|re ?enter|choose)(?: [a-z]+)? ?pass ?word\\b|\\bpass ?word ?(?:again|confirm|confirmation|repeat)\\b/.test(named);
+}`;
 
 const waitForFrame = Effect.fn("Browser.waitForFrame")(function* (
   send: SendCommand,
@@ -604,6 +623,7 @@ export class BrowserCdpEngine {
   #committedDocument = 0;
   #frameDocumentGeneration = 0;
   #actionNote: string | undefined;
+  #leaveRefused = false;
   #settleTimedOutDocument = -1;
   #readyWaitTimedOutDocument = -1;
   #emptyWaitedDocument = -1;
@@ -632,6 +652,7 @@ export class BrowserCdpEngine {
       hide: (secret: string, shown: boolean) => void;
       fieldsGone: () => Effect.Effect<boolean, BrowserOperationError>;
       kinds: Array<{ password: boolean; oneTimeCode: boolean }>;
+      newPassword: boolean;
       hiddenPasswordFill: boolean;
       keepsPassword: boolean;
       servedByWorker: boolean;
@@ -721,15 +742,14 @@ export class BrowserCdpEngine {
         const kinds: Array<{ password: boolean; oneTimeCode: boolean }> = [];
         const hiddenPasswords: boolean[] = [];
         const typedPasswords: boolean[] = [];
+        let newPassword = false;
         let servedByWorker = false;
         for (const node of inputs) {
           const kind = yield* this.#callOnNode(
             send,
             node.backendNodeId,
             `function() {
-              const words = (text) => text.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-              const labelledBy = (this.getAttribute('aria-labelledby') ?? '').split(/\\s+/).map((id) => (id && this.getRootNode().getElementById?.(id)?.textContent) || '');
-              const named = words([this.id, this.name, this.getAttribute('aria-label') ?? '', this.getAttribute('placeholder') ?? '', this.title, ...[...(this.labels ?? [])].map((label) => label.textContent ?? ''), ...labelledBy].join(' '));
+              ${FIELD_NAME_SCRIPT}
               const codeWord = /totp|\\b(?:otp|2fa|twofa|mfa)+(?:code|token|pin)?\\b|\\bauthenticator\\b|\\bauthentication ?(?:app|code)\\b|\\bone ?time ?(?:code|password|passcode|pin)\\b|\\bverification ?code\\b|\\btwo ?(?:factor|step)\\b|\\bmulti ?factor\\b/;
               const otherInput = (node) => [...node.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="image"], [type="reset"])')].some((element) => element !== this && element.checkVisibility({ visibilityProperty: true }));
               const authenticatorText = () => { for (let node = this.form ?? this.parentElement; node && node !== this.ownerDocument.body && node !== this.ownerDocument.documentElement; node = node.parentElement) { if (node !== this.form && otherInput(node)) return false; const text = words(node.innerText ?? ''); if (/\\be ?mail(?:ed)?\\b|\\bsms\\b|\\btext (?:message|messaged)\\b|\\btexted\\b/.test(text)) return false; if (/\\bauthenticator\\b|\\bauthentication ?app\\b|\\btotp\\b/.test(text)) return true; if (node.matches('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]') || node.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]')) return false; } return false; };
@@ -753,6 +773,16 @@ export class BrowserCdpEngine {
           hiddenPasswords.push(isDynamicRecord(kind) && kind.hiddenPassword === true);
           typedPasswords.push(isDynamicRecord(kind) && kind.typedPassword === true);
           servedByWorker ||= !isDynamicRecord(kind) || kind.network !== true;
+          if (kinds.at(-1)?.password)
+            newPassword ||=
+              (yield* this.#callOnNode(
+                send,
+                node.backendNodeId,
+                NEW_PASSWORD_FIELD,
+                [],
+                node.sessionId,
+                node.contextId,
+              )) === true;
         }
         const firstInput = inputs[0];
         const companion =
@@ -769,6 +799,16 @@ export class BrowserCdpEngine {
               companion.contextId,
             )
           : undefined;
+        if (companion)
+          newPassword ||=
+            (yield* this.#callOnNode(
+              send,
+              companion.backendNodeId,
+              NEW_PASSWORD_FIELD,
+              [],
+              companion.sessionId,
+              companion.contextId,
+            )) === true;
         if (submission === "enter" && hiddenPasswords.at(-1))
           return yield* browserFailure(
             new Error(
@@ -780,6 +820,7 @@ export class BrowserCdpEngine {
           button,
           fingerprints,
           kinds,
+          newPassword,
           hiddenPasswords,
           typedPasswords,
           companion:
@@ -1058,6 +1099,7 @@ export class BrowserCdpEngine {
       hide,
       fieldsGone,
       kinds: nodes.kinds,
+      newPassword: nodes.newPassword,
       hiddenPasswordFill: nodes.companion !== undefined,
       keepsPassword: keptPasswordNodes().length > 0,
       servedByWorker: nodes.servedByWorker,
@@ -1202,6 +1244,7 @@ export class BrowserCdpEngine {
   });
   #retainDebugger = false;
   #ownsDebugger = false;
+  #cancellations = 0;
   #idleDetach: NodeJS.Immediate | undefined;
   #idleFocusOff = false;
   #frozen = false;
@@ -1522,7 +1565,7 @@ export class BrowserCdpEngine {
         for (let attempt = 1; ; attempt += 1) {
           yield* browserSync(() => assertBeforeDeadline(deadline));
           const point = element
-            ? yield* this.#elementPointEffect(send, element, true, resolved.sessionId)
+            ? yield* this.#elementPointEffect(send, element, true, resolved.sessionId, true, button === "left")
             : { x: resolved.x, y: resolved.y };
           const { sessionId, ...coordinates } = point;
           yield* browserSync(() => assertBeforeDeadline(deadline));
@@ -2259,7 +2302,14 @@ export class BrowserCdpEngine {
         if (state.checked !== checked) {
           yield* browserSync(() => assertBeforeDeadline(deadline));
           onDispatch?.();
-          const point = yield* this.#elementPointEffect(send, resolved.backendNodeId, true, resolved.sessionId);
+          const point = yield* this.#elementPointEffect(
+            send,
+            resolved.backendNodeId,
+            true,
+            resolved.sessionId,
+            true,
+            true,
+          );
           const { sessionId, ...coordinates } = point;
           yield* send(
             "Input.dispatchMouseEvent",
@@ -3029,6 +3079,7 @@ export class BrowserCdpEngine {
 
   cancelPendingCommands(): boolean {
     if (!this.#ownsDebugger || this.#dialog) return false;
+    this.#cancellations += 1;
     this.#detachOwnedDebugger();
     return true;
   }
@@ -3358,6 +3409,9 @@ export class BrowserCdpEngine {
             const onDetach = () => {
               Deferred.doneUnsafe(detached, Effect.void);
             };
+            const cancellationsAtStart = this.#cancellations;
+            const cancelledByAction = () =>
+              live && !stopRequested && !this.#tabClosed() && this.#cancellations !== cancellationsAtStart;
             yield* this.#leaseEffect(
               (send) =>
                 Effect.gen({ self: this }, function* () {
@@ -3396,7 +3450,7 @@ export class BrowserCdpEngine {
                   );
                 }),
               false,
-            );
+            ).pipe(Effect.catch((error) => (cancelledByAction() ? Effect.void : Effect.fail(error))));
           }
         }).pipe(
           Effect.ensuring(
@@ -4514,7 +4568,18 @@ export class BrowserCdpEngine {
     hitTest: boolean,
     sessionId?: string,
     scrollIntoView = true,
+    viaLabels = false,
+    labelFor?: number,
   ): Effect.fn.Return<{ x: number; y: number; sessionId?: string | undefined }, BrowserOperationError> {
+    if (viaLabels) {
+      return yield* this.#elementPointEffect(send, backendNodeId, hitTest, sessionId, scrollIntoView).pipe(
+        Effect.catch((error) =>
+          this.#labelPointEffect(send, backendNodeId, sessionId, scrollIntoView).pipe(
+            Effect.flatMap((point) => (point ? Effect.succeed(point) : Effect.fail(error))),
+          ),
+        ),
+      );
+    }
     if (scrollIntoView) yield* send("DOM.scrollIntoViewIfNeeded", { backendNodeId }, sessionId);
     const box = yield* send("DOM.getBoxModel", { backendNodeId }, sessionId);
     const model = recordValue(box.model);
@@ -4558,7 +4623,10 @@ export class BrowserCdpEngine {
         sessionId,
       );
       const hitId = numberValue(hit.backendNodeId);
-      if (hitId && (yield* hitActivatesTarget(send, hitId, backendNodeId, sessionId))) {
+      if (
+        hitId &&
+        (yield* hitActivatesTarget(send, hitId, labelFor ?? backendNodeId, sessionId, labelFor !== undefined))
+      ) {
         return { ...point, ...session };
       }
       blockerId ||= hitId;
@@ -4572,6 +4640,78 @@ export class BrowserCdpEngine {
         `Target is covered by ${name} (backendNodeId ${blockerId}). Dismiss the covering layer or choose a visible point.`,
       ),
     );
+  });
+
+  readonly #labelPointEffect = Effect.fn("BrowserCdp.labelPoint")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+    backendNodeId: number,
+    sessionId?: string,
+    scrollIntoView = true,
+  ): Effect.fn.Return<{ x: number; y: number; sessionId?: string | undefined } | undefined, BrowserOperationError> {
+    const labelIds = yield* this.#controlLabelIdsEffect(send, backendNodeId, sessionId).pipe(
+      Effect.catch(() => Effect.succeed([])),
+    );
+    for (const labelId of labelIds) {
+      const labelPoint = yield* this.#elementPointEffect(
+        send,
+        labelId,
+        true,
+        sessionId,
+        scrollIntoView,
+        false,
+        backendNodeId,
+      ).pipe(Effect.catch(() => Effect.succeed(undefined)));
+      if (labelPoint) return labelPoint;
+    }
+    return undefined;
+  });
+
+  readonly #controlLabelIdsEffect = Effect.fn("BrowserCdp.controlLabelIds")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+    backendNodeId: number,
+    sessionId?: string,
+  ): Effect.fn.Return<number[], BrowserOperationError> {
+    const executionContextId = yield* automationContextId(send, sessionId);
+    const resolved = yield* send("DOM.resolveNode", { backendNodeId, executionContextId }, sessionId);
+    const objectId = stringValue(recordValue(resolved.object)?.objectId);
+    if (!objectId) return [];
+    return yield* Effect.gen(function* () {
+      const collection = yield* send(
+        "Runtime.callFunctionOn",
+        {
+          objectId,
+          functionDeclaration: `function(limit) {
+            const checkable = this.localName === 'input' && (this.type === 'checkbox' || this.type === 'radio');
+            return checkable && !this.matches(':disabled') ? Array.from(this.labels ?? []).slice(0, limit) : [];
+          }`,
+          arguments: [{ value: MAX_CONTROL_LABELS }],
+          returnByValue: false,
+        },
+        sessionId,
+      );
+      const labels = yield* collectionElements(
+        send,
+        stringValue(recordValue(collection.result)?.objectId),
+        sessionId,
+        MAX_CONTROL_LABELS,
+      );
+      const ids = yield* Effect.forEach(labels, (label) =>
+        send("DOM.describeNode", { objectId: label, depth: 0 }, sessionId).pipe(
+          Effect.map((described) => numberValue(recordValue(described.node)?.backendNodeId)),
+        ),
+      ).pipe(
+        Effect.ensuring(
+          Effect.forEach(
+            labels,
+            (label) => send("Runtime.releaseObject", { objectId: label }, sessionId).pipe(Effect.ignore),
+            { discard: true },
+          ),
+        ),
+      );
+      return ids.filter((id) => id > 0);
+    }).pipe(Effect.ensuring(send("Runtime.releaseObject", { objectId }, sessionId).pipe(Effect.ignore)));
   });
 
   readonly #elementClipEffect = Effect.fn("BrowserCdp.elementClip")(function* (
@@ -4740,7 +4880,28 @@ export class BrowserCdpEngine {
   });
 
   get actionNote(): string | undefined {
-    return this.#actionNote;
+    if (!this.#leaveRefused) return this.#actionNote;
+    return this.#actionNote ? `${this.#actionNote} ${LEAVE_REFUSED_NOTE}` : LEAVE_REFUSED_NOTE;
+  }
+
+  get leaveRefused(): boolean {
+    return this.#leaveRefused;
+  }
+
+  watchLeaveRefusal(): () => void {
+    this.#leaveRefused = false;
+    const refused = () => {
+      this.#leaveRefused = true;
+    };
+    const left = () => {
+      this.#leaveRefused = false;
+    };
+    this.#contents.on("will-prevent-unload", refused);
+    this.#contents.on("did-navigate", left);
+    return () => {
+      this.#contents.off("will-prevent-unload", refused);
+      this.#contents.off("did-navigate", left);
+    };
   }
 
   clearActionNote(): void {
@@ -4824,8 +4985,14 @@ export class BrowserCdpEngine {
     }
     this.#activeLeases += 1;
     const inputHold = yield* BrowserInputHold;
+    const cancellationsAtStart = this.#cancellations;
     const send: SendCommand = (method, params = {}, sessionId) =>
       Effect.gen({ self: this }, function* () {
+        if (this.#cancellations !== cancellationsAtStart) {
+          if (releasesInput(method, params) && this.#contents.debugger.isAttached())
+            void this.#contents.debugger.sendCommand(method, params, sessionId).catch(() => {});
+          return yield* browserFailure(new Error("Browser command was cancelled."));
+        }
         const held = startsInput(method, params) ? inputHold() : null;
         if (held) return yield* browserFailure(held);
         const press = pressesMouse(method, params) ? Symbol("press") : null;
@@ -5065,6 +5232,7 @@ const hitActivatesTarget = Effect.fn("Browser.hitActivatesTarget")(function* (
   candidate: number,
   target: number,
   sessionId?: string,
+  viaOwnLabel = false,
 ) {
   if (candidate === target) return true;
   const executionContextId = yield* automationContextId(send, sessionId);
@@ -5080,15 +5248,16 @@ const hitActivatesTarget = Effect.fn("Browser.hitActivatesTarget")(function* (
       "Runtime.callFunctionOn",
       {
         objectId: objectIds[0],
-        functionDeclaration: `function(candidate) {
+        functionDeclaration: `function(candidate, viaOwnLabel, interactive) {
           const start = candidate instanceof CSSPseudoElement ? candidate.element : candidate;
           for (let node = start; node; node = node.assignedSlot || node.parentNode || node.host) {
             if (node === this) return true;
             if (node.localName === 'label' && node.control === this) return true;
+            if (viaOwnLabel && (node.localName === 'label' || (node.nodeType === Node.ELEMENT_NODE && node.matches(interactive)))) return false;
           }
           return false;
         }`,
-        arguments: [{ objectId: objectIds[1] }],
+        arguments: [{ objectId: objectIds[1] }, { value: viaOwnLabel }, { value: INTERACTIVE_CONTENT_SELECTOR }],
         returnByValue: true,
       },
       sessionId,

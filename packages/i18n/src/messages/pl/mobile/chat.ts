@@ -414,7 +414,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "Zadaj pytanie poboczne",
   "mobile.chat.sideQuestion.send": "Wyślij pytanie poboczne",
   "mobile.chat.sideQuestion.emptyTitle": "Zapytaj o ten czat",
-  "mobile.chat.sideQuestion.emptyBody": "{name} czyta ten czat, aby odpowiedzieć. Nic stąd nie trafia do czatu.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} czyta ten czat, aby odpowiedzieć. Nic stąd nie trafia do czatu. Te pytania i odpowiedzi są tymczasowe i OpenBot ich nie zapisuje.",
   "mobile.chat.sideQuestion.error": "Agent nie odpowiedział. Twoje pytanie wróciło do pola poniżej.",
   "mobile.chat.sideQuestion.delete": "Usuń pytanie poboczne",
   "mobile.chat.sideQuestion.deleteTitle": "Usunąć to pytanie poboczne?",
@@ -1003,6 +1004,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Cofnij",
   "mobile.chat.appSuggestion.notAllowed": "Tylko właściciel serwera lub administrator może połączyć {name}.",
   "mobile.chat.appSuggestion.unavailable": "Ten serwer nie może połączyć {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} działa tylko na Macu, na którym działa OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "Zaloguj się do {name}",
   "mobile.chat.mcpSignIn.signedIn": "Zalogowano",
   "mobile.chat.skillSuggestion.saveNamed": "Zapisz {name} jako umiejętność",

@@ -235,6 +235,8 @@ export const messages = {
   "customProvider.list.label": "ปลายทางที่กำหนดเอง",
   "customProvider.list.apiKeySaved": "บันทึกคีย์ API แล้ว",
   "customProvider.list.runsOn": "ทำงานบน {name}",
+  "customProvider.list.tooManyModels":
+    "เอนด์พอยต์หนึ่งรายการมีโมเดลได้ไม่เกิน {max} รายการ แก้ไขเอนด์พอยต์นี้แล้วลบโมเดลที่ไม่ต้องการออก",
   "customProvider.list.editLabel": "แก้ไข {name}",
   "customProvider.list.deleteLabel": "ลบ {name}",
   "customProvider.list.confirmTitle": "นำ {name} ออกไหม",

@@ -105,8 +105,8 @@ export function emptyInstanceTransferService(
       throw unexpected("importArchivedMemories");
     },
     getMemorySelection: forExported("getMemorySelection", { selections: [] }),
-    setMemoryInclusion: (_input) => {
-      throw unexpected("setMemoryInclusion");
+    restoreMemorySelection: (_agentId, _selections) => {
+      throw unexpected("restoreMemorySelection");
     },
     resolveAvatar: forExported("resolveAvatar", null),
     listModels: forbidden("listModels"),
@@ -192,6 +192,7 @@ export function emptyInstanceTransferService(
     claudeUserSetup: preference("claudeUserSetup", false),
     cacheExpiryCompaction: preference("cacheExpiryCompaction", true),
     backgroundCompaction: preference("backgroundCompaction", false),
+    appStudio: preference("appStudio", true),
     promptSuggestions: preference("promptSuggestions", true),
     mediaApprovalCredits: preference("mediaApprovalCredits", DEFAULT_MEDIA_APPROVAL_CREDITS_SETTING),
     claudeCompactWindow: preference<number | null>("claudeCompactWindow", null),
