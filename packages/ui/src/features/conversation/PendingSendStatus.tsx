@@ -10,6 +10,7 @@ export interface PendingSendStatusProps {
   updateRequired?: boolean;
   heldByFailed?: boolean;
   retrySafe: boolean;
+  restorable: boolean;
   canEdit: boolean;
   onRetry: () => void;
   onEdit: () => void;
@@ -40,7 +41,7 @@ export function PendingSendStatus(props: PendingSendStatusProps): JSX.Element {
           variant="ghost"
           size="icon-xs"
           label={t("chat.send.edit")}
-          disabled={!props.canEdit}
+          disabled={!props.restorable || !props.canEdit}
           onClick={() => props.onEdit()}
         >
           <Pencil aria-hidden="true" />
@@ -48,8 +49,8 @@ export function PendingSendStatus(props: PendingSendStatusProps): JSX.Element {
         <IconButton
           variant="ghost"
           size="icon-xs"
-          label={t("chat.send.dismiss")}
-          disabled={!props.canEdit}
+          label={props.restorable ? t("chat.send.dismiss") : t("common.delete")}
+          disabled={props.restorable && !props.canEdit}
           onClick={() => props.onDismiss()}
         >
           <X aria-hidden="true" />

@@ -45,7 +45,7 @@ import { composerDraftKey } from "../conversation-keys";
 import { conversationRuntime, discardDraft } from "../conversation-runtime";
 import type { ComposerDraft, ConversationProps, ConversationTarget } from "../conversation-types";
 import { conversationOwnerId } from "./composer-store";
-import type { PendingSend, PendingSendStore } from "./pending-send-store";
+import { type PendingSend, type PendingSendStore, pendingSendRestorable } from "./pending-send-store";
 
 const { t, errorMessage } = currentText();
 
@@ -934,7 +934,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const target = deps.currentTarget();
     if (!target || deps.currentEditingDeliveryId()) return;
     const failed = deps.pendingSends.list(target).find((send) => send.clientMessageId === clientMessageId);
-    if (!failed) return;
+    if (!failed || !pendingSendRestorable(failed)) return;
     if (appendRestoredDraft(deps.currentDraft(), failed.draft).attachments.length > INPUT_LIMITS.attachments) {
       deps.setComposerError(t("composer.error.attachmentLimit", { limit: INPUT_LIMITS.attachments }), target);
       return;
@@ -942,9 +942,17 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const removed = deps.pendingSends.remove(target, clientMessageId);
     if (!removed) return;
     discardVoiceRecording(removed, target.serverId);
+    deps.setComposerError(null, target);
     const key = composerDraftKey(target);
     deps.setDrafts((drafts) => ({ ...drafts, [key]: appendRestoredDraft(drafts[key] ?? EMPTY_DRAFT, removed.draft) }));
     deps.setComposerFocusRequest((value) => value + 1);
+  }
+
+  function deletePendingSend(clientMessageId: string): void {
+    const target = deps.currentTarget();
+    if (!target) return;
+    const removed = deps.pendingSends.remove(target, clientMessageId);
+    if (removed) discardVoiceRecording(removed, target.serverId);
   }
 
   function discardVoiceRecording(send: PendingSend, serverId: string): void {
@@ -1113,5 +1121,6 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     sendCardFile,
     retryPendingSend,
     restorePendingSend,
+    deletePendingSend,
   };
 }

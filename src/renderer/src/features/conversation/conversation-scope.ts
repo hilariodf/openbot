@@ -1767,6 +1767,7 @@ export function createConversationViewScope(props: ConversationProps) {
     sendCardFile,
     retryPendingSend,
     restorePendingSend,
+    deletePendingSend,
   } = actions;
   createEffect(
     () => {
@@ -3675,6 +3676,7 @@ export function createConversationViewScope(props: ConversationProps) {
     pendingSendWaits,
     retryPendingSend,
     restorePendingSend,
+    deletePendingSend,
     presentedQueueDeliveries,
     openFileFromThread,
     previewAttachment,

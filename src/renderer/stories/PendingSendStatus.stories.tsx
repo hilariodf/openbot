@@ -9,6 +9,7 @@ const meta = {
     state: "failed",
     error: "The host is offline.",
     retrySafe: true,
+    restorable: true,
     canEdit: true,
     onRetry: fn(),
     onEdit: fn(),
@@ -23,6 +24,8 @@ type Story = StoryObj<typeof meta>;
 export const Failed: Story = {};
 
 export const FailedWhileEditingQueuedMessage: Story = { args: { canEdit: false } };
+
+export const FailedVoiceRecording: Story = { args: { restorable: false } };
 
 export const Unconfirmed: Story = { args: { retrySafe: false, error: null } };
 
