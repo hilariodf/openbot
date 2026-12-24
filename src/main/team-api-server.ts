@@ -499,6 +499,7 @@ import {
   CONVERSATION_PAGE_META_SYNC_COLLECTION,
 } from "@openbot/contracts/team-protocol/sync-logs";
 import { decodeSyncClientMessage, SYNC_CAPABILITY, syncName } from "@openbot/contracts/team-protocol/sync-v1";
+import { TURN_ROLLBACK_CAPABILITY } from "@openbot/contracts/team-protocol/turn-rollback-v1";
 import {
   TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
   withUiBlockAdminActions,
@@ -814,6 +815,7 @@ import { routeStorage } from "./team-api/route-storage";
 import { routeT3Code } from "./team-api/route-t3-code";
 import { routeTeam } from "./team-api/route-team";
 import { routeThreadMessageSearch } from "./team-api/route-thread-message-search";
+import { routeTurnRollback } from "./team-api/route-turn-rollback";
 import { routeUsageCredits } from "./team-api/route-usage-credits";
 import { routeVault } from "./team-api/route-vault";
 import { routeVaultImport } from "./team-api/route-vault-import";
@@ -1970,6 +1972,7 @@ export class TeamApiServer {
       if ((await routeMeetModel(context, this.#options.agents)) === "handled") return;
       if ((await routeAgentSessionSettings(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeActionPolicy(context, this.#options.actionPolicy)) === "handled") return;
+      if ((await routeTurnRollback(context, this.#options.turnSnapshots)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;
@@ -4241,6 +4244,7 @@ export class TeamApiServer {
         if (capability === ROUTINES_ONCE_CAPABILITY) return true;
         if (capability === HOSTED_SITES_CAPABILITY) return this.#options.hostedSites !== undefined;
         if (capability === ACTION_POLICY_CAPABILITY) return this.#options.actionPolicy !== undefined;
+        if (capability === TURN_ROLLBACK_CAPABILITY) return this.#options.turnSnapshots !== undefined;
         if (capability === AGENT_ADMIN_CAPABILITY) return this.#options.admin?.agents !== undefined;
         if (capability === ACP_REGISTRY_CAPABILITY) return this.#options.admin?.acpRegistry !== undefined;
         if (capability === CUSTOM_AGENTS_CAPABILITY) return this.#options.admin?.customAgents !== undefined;

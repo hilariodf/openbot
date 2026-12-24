@@ -455,6 +455,7 @@ import {
   isStreamingDelta,
   TurnLifecycle,
 } from "./agent/turn-lifecycle";
+import type { TurnSnapshotService } from "./agent/turn-snapshot-service";
 import { sideSessionUsageObserver, workflowUsageObserver } from "./agent/usage-collection";
 import {
   BACKUP_WAIT_RETURN_CAUSE,
@@ -737,6 +738,7 @@ export interface AgentServiceOptions {
   webhookRoutines?: () => WebhookRoutineWriter;
   approvalAutomation?: ApprovalAutomationPolicy | undefined;
   actionPolicy?: (ActionPolicyEvaluator & McpToolCatalogReconciler) | undefined;
+  turnSnapshots?: TurnSnapshotService | undefined;
   busyMessageMode?: () => BusyMessageMode;
   responseStyle?: () => ResponseStyle;
   sharedInstructions?: () => HostSharedInstructions;
@@ -1094,6 +1096,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       busyMessageMode = () => DEFAULT_BUSY_MESSAGE_MODE,
       approvalAutomation,
       actionPolicy,
+      turnSnapshots,
     } = options;
     this.#developmentDefaults = developmentDefaults;
     this.#computerUseMcpServer = computerUseMcpServer;
@@ -2909,6 +2912,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       deltas: this.#deltas,
       usageLimits: this.#usageLimits,
       planContinuation: this.#planContinuation,
+      ...(turnSnapshots === undefined ? {} : { turnSnapshots }),
       hooks: {
         emitFailure: (failure) => this.emit("failure", failure),
         emit: (event) => this.#emit(event),

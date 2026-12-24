@@ -203,6 +203,7 @@ interface HostServiceOptions {
   moveOwnerData?: (memberId: string, nextMemberId: string) => Effect.Effect<void, RemoteWorkflowError>;
   serverAudit?: Pick<ServerAuditStore, "read" | "record">;
   actionPolicy?: ForwardedApiOptions["actionPolicy"];
+  turnSnapshots?: ForwardedApiOptions["turnSnapshots"];
   agentTasks?: ForwardedApiOptions["agentTasks"];
   browserProfiles?: ForwardedApiOptions["browserProfiles"];
   admin?: ForwardedApiOptions["admin"];
@@ -614,6 +615,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.agentAccess === undefined ? {} : { agentAccess: options.agentAccess }),
       ...(options.serverAudit === undefined ? {} : { serverAudit: options.serverAudit }),
       ...(options.actionPolicy === undefined ? {} : { actionPolicy: options.actionPolicy }),
+      ...(options.turnSnapshots === undefined ? {} : { turnSnapshots: options.turnSnapshots }),
       ...(options.agentTasks === undefined ? {} : { agentTasks: options.agentTasks }),
       ...(options.browserProfiles === undefined ? {} : { browserProfiles: options.browserProfiles }),
       admin: {

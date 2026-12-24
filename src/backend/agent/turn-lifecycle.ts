@@ -230,6 +230,7 @@ import {
   toThreadItem,
 } from "./thread-items";
 import type { SessionStart } from "./thread-lifecycle";
+import type { TurnSnapshotService } from "./turn-snapshot-service";
 import { type ToolOutcome, TurnTraces, traceMessage } from "./turn-traces";
 import { collectCodexChildUsage, collectProviderUsage } from "./usage-collection";
 import { type RunAccount, USAGE_LIMIT_METHOD, type UsageLimitGate } from "./usage-limit-gate";
@@ -641,6 +642,7 @@ export interface TurnLifecycleOptions {
   usageLimits: UsageLimitGate;
   planContinuation: PlanContinuation;
   hooks: TurnHooks;
+  turnSnapshots?: TurnSnapshotService | undefined;
 }
 
 interface HeldQuietAnswer {
@@ -711,6 +713,8 @@ export class TurnLifecycle {
   readonly #usageLimits: UsageLimitGate;
   readonly #planContinuation: PlanContinuation;
   readonly #hooks: TurnHooks;
+  readonly #turnSnapshots: TurnSnapshotService | undefined;
+  readonly #turnSnapshotIds = new Map<string, { snapshotId: string; changedPaths: Set<string> }>();
   readonly fileHistory = new ThreadFileHistory(() => this.#store.database);
   readonly #failedTurns = new Map<string, string>();
   readonly #observedCompactions = new Map<string, string>();
@@ -813,6 +817,7 @@ export class TurnLifecycle {
     this.#usageLimits = options.usageLimits;
     this.#planContinuation = options.planContinuation;
     this.#hooks = options.hooks;
+    this.#turnSnapshots = options.turnSnapshots;
     this.#mailbox.useTaskRunsInProvider((agentId, taskId) => this.#taskRunsInProvider(agentId, taskId));
   }
 
@@ -3080,6 +3085,22 @@ export class TurnLifecycle {
         });
         this.#traces.begin(turnId, new Date().toISOString(), source.provider);
         const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+        if (this.#turnSnapshots && !endedBeforeStart) {
+          const agent = this.#store.get(agentId);
+          if (agent) {
+            const captured = yield* this.#turnSnapshots
+              .capturePreTurn({
+                agentId,
+                threadId: publicThreadId,
+                turnId,
+                roots: [agent.workspacePath],
+              })
+              .pipe(Effect.catch(() => Effect.succeed(null)));
+            if (captured) {
+              this.#turnSnapshotIds.set(turnId, { snapshotId: captured.snapshotId, changedPaths: new Set() });
+            }
+          }
+        }
         const reportsKey = `${agentId}\u0000${publicThreadId}`;
         const reports = this.#unreadReports.get(reportsKey);
         this.#unreadReports.delete(reportsKey);
@@ -3147,10 +3168,15 @@ export class TurnLifecycle {
           else if (runsCommand(item) && writesInstructionFile(commandLine(item), workspace))
             yield* this.#instructions.agentRanCommand(agentId, workspace);
         }
+        const changedFilePaths = fileChangePaths(item);
+        const snapshotEntry = this.#turnSnapshotIds.get(turnId);
+        if (snapshotEntry) {
+          for (const path of changedFilePaths) snapshotEntry.changedPaths.add(path);
+        }
         this.fileHistory.record(
           agentId,
           this.#conversation.publicThreadId(agentId, threadId),
-          [...getArray(params, "filePaths"), ...fileChangePaths(item), ...shellReadPaths(item)],
+          [...getArray(params, "filePaths"), ...changedFilePaths, ...shellReadPaths(item)],
           [...getArray(params, "folderPaths"), ...shellWorkFolders(item)],
         );
         if (notification.method === "item/completed" && source.provider === "codex" && codexAppNeedsAutoReview(item)) {
@@ -3377,6 +3403,16 @@ export class TurnLifecycle {
           this.#forgetItemTurns(turnId);
           this.#compaction.finish(agentId, threadId, status);
           return;
+        }
+        const snapshotEntry = this.#turnSnapshotIds.get(turnId);
+        if (snapshotEntry && this.#turnSnapshots) {
+          this.#turnSnapshotIds.delete(turnId);
+          yield* this.#turnSnapshots
+            .finalizeTurnSnapshot({
+              snapshotId: snapshotEntry.snapshotId,
+              changedPaths: [...snapshotEntry.changedPaths],
+            })
+            .pipe(Effect.catch(() => Effect.succeed(null)));
         }
         const running = this.#runningTurns.get(turnId);
         this.#runningTurns.delete(turnId);

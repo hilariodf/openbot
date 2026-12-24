@@ -4872,6 +4872,26 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           updatedAt: new Date().toISOString(),
         }),
     },
+    turnSnapshots: {
+      list: async () => clone([]),
+      diff: async (input) =>
+        clone({
+          snapshot: {
+            snapshotId: input.snapshotId,
+            agentId: "preview-agent",
+            threadId: "preview-thread",
+            turnId: "preview-turn",
+            createdAt: new Date().toISOString(),
+            finalizedAt: new Date().toISOString(),
+            modifiedCount: 0,
+            createdCount: 0,
+            deletedCount: 0,
+            totalBytes: 0,
+          },
+          entries: [],
+        }),
+      rollback: async () => clone({ status: "restored" as const, restored: [], removed: [], conflicts: [] }),
+    },
   };
 
   return {

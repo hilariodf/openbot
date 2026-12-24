@@ -128,6 +128,9 @@ import {
   decodeSpreadsheetViewportFrame,
   decodeT3CodeFoundFromMain,
   decodeTestCompanySignInResult,
+  decodeTurnRollbackResult,
+  decodeTurnSnapshotDiff,
+  decodeTurnSnapshotList,
   decodeVoiceAudioSetting,
   decodeWorkspaceDirectory,
   type EventEndpoint,
@@ -2116,6 +2119,11 @@ const openbotApi: OpenBotDesktopApi = {
       return { deleted: value.deleted };
     },
     reviewMcpTool: decodeMcpToolApproval,
+  }),
+  turnSnapshots: bridgeGroup(IPC_ENDPOINTS.turnSnapshots, {
+    list: decodeTurnSnapshotList,
+    diff: decodeTurnSnapshotDiff,
+    rollback: decodeTurnRollbackResult,
   }),
 };
 

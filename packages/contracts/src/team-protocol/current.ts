@@ -352,6 +352,7 @@ import { SYNC_LOG_META_CAPABILITY } from "./sync-log-meta-v1";
 import { SYNC_CAPABILITY } from "./sync-v1";
 import { T3_CODE_CAPABILITY } from "./t3-code-v1";
 import { THREAD_MESSAGE_SEARCH_CAPABILITY } from "./thread-message-search-v1";
+import { TURN_ROLLBACK_CAPABILITY } from "./turn-rollback-v1";
 import { TEAM_TURN_STARTED_AT_CAPABILITY } from "./turn-started-at-v1";
 import { TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY } from "./ui-block-admin-actions-v1";
 import { TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY } from "./ui-block-archive-threads-v1";
@@ -733,6 +734,7 @@ export {
   TEAM_USAGE_TERTIARY_CAPABILITY,
   TEAM_VIDEO_GENERATION_CAPABILITY,
   THREAD_MESSAGE_SEARCH_CAPABILITY,
+  TURN_ROLLBACK_CAPABILITY,
   UI_BLOCK_PREVIEW_EDIT_CAPABILITY,
   USAGE_CREDITS_CAPABILITY,
   VAULT_CAPABILITY,
@@ -1268,6 +1270,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [AGENT_SKILL_LIMIT_CAPABILITY, V10],
   [DEFAULT_MODEL_CAPABILITY, V10],
   [ACTION_POLICY_CAPABILITY, V10],
+  [TURN_ROLLBACK_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

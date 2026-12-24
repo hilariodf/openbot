@@ -255,4 +255,16 @@ export const messages = defineMessages("conversation", {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "The shell stopped with code {code}.",
   "conversation.terminal.restart": "Restart",
+  "conversation.rollback.title": "Undo turn changes",
+  "conversation.rollback.description": "Review the workspace files changed during this turn before restoring them.",
+  "conversation.rollback.confirm": "Restore files",
+  "conversation.rollback.forceConfirm": "Overwrite conflicts",
+  "conversation.rollback.cancel": "Cancel",
+  "conversation.rollback.empty": "No workspace file changes were recorded for this turn.",
+  "conversation.rollback.conflictWarning":
+    "{count} file(s) changed after this turn ended. Confirming again will overwrite those changes.",
+  "conversation.rollback.fileConflict": "Modified after this turn",
+  "conversation.rollback.kind.modified": "Modified",
+  "conversation.rollback.kind.created": "Created",
+  "conversation.rollback.kind.deleted": "Deleted",
 });

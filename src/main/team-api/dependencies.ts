@@ -841,6 +841,7 @@ export interface TeamApiOptions {
   onMemberUse?: ((memberId: string, client: TeamClientUseKind | undefined) => void) | undefined;
   onClientMessage?: ((client: TeamClientUseKind) => void) | undefined;
   actionPolicy?: import("../../backend/agent/action-policy-engine").ActionPolicyEngine | undefined;
+  turnSnapshots?: import("../../backend/agent/turn-snapshot-service").TurnSnapshotService | undefined;
   events?: HostEventsApi | undefined;
   channels?: ChannelService | undefined;
   openbotMcp?: TeamApiOpenBotMcp | undefined;

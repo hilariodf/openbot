@@ -147,6 +147,7 @@ import { storageIpcHandlers } from "./ipc/storage-handlers";
 import { t3CodeIpcHandlers } from "./ipc/t3-code-handlers";
 import { teamIpcHandlers } from "./ipc/team-handlers";
 import { terminalIpcHandlers } from "./ipc/terminal-handlers";
+import { turnSnapshotIpcHandlers } from "./ipc/turn-snapshot-handlers";
 import { updateIpcHandlers } from "./ipc/update-handlers";
 import { vaultIpcHandlers } from "./ipc/vault-handlers";
 import { voiceIpcHandlers } from "./ipc/voice-handlers";
@@ -913,6 +914,7 @@ function registerIpcHandlers({
   openbotMcp,
   serverAudit,
   actionPolicy,
+  turnSnapshots,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1288,6 +1290,10 @@ function registerIpcHandlers({
       actionPolicy,
       remoteServers,
       localActorId: () => teamStore.getOwnerMemberId() ?? "local-owner",
+    }),
+    ...turnSnapshotIpcHandlers({
+      turnSnapshots,
+      remoteServers,
     }),
     ...providerAdminIpcHandlers({
       service,

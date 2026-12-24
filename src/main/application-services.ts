@@ -101,6 +101,7 @@ import { toHostedSiteOperationFailed } from "../backend/agent/hosted-site-coordi
 import { toMcpGatewayFailed } from "../backend/agent/mcp-gateway";
 import { ProviderAccountStore } from "../backend/agent/provider-account-store";
 import { toToolOperationFailed } from "../backend/agent/tool-operation";
+import { TurnSnapshotService } from "../backend/agent/turn-snapshot-service";
 import { AgentApiKeys } from "../backend/agent-api-keys";
 import { AgentDatabaseSupervisor } from "../backend/agent-data/agent-database-supervisor";
 import { AgentTables } from "../backend/agent-data/agent-tables";
@@ -962,6 +963,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   openbotMcp: OpenBotMcpServer;
   serverAudit: ServerAuditStore;
   actionPolicy: import("../backend/agent/action-policy-engine").ActionPolicyEngine;
+  turnSnapshots: import("../backend/agent/turn-snapshot-service").TurnSnapshotService;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2091,6 +2093,7 @@ export async function createApplicationServices({
   const skillLearning = new SkillLearningPreferenceStore(join(app.getPath("userData"), SKILL_LEARNING_PREFERENCE_FILE));
   const serverAudit = new ServerAuditStore(join(workspaceData, SERVER_AUDIT_FILE));
   const actionPolicy = new ActionPolicyEngine(new ActionPolicyStore(store.database));
+  const turnSnapshots = new TurnSnapshotService({ snapshotsRoot: join(store.sharedRoot, "Snapshots") });
   const agentAccess = new AgentAccessStore(join(workspaceData, AGENT_ACCESS_FILE), {
     audit: (serverId, before, after, actor) =>
       serverAudit.recordAgentAccess(serverId, actor, before, after, () =>
@@ -3102,6 +3105,7 @@ export async function createApplicationServices({
     webhookRoutines: () => agentWebhookRoutineWriter(events),
     approvalAutomation,
     actionPolicy,
+    turnSnapshots,
     busyMessageMode: () => busyMessageMode.get().mode,
     agentMemoryLimit: () => agentMemoryLimit.get().limit,
     retention: {
@@ -4546,6 +4550,7 @@ export async function createApplicationServices({
   const host = new HostService({
     defaultServerDeleted,
     actionPolicy,
+    turnSnapshots,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
     onMemberUse: (memberId, client) => {
@@ -6213,6 +6218,7 @@ export async function createApplicationServices({
     openbotMcp,
     serverAudit,
     actionPolicy,
+    turnSnapshots,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,

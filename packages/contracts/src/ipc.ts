@@ -127,6 +127,7 @@ export * from "./ipc-t3-code";
 export * from "./ipc-team-host";
 export * from "./ipc-terminal";
 export * from "./ipc-turn-retry";
+export * from "./ipc-turn-snapshots";
 export * from "./ipc-vault";
 export * from "./ipc-voice";
 export * from "./ipc-workflow-answer-paths";

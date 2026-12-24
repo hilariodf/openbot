@@ -787,6 +787,14 @@ import type {
   TerminalWriteInput,
 } from "./ipc-terminal";
 import type { RetryTurnInput } from "./ipc-turn-retry";
+import type {
+  DiffTurnSnapshotInput,
+  ListTurnSnapshotsInput,
+  TurnRollbackInput,
+  TurnRollbackResult,
+  TurnSnapshotDiff,
+  TurnSnapshotSummary,
+} from "./ipc-turn-snapshots";
 import type { VaultImportResult, VaultSaveInput, VaultSecretRequest, VaultState, VaultTwoStepCodes } from "./ipc-vault";
 import type {
   GeminiLiveAsk,
@@ -2601,6 +2609,11 @@ export const IPC_ENDPOINTS = {
     deleteRule: scopedRequest<DeleteActionPolicyRuleInput, { deleted: boolean }>()("action-policy:delete-rule"),
     reviewMcpTool: scopedRequest<ReviewMcpToolInput, McpToolApproval>()("action-policy:review-mcp-tool"),
   },
+  turnSnapshots: {
+    list: scopedRequest<ListTurnSnapshotsInput, TurnSnapshotSummary[]>()("turn-snapshots:list"),
+    diff: scopedRequest<DiffTurnSnapshotInput, TurnSnapshotDiff>()("turn-snapshots:diff"),
+    rollback: scopedRequest<TurnRollbackInput, TurnRollbackResult>()("turn-snapshots:rollback"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2679,6 +2692,7 @@ export const IPC_GROUP_PATHS = {
   events: "events",
   remoteDesktop: "remoteDesktop",
   actionPolicy: "actionPolicy",
+  turnSnapshots: "turnSnapshots",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;
