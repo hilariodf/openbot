@@ -46,6 +46,8 @@ const codexExecutable = join(root, "codex");
 const codexLog = join(root, "codex-turns.jsonl");
 const codexRoutingHangFile = join(root, "codex-routing-hang");
 const workLog = join(root, "work.jsonl");
+const codexStartLog = join(root, "codex-starts.jsonl");
+const codexStartFailsFile = join(root, "codex-start-fails");
 const CODEX_MODEL = defaultProviderModel("codex");
 const GROK_MODEL = "grok-4.6";
 const GROK_REQUEST_TIMEOUT_MS = 4_000;
@@ -422,6 +424,11 @@ if (process.argv.slice(2).includes("--version")) {
   process.exit(0);
 }
 const fs = require("node:fs");
+fs.appendFileSync(${JSON.stringify(codexStartLog)}, JSON.stringify({ pid: process.pid }) + "\\n");
+if (fs.existsSync(${JSON.stringify(codexStartFailsFile)})) {
+  console.error("Internal error: Gateway draining: update_paused");
+  process.exit(1);
+}
 const { randomUUID } = require("node:crypto");
 const active = new Map();
 const threads = new Map();
@@ -4775,6 +4782,83 @@ try {
       return { status: mailbox.getDelivery(deliveryId)?.delivery.status };
     });
   }
+
+  await check("a paused backup provider starts again once for each task that no backup can run", async () => {
+    failing([]);
+    const helper = await createCodex("Codex Helper");
+    const lead = await create("PausedBackupLead");
+    await waitFor("the first turn to end", () =>
+      service.listQueue(lead.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    await runCauseEffect(
+      service.updateAgent({
+        agentId: lead.id,
+        backupModels: {
+          automatic: true,
+          order: [
+            { provider: "kimi", model: "kimi-off" },
+            { provider: "codex", model: CODEX_MODEL },
+          ],
+        },
+      }),
+    );
+    writeFileSync(codexStartFailsFile, "");
+    await restart();
+    const codexRow = () => service.getStatus().providers?.find((row) => row.id === "codex");
+    const paused = sourceText("error.provider.startPaused", { provider: "ChatGPT" });
+    for (let request = 0; request < 3 && codexRow()?.message !== paused; request += 1)
+      await runCauseEffect(service.sendMessage({ agentId: helper.id, text: "Start." })).catch(() => {});
+    assert.equal(codexRow()?.message, paused, "Codex is paused after its failed starts.");
+
+    const channelId = await assignChannelWork(lead.id, "Paused backup", "Runs on its own model");
+    const ended = (count: number) =>
+      waitFor(`channel task ${count} to end`, () => {
+        const tasks = service.channels.store.tasks(channelId);
+        const last = tasks.at(-1);
+        return tasks.length === count && last && ["completed", "failed", "paused"].includes(last.state) ? last : null;
+      });
+    const task = async (text: string) => {
+      const count = service.channels.store.tasks(channelId).length + 1;
+      await runCauseEffect(
+        service.channels.command(
+          {
+            type: "send",
+            operationId: randomUUID(),
+            channelId,
+            text,
+            recipientAgentId: lead.id,
+            replyToMessageId: null,
+            attachmentDraftIds: [],
+          },
+          { id: "local", name: "Alex" },
+        ),
+      );
+      return ended(count);
+    };
+    const own = await ended(1);
+    assert.equal(own.state, "completed", `The own model works: ${own.error}`);
+    refuseModelSwitch([BACKUP]);
+    await runCauseEffect(service.updateAgent({ agentId: lead.id, provider: "claude", model: BACKUP }));
+
+    const starts = () => readLog<{ pid: number }>(codexStartLog).length;
+    const codexStarts = async (text: string) => {
+      const before = starts();
+      const blocked = await task(text);
+      assert.equal(blocked.error, sourceText("error.agent.backupModelsProviderPaused"), "The task names the reason.");
+      await waitFor("the start of Codex to end", () => starts() > before && codexRow()?.state !== "checking");
+      return starts() - before;
+    };
+    const whileDown = await codexStarts("Codex is down");
+    assert.equal(whileDown, 1, "One task gives one start.");
+    await rm(codexStartFailsFile);
+    await codexStarts("Codex works again");
+    await waitFor("Codex to be available", () => codexRow()?.state === "available");
+    const recovered = await task("Runs on the backup");
+    assert.equal(recovered.state, "completed", `The backup runs the task: ${recovered.error}`);
+    assert.equal(agentOf(lead.id).provider, "codex", "The agent is on its backup.");
+    refuseModelSwitch([]);
+    return { whileDown, recovered: recovered.state };
+  });
 
   report.passed = true;
 } catch (error) {

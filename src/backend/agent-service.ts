@@ -6529,9 +6529,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return this.#usageLimits.isLimited(limit) || this.#usageLimits.isFailed(limit, agentId);
     };
     const paused = (choice: AgentModelChoice) => this.#providers.startPausedAfterFailures(choice.provider);
-    if (backups.length === 0 || !backups.every((choice) => workspaceOnly(choice) || spent(choice) || paused(choice)))
-      return null;
     if (backups.some((choice) => paused(choice) && !workspaceOnly(choice) && !spent(choice))) return "provider-paused";
+    if (backups.length === 0 || !backups.every((choice) => workspaceOnly(choice) || spent(choice))) return null;
     return backups.some(workspaceOnly) ? "workspace-only" : "at-limit";
   }
 
