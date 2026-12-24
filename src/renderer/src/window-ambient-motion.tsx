@@ -11,6 +11,7 @@ export function WindowAmbientMotion(props: { children: JSX.Element }): JSX.Eleme
   const platform = usePlatform();
   if (platform.landingPreview) return props.children;
   const [pointerOn, setPointerOn] = createSignal(false);
+  const [hidden, setHidden] = createSignal(document.hidden);
   const inUse = createRecentInput({
     area: () => document.documentElement,
     events: WINDOW_INPUT_EVENTS,
@@ -19,7 +20,7 @@ export function WindowAmbientMotion(props: { children: JSX.Element }): JSX.Eleme
     restMs: WINDOW_REST_MS,
     windowFocusStarts: true,
   });
-  const allowed = createMemo(() => inUse() && (platform.appFocused() || pointerOn()));
+  const allowed = createMemo(() => !hidden() && inUse() && (platform.appFocused() || pointerOn()));
 
   onSettled(() => {
     const move = () => setPointerOn(true);
@@ -27,17 +28,19 @@ export function WindowAmbientMotion(props: { children: JSX.Element }): JSX.Eleme
       if (event.relatedTarget === null) setPointerOn(false);
     };
     const forget = () => setPointerOn(false);
-    const forgetWhenHidden = () => {
-      if (document.hidden) forget();
+    const handleVisibility = () => {
+      const isHidden = document.hidden;
+      setHidden(isHidden);
+      if (isHidden) forget();
     };
     document.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerout", leaveWindow);
-    document.addEventListener("visibilitychange", forgetWhenHidden);
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("blur", forget);
     return () => {
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerout", leaveWindow);
-      document.removeEventListener("visibilitychange", forgetWhenHidden);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", forget);
     };
   });
