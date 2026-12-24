@@ -425,7 +425,8 @@ export class ChannelRoutineScheduler implements RoutineDueSource {
   }
 
   #requireChannel(channelId: string): string {
-    if (!this.#channels.store.exists(channelId)) throw new Error(sourceText("error.backend.channelNotFound"));
+    if (!this.#channels.store.exists(channelId) || this.#channels.store.parentId(channelId) !== channelId)
+      throw new Error(sourceText("error.backend.channelNotFound"));
     return channelId;
   }
 

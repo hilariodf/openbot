@@ -54,6 +54,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Alle Dateinamen im Export sind vollständige Computerpfade, daher kann nichts importiert werden. Erstelle den Export erneut mit dem OpenBot-Export-Agenten.",
+  "error.import.transferChannelThreadsLeftOut": "Die Threads von {name} werden nicht übertragen, nur der Hauptchat.",
   "error.import.transferFoldersLeftOut":
     "Ordner wie node_modules, .venv und .git werden bei den Dateien der Arbeitsbereiche ausgelassen.",
   "error.import.empty": "Der Export ist leer.",

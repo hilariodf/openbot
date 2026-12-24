@@ -481,6 +481,7 @@
     "test:svg-attachments": "bun scripts/svg-attachment-e2e.ts",
     "test:any-file-attachments": "bun scripts/any-file-attachment-e2e.ts",
     "test:channel-notifications": "bun scripts/channel-notifications-e2e.ts",
+    "test:channel-threads": "bun scripts/channel-threads-e2e.ts",
     "test:opencode-expired-key": "bun scripts/opencode-expired-key-e2e.ts",
     "test:opencode-saved-go-key": "bun scripts/opencode-saved-go-key-e2e.ts",
     "test:opencode-service-failure": "bun scripts/opencode-service-failure-e2e.ts",

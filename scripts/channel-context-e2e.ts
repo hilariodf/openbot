@@ -717,6 +717,33 @@ try {
       JSON.stringify(report.summaryRequests),
     );
 
+    const threadId = randomUUID();
+    const threadMemory = channels().createMemory({ channelId, text: "THREAD-MEMORY: the launch is on Friday." });
+    await runCauseEffect(
+      channels().threadCommand(
+        { type: "create", operationId: randomUUID(), threadId, channelId, title: "Launch video" },
+        PERSON,
+      ),
+    );
+    const threadPacket = await send(threadId, tester.id, "Write the hook.");
+    pass(
+      "The packet of a channel thread names the channel and the thread",
+      threadPacket.includes('"thread":"Launch video"') &&
+        threadPacket.includes(`"name":"${channels().store.get(channelId).name}"`),
+    );
+    pass("A thread gets the memories of its channel", threadPacket.includes("THREAD-MEMORY:"));
+    pass(
+      "A thread gets no message of the channel's main chat",
+      threadPacket.includes("Write the hook.") && !threadPacket.includes("Review the checklist."),
+    );
+    pass(
+      "The agent answers in the thread, in its own session",
+      messages(threadId).some((message) => message.author.kind === "agent" && message.message.text === "Done.") &&
+        channels().store.context(threadId, tester.id).threadId !==
+          channels().store.context(channelId, tester.id).threadId,
+    );
+    channels().memories.delete(channelId, threadMemory.id);
+
     const stuck = await send(channelId, tester.id, "STUCK: check the context of this chat.");
     const stuckThread = packets().find((entry) => entry.text === stuck)?.threadId;
     assert.ok(stuckThread, "The Tester's packet has no thread.");

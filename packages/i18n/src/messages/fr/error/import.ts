@@ -54,6 +54,8 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Tous les noms de fichiers de l’export sont des chemins complets de l’ordinateur, donc rien ne peut être importé. Refaites l’export avec l’agent d’export OpenBot.",
+  "error.import.transferChannelThreadsLeftOut":
+    "Les fils de {name} ne sont pas transférés, seulement son chat principal.",
   "error.import.transferFoldersLeftOut":
     "Les dossiers comme node_modules, .venv et .git sont omis des fichiers des espaces de travail.",
   "error.import.empty": "L’exportation est vide.",

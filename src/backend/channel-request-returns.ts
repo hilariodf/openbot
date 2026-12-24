@@ -81,7 +81,7 @@ export class ChannelRequestReturns {
         const row = requests.get(request.id) ?? {
           id: request.id,
           channelId,
-          channelName: this.#channels.store.get(channelId).name,
+          channelName: this.#channels.store.channelName(channelId),
           taskId: this.#returnTaskId(request),
           agentIds: [],
           state: "asked",
@@ -122,7 +122,7 @@ export class ChannelRequestReturns {
     const channel = this.#channels.store.get(channelId);
     const recent = this.#channels.store.messages(channelId, Number.MAX_SAFE_INTEGER, RECENT_MESSAGES);
     for (const item of pending)
-      yield* this.#send(item, channelId, channel.name, channel.leadAgentId, recent).pipe(
+      yield* this.#send(item, channelId, this.#channels.store.channelName(channelId), channel.leadAgentId, recent).pipe(
         Effect.catchCause((cause) =>
           Cause.hasInterruptsOnly(cause)
             ? Effect.failCause(cause)

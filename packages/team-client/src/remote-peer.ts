@@ -49,6 +49,7 @@ import {
   teamCapabilityListKey,
   WIRE_SAVINGS_CAPABILITIES,
 } from "@openbot/contracts/team-protocol/capability-session-v1";
+import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import {
   CONDITIONAL_READ_CAPABILITY,
@@ -2515,6 +2516,7 @@ export function createRemoteTeamPeer(
       ...baseCapabilities.filter(
         (capability) =>
           (options.conditionalReads || capability !== CONDITIONAL_READ_CAPABILITY) &&
+          (options.clientKind === "web" || capability !== CHANNEL_THREADS_CAPABILITY) &&
           (wireSavings || !WIRE_SAVINGS_CAPABILITIES.has(capability)) &&
           (checksConnection ||
             state.hostCapabilities.includes(FILE_REQUEST_ID_CAPABILITY) ||

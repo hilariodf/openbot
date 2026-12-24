@@ -232,7 +232,7 @@ export function ConversationHeader(props: ConversationHeaderProps) {
         </Show>
         <Show when={props.pinnedMessages}>{(pins) => <PinnedMessages {...pins()} />}</Show>
       </div>
-      <Show when={props.agent && titleTab() !== undefined}>
+      <Show when={(props.agent || props.title) && titleTab() !== undefined}>
         <TabShape
           selected='.conversation-title[data-tab][data-selected], .agent-threads-tab[aria-selected="true"], .agent-threads-switcher'
           sized=".conversation-title, .agent-threads-tabs, .agent-threads-tab, .agent-threads-switcher"

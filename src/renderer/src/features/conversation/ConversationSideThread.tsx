@@ -103,6 +103,8 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   const item = () => view.threads?.side.tabs.find((tab) => tab.id === props.threadId);
   const awaiting = createMemo(() => threadAwaitingReplies(thread()?.task, view.agents, view.agentWaits, view.queue));
   const convertedMessages = createMemo(() => {
+    const rows = thread()?.channel?.rows;
+    if (rows) return rows.filter((message) => message.questionPrompt?.resolution !== null);
     const messages = thread()?.conversation?.messages.filter((message) => message.questionPrompt?.resolution !== null);
     return messages ? toAgentMessages(messages, view.agent?.id) : [];
   });
@@ -203,8 +205,11 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   };
   const answerCard = () =>
     waitsForAnswer() ? (
-      <CardAgent agent={view.agent}>
-        <TaskAnswerCard agentName={view.agent?.name ?? ""} onAnswer={() => movePanelThreadToChat(props.threadId)} />
+      <CardAgent agent={view.agent ?? thread()?.agent}>
+        <TaskAnswerCard
+          agentName={(view.agent ?? thread()?.agent)?.name ?? ""}
+          onAnswer={() => movePanelThreadToChat(props.threadId)}
+        />
       </CardAgent>
     ) : undefined;
   const mcpSignInCard = useThreadMcpSignInCard((body) => thread()?.onSend(body, [], null) ?? Promise.resolve(false));
@@ -258,9 +263,18 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
       onOpen: source.onOpen,
     };
   };
+  const channelChat = (side: SideThread) => {
+    const { channel } = side;
+    if (!channel) return undefined;
+    return {
+      name: channel.name,
+      member: (message: AgentMessage) =>
+        message.author === "you" && !channel.ownMessage(message) ? message.senderMember : undefined,
+    };
+  };
   const shown = () => {
-    const agent = view.agent;
     const current = thread();
+    const agent = view.agent ?? current?.agent;
     return agent && current ? { agent, thread: current } : undefined;
   };
   return (
@@ -290,6 +304,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             failureText={view.server && view.server.kind !== "local" ? remoteAgentError : undefined}
             limit={view.threads?.limit ?? 1}
             agent={current().agent}
+            channel={channelChat(current().thread)}
             agents={view.agents}
             messages={shownMessages()}
             placedPages={placedPages()}

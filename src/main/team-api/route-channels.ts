@@ -32,6 +32,7 @@ import {
   CHANNEL_PICTURE_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHANNEL_TASK_STARTS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-task-starts-v1";
+import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { CHANNEL_ROUTES, channelRequest, isChannelSettingsRoute } from "@openbot/contracts/team-protocol/channels-v1";
 import {
   CHANNEL_PAGE_TASKS_CAPABILITY,
@@ -96,6 +97,7 @@ function channelPageSize(
 }
 
 const NO_HIDDEN_AGENTS: ReadonlySet<string> = new Set();
+const PEER_CONTEXT_LIMIT = 500;
 
 export async function routeChannels(
   context: TeamApiRequestContext,
@@ -120,7 +122,11 @@ export async function routeChannels(
     ? NO_HIDDEN_AGENTS
     : hiddenAgentIds;
   if (image) return routeChannelImage(context, channels, channelHiddenAgentIds);
-  if (list) return json(200, visiblePeerChannels(channels, member, hiddenAgentIds));
+  if (list)
+    return json(
+      200,
+      visiblePeerChannels(channels, member, hiddenAgentIds, capabilities.has(CHANNEL_THREADS_CAPABILITY)),
+    );
   if (read) {
     const input = parseChannelRead(channelRequest(url.pathname, await readJson(request)));
     requireVisibleChannel(channels, input.channelId, channelHiddenAgentIds);
@@ -311,9 +317,10 @@ export function visiblePeerChannels(
   channels: Pick<ChannelService, "store">,
   member: { id: string; role: TeamRole | null },
   hiddenAgentIds: ReadonlySet<string>,
+  knowsThreads = true,
 ) {
   const hidden = channelHiddenAgentIdsOf(member, hiddenAgentIds);
-  return visibleOf(channels.store, channels.store.list(member.id, false, hidden), hidden);
+  return visibleOf(channels.store, channels.store.list(member.id, false, hidden), hidden, knowsThreads);
 }
 
 export function visiblePeerChannelsByIds(
@@ -321,9 +328,10 @@ export function visiblePeerChannelsByIds(
   member: { id: string; role: TeamRole | null },
   hiddenAgentIds: ReadonlySet<string>,
   channelIds: readonly string[],
+  knowsThreads = true,
 ) {
   const hidden = channelHiddenAgentIdsOf(member, hiddenAgentIds);
-  return visibleOf(channels.store, channels.store.summaries(member.id, channelIds, hidden), hidden);
+  return visibleOf(channels.store, channels.store.summaries(member.id, channelIds, hidden), hidden, knowsThreads);
 }
 
 function channelHiddenAgentIdsOf(
@@ -337,9 +345,11 @@ function visibleOf(
   store: ChannelService["store"],
   summaries: readonly ChannelSummary[],
   channelHiddenAgentIds: ReadonlySet<string>,
+  knowsThreads: boolean,
 ) {
   return summaries
     .filter((channel) => seesChannel(channel.members, channelHiddenAgentIds))
+    .map((channel) => (knowsThreads ? channel : withThreadContexts(channel, store)))
     .map((channel) =>
       peerChannel(
         withVisiblePreview(channel, channelHiddenAgentIds, (channelId, agentIds) =>
@@ -347,6 +357,13 @@ function visibleOf(
         ),
       ),
     );
+}
+
+function withThreadContexts(channel: ChannelSummary, store: ChannelService["store"]): ChannelSummary {
+  const members = new Set(channel.members.map((member) => member.agentId));
+  const contexts = store.threadContexts(channel.id).filter((context) => members.has(context.agentId));
+  if (contexts.length === 0) return channel;
+  return { ...channel, threads: [...(channel.threads ?? []), ...contexts].slice(0, PEER_CONTEXT_LIMIT) };
 }
 
 export function withVisiblePreview(

@@ -19,7 +19,7 @@ import { threadDraftKey } from "../conversation-keys";
 import { conversationRuntime, discardDraft } from "../conversation-runtime";
 import type { ComposerDraft, ConversationProps, ConversationTarget, ConversationThreads } from "../conversation-types";
 import { importPastedFiles, type PastePreview, pastePreviewTracker } from "./composer-actions";
-import { currentConversationTarget } from "./composer-store";
+import { currentConversationTarget, panelOwnerId } from "./composer-store";
 
 const { t, errorMessage } = currentText();
 
@@ -89,8 +89,8 @@ export function createThreadComposerActions(deps: ThreadComposerActionsDeps) {
   }
 
   function sideDraftKey(id: string): string | undefined {
-    const target = currentConversationTarget(deps.props);
-    return target ? threadDraftKey(target, id) : undefined;
+    const agentId = panelOwnerId(deps.props);
+    return agentId ? threadDraftKey({ agentId, serverId: deps.props.server?.id ?? "local" }, id) : undefined;
   }
 
   function draft(key: string): ComposerDraft {

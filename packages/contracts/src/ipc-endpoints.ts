@@ -336,7 +336,9 @@ import type {
   ChannelCommand,
   ChannelPage,
   ChannelReadInput,
+  ChannelSideThread,
   ChannelSummary,
+  ChannelThreadCommand,
   DeleteChannelMessageInput,
   SetChannelImageInput,
 } from "./ipc-chat-channels";
@@ -1914,6 +1916,8 @@ export const IPC_ENDPOINTS = {
     readChannel: scopedRequest<ChannelReadInput, ChannelPage>()("agent:channels:read"),
     channelCommand: scopedRequest<ChannelCommand, Channel>()("agent:channels:command"),
     deleteChannel: scopedRequest<string, void>()("agent:channels:delete"),
+    listChannelThreads: scopedQuery<ChannelSideThread[]>()("agent:channel-threads:list"),
+    channelThreadCommand: scopedRequest<ChannelThreadCommand, void>()("agent:channel-threads:command"),
     deleteChannelMessage: scopedRequest<DeleteChannelMessageInput, void>()("agent:channels:delete-message"),
     setChannelImage: scopedRequest<SetChannelImageInput, Channel>()("agent:channels:set-image"),
     clearChannelContext: scopedRequest<string, void>()("agent:channels:clear-context"),

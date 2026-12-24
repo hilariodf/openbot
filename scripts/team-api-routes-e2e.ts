@@ -373,6 +373,10 @@ import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_PICTURE_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
+import {
+  CHANNEL_THREADS_CAPABILITY,
+  CHANNEL_THREADS_ROUTES,
+} from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
@@ -18217,6 +18221,83 @@ try {
       ],
       assignments: [],
     });
+    const threaded = { ...use, capabilities: [...pictured, CHANNEL_THREADS_CAPABILITY] };
+    const threadId = "thread-of-work";
+    const threadCommand = (token: typeof bobToken, json: DynamicRecord, options: typeof threaded = threaded) =>
+      call("POST", CHANNEL_THREADS_ROUTES.command, { ...options, token, json: { operationId: randomUUID(), ...json } });
+    const threadList = async (token: typeof bobToken) =>
+      list(
+        field((await call("POST", CHANNEL_THREADS_ROUTES.list, { ...threaded, token, json: {} })).body, "threads"),
+      ).map((row) => field(row, "id"));
+    accessLevels = { revision: 14, everyone: {}, roles: [] };
+    const threadOld = await threadCommand(
+      bobToken,
+      { type: "create", threadId, channelId: workChannel.id, title: "Launch" },
+      { ...threaded, capabilities: pictured },
+    );
+    const threadMade = await threadCommand(bobToken, {
+      type: "create",
+      threadId,
+      channelId: workChannel.id,
+      title: "Launch",
+    });
+    const threadsSeen = await threadList(bobToken);
+    const threadSent = await call("POST", CHANNEL_ROUTES.command, {
+      ...threaded,
+      token: bobToken,
+      json: {
+        type: "send",
+        operationId: "thread-send",
+        channelId: threadId,
+        text: "TEST-thread",
+        recipientAgentId: null,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      },
+    });
+    const threadPage = await call("POST", CHANNEL_ROUTES.read, {
+      ...threaded,
+      token: bobToken,
+      json: { channelId: threadId },
+    });
+    const channelIdsFor = async (options: typeof threaded) =>
+      list((await call("GET", CHANNEL_ROUTES.list, options)).body).map((row) => field(row, "id"));
+    const [newList, oldList] = [await channelIdsFor(threaded), await channelIdsFor({ ...threaded, capabilities: pictured })];
+    const threadBad = await threadCommand(bobToken, { type: "rename", threadId, title: "  " });
+    const threadDelete = await threadCommand(bobToken, { type: "delete", threadId });
+    accessLevels = { revision: 15, everyone: { "agent-ada": "none", "agent-oc": "none" }, roles: [] };
+    const threadsHidden = await threadList(bobToken);
+    const threadHiddenPage = await call("POST", CHANNEL_ROUTES.read, {
+      ...threaded,
+      token: bobToken,
+      json: { channelId: threadId },
+    });
+    const threadHiddenRename = await threadCommand(bobToken, { type: "rename", threadId, title: "Taken" });
+    const threadGone = await threadCommand(adaToken, { type: "delete", threadId });
+    check(
+      "a member with channel-threads-v1 makes, lists, writes and reads a channel thread, and a client without it gets 400",
+      threadOld.status === 400 &&
+        threadMade.status === 200 &&
+        isDeepStrictEqual(threadsSeen, [threadId]) &&
+        threadSent.status === 200 &&
+        list(field(threadPage.body, "messages")).length === 1,
+      [summary(threadOld), summary(threadMade), threadsSeen, summary(threadSent), summary(threadPage)],
+    );
+    check(
+      "a thread is in no channel list, for a new and for a released client",
+      !newList.includes(threadId) && !oldList.includes(threadId) && oldList.includes(workChannel.id),
+      [newList, oldList],
+    );
+    check(
+      "a thread needs a title, and only an admin deletes one",
+      threadBad.status === 400 && threadDelete.status === 403 && threadGone.status === 200,
+      [summary(threadBad), summary(threadDelete), summary(threadGone)],
+    );
+    check(
+      "a member who sees no agent of the channel cannot list, read or rename its threads",
+      threadsHidden.length === 0 && threadHiddenPage.status === 404 && threadHiddenRename.status === 404,
+      [threadsHidden, summary(threadHiddenPage), summary(threadHiddenRename)],
+    );
     const historyUse = { ...use, capabilities: [...pictured, CHAT_HISTORY_CAPABILITY] };
     type WorkCommand<T = ChannelCommand> = T extends ChannelCommand ? Omit<T, "operationId" | "channelId"> : never;
     const workCommand = (token: typeof bobToken, json: WorkCommand & { operationId?: string }) =>

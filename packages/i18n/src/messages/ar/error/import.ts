@@ -55,6 +55,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "كل أسماء الملفات في التصدير مسارات كاملة في الكمبيوتر، لذا لا يمكن استيراد أي شيء. أنشئ التصدير مرة أخرى باستخدام وكيل التصدير في OpenBot.",
+  "error.import.transferChannelThreadsLeftOut": "لا تُنقل سلاسل {name}. تُنقل دردشتها الرئيسية فقط.",
   "error.import.transferFoldersLeftOut": "تُترك مجلدات مثل node_modules و.venv و.git خارج ملفات مساحة العمل.",
   "error.import.empty": "التصدير فارغ.",
   "error.import.remoteZipTooLarge": "للاستيراد إلى خادم منضم إليه، يجب أن يكون التصدير ملف .zip بحجم أقل من 100 MB.",

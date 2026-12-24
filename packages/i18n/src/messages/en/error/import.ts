@@ -50,6 +50,7 @@ export const messages = defineMessages("error.import", {
   },
   "error.import.onlyFullPaths":
     "All file names in the export are full computer paths, so nothing can be imported. Make the export again with the OpenBot export agent.",
+  "error.import.transferChannelThreadsLeftOut": "The threads of {name} are not moved. Its main chat is.",
   "error.import.transferFoldersLeftOut":
     "Folders such as node_modules, .venv and .git are left out of the workspace files.",
   "error.import.empty": "The export is empty.",

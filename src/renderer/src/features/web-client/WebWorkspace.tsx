@@ -78,6 +78,7 @@ import { CHANNEL_BROWSER_CAPABILITY } from "@openbot/contracts/team-protocol/cha
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
+import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { CHAT_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/chat-history-v1";
 import {
   CLAUDE_USER_SETUP_ROUTES,
@@ -161,7 +162,7 @@ import { WHATSAPP_AGENT_CONNECTOR_CAPABILITY } from "@openbot/contracts/team-pro
 import { WHATSAPP_CONNECTOR_CAPABILITY } from "@openbot/contracts/team-protocol/whatsapp-connector-v1";
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { runTeamEffect } from "@openbot/team-client";
-import { channelForThread } from "@openbot/team-client/channel-notifications";
+import { eventChannelIn, withSideThreadSummaries } from "@openbot/team-client/channel-notifications";
 import { createVisibleMessageSearch } from "@openbot/team-client/conversation-visibility";
 import {
   type FollowUpCapability,
@@ -388,8 +389,10 @@ import { createRemoteAgentAdmin, updateRemoteAgent } from "../agents/remote-agen
 import type { ServerBrowserProfilesOptions } from "../browser/ServerBrowserProfilesPanel";
 import { createBrowserProfilesStore } from "../browser/stores/browser-profiles-store";
 import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
-import { createChannelConversation } from "../channels/channel-conversation";
+import { type ChannelConversationEnvironment, createChannelConversation } from "../channels/channel-conversation";
 import { readChannelSelection, writeChannelSelection } from "../channels/channel-selection";
+import { createChannelThreadTabs } from "../channels/channel-thread-tabs";
+import { sidebarChannelThreads, withThreadActivity } from "../channels/channel-threads";
 import { ChannelsControllerProvider } from "../channels/channels-context";
 import { createChannelsController } from "../channels/channels-controller";
 import { globalSearchChannels } from "../channels/global-search-channels";
@@ -515,6 +518,7 @@ import { workflowAgentProgress } from "../workflows/workflow-agent-progress";
 import { createWorkflowMediaCredits } from "../workflows/workflow-media-credits";
 import { createWrappedController } from "../wrapped/wrapped-controller";
 import { WebAgentSettings } from "./WebAgentSettings";
+import { WebChannel } from "./WebChannel";
 import { WebConnectComputer } from "./WebConnectComputer";
 import { WebServerOtherTab } from "./WebServerOtherTab";
 import { createWebAccountCalls } from "./web-account";
@@ -1109,8 +1113,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     onOpenChannel: (hostId, channelId) => void openNotifiedChannel(hostId, channelId),
     channelForThread: (hostId, threadId) =>
       hostId === workspace.state.host?.hostId
-        ? channelForThread(
-            untrack(() => channels.state.channels),
+        ? eventChannelIn(
+            untrack(() => withSideThreadSummaries(channels.state.channels, channels.state.threads)),
             threadId,
           )
         : null,
@@ -2697,6 +2701,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     },
     remote: () => true,
     supported: channelsSupported,
+    threadsSupported: () => workspace.state.capabilities.includes(CHANNEL_THREADS_CAPABILITY),
     deletionSupported: () => canAdministerServer(workspace.state.host?.role),
     taskCancelSupported: () => workspace.state.capabilities.includes(CHANNEL_TASK_CANCEL_CAPABILITY),
     taskRetrySupported: () => workspace.state.capabilities.includes(CHANNEL_TASK_RETRY_CAPABILITY),
@@ -2720,15 +2725,20 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       setMessageFocusRequest(null);
     },
     canMarkRead,
-    onList: (list, scope) => {
+    onList: (list, scope, threads) => {
       const hostId = workspace.state.host?.hostId;
       const previous = channelBaseline?.scope === scope ? channelBaseline.channels : null;
-      channelBaseline = { scope, channels: list };
+      const withThreads = withSideThreadSummaries(list, threads);
+      channelBaseline = { scope, channels: withThreads };
       if (hostId) {
-        notifyChannelReplies(hostId, previous, list);
+        notifyChannelReplies(hostId, previous, withThreads);
         saveRemoteFrameChannels(props.accountId, hostId, list);
       }
     },
+  });
+  const channelThreadTabs = createMemo(() => {
+    const hostId = workspace.state.host?.hostId;
+    return hostId ? untrack(() => createChannelThreadTabs(channels, hostId)) : undefined;
   });
   onCleanup(
     workspace.onHostEvent((event) => {
@@ -3030,7 +3040,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   });
   const sidebarChannelWaitStates = createMemo(() =>
     sidebarChannelWaits({
-      channels: channelsListed() ? channels.state.channels : [],
+      channels: channelsListed() ? withThreadActivity(channels.state.channels, channels.state.threads) : [],
       prompts: workspace.state.prompts,
       takeovers: workspace.state.takeovers,
       approvals: workspace.state.approvals,
@@ -3416,6 +3426,48 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         current.tabs.startNew(agentId);
       },
     });
+  });
+  const channelEnvironment: Omit<ChannelConversationEnvironment, "channelId"> = {
+    isOwnSender: (senderId) =>
+      isReaderAuthor(senderId, {
+        memberId: workspace.state.memberId,
+        accountUserId: props.accountId,
+        onOwnComputer: false,
+      }),
+    connectionReady: () => workspace.state.status === "online",
+    routines: {
+      localHost: () => false,
+      onceSchedule: routinesOnceEnabled,
+      eventsServerId: () => undefined,
+      routineRecovery: () => false,
+      webhookTests: () => false,
+      webhookSenderSecret: () => false,
+      webhookDomain: () => false,
+    },
+    approvals: () => workspace.state.approvals,
+    takeovers: () => workspace.state.takeovers,
+    prompts: () => workspace.state.prompts,
+    pausedAgentIds,
+    usageLimits: () => (usageLimitsShown() ? (hostUsageLimits()?.usageLimits() ?? {}) : {}),
+  };
+  const channelThreadsInput = () => {
+    const tabs = channelThreadTabs();
+    return tabs ? { channels, tabs, waits: threadWaits } : undefined;
+  };
+  const sidebarChannelThreadModel = createMemo(() => {
+    const input = channelThreadsInput();
+    const model =
+      input &&
+      sidebarChannelThreads({ ...input, activeChannelId: () => (tasksOpen() ? null : channels.openChannelId()) });
+    if (!model) return undefined;
+    return {
+      ...model,
+      onOpen: (_channelId: string, threadId: string) => openChannel(threadId),
+      onNew: (channelId: string) => {
+        openChannel(channelId);
+        channels.startThread(channelId);
+      },
+    };
   });
   const threads = createMemo((): ConversationThreads | undefined => {
     const agent = workspace.selected();
@@ -4374,7 +4426,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       agentsConnecting={!noHost() && !workspace.state.agentsLoaded}
                       channels={sidebarChannels().filter((channel) => !channel.archived)}
                       deletedChannels={sidebarChannels().filter((channel) => channel.archived)}
-                      activeChannelId={tasksOpen() ? null : channels.state.selectedId}
+                      activeChannelId={tasksOpen() ? null : channels.openChannelId()}
                       onSelectChannel={openChannel}
                       onEditChannel={(id) => openChannel(id, true)}
                       onDeleteChannel={channels.deletionSupported() ? channels.remove : undefined}
@@ -4425,6 +4477,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       agents={workspace.profiles()}
                       activeAgentId={sidebarActiveAgentId()}
                       agentThreads={sidebarThreads()}
+                      channelThreads={sidebarChannelThreadModel()}
                       people={[]}
                       directThreads={[]}
                       activeDirectMemberId={null}
@@ -5070,38 +5123,21 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                 />
               </Show>
               <Show when={!tasksOpen() && !agentFormOpen() && channelOpen()}>
-                <Show when={channels.state.selectedId} keyed>
-                  {(channelId) => {
-                    const isOwnSender = (senderId: string) =>
-                      isReaderAuthor(senderId, {
-                        memberId: workspace.state.memberId,
-                        accountUserId: props.accountId,
-                        onOwnComputer: false,
-                      });
-                    const channelView = createChannelConversation({
-                      channelId,
-                      isOwnSender,
-                      connectionReady: () => workspace.state.status === "online",
-                      routines: {
-                        localHost: () => false,
-                        onceSchedule: routinesOnceEnabled,
-                        eventsServerId: () => undefined,
-                        routineRecovery: () => false,
-                        webhookTests: () => false,
-                        webhookSenderSecret: () => false,
-                        webhookDomain: () => false,
-                      },
-                      approvals: () => workspace.state.approvals,
-                      takeovers: () => workspace.state.takeovers,
-                      prompts: () => workspace.state.prompts,
-                      pausedAgentIds,
-                      usageLimits: () => (usageLimitsShown() ? (hostUsageLimits()?.usageLimits() ?? {}) : {}),
-                    });
+                <WebChannel
+                  channels={channels}
+                  tabs={channelThreadTabs()}
+                  waits={threadWaits}
+                  environment={channelEnvironment}
+                >
+                  {(channelId, channelThreads) => {
+                    const channelView = createChannelConversation({ ...channelEnvironment, channelId });
+                    const { isOwnSender } = channelEnvironment;
                     return (
                       <Conversation
                         runtime={runtime}
                         appSettingOpener={webSettingOpener}
                         channel={channelView.source}
+                        threads={channelThreads()}
                         notice={<ChannelErrorNotice />}
                         connectors={connectors}
                         onOpenMarketplaceApp={openSuggestedApp}
@@ -5198,7 +5234,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       />
                     );
                   }}
-                </Show>
+                </WebChannel>
               </Show>
               <Show when={!agentFormOpen() && !channelOpen() && noHost()}>
                 <WebConnectComputer

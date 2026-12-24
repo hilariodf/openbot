@@ -127,7 +127,8 @@ export function emptyInstanceTransferService(
     importTransferHistory: (_input, _readerId) => Effect.die(unexpected("importTransferHistory")),
     channels: {
       store: {
-        ids: () => [],
+        threadIds: () => [],
+        listedIds: () => [],
         get: (_channelId) => {
           throw unexpected("channels.get");
         },

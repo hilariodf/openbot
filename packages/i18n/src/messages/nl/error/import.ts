@@ -53,6 +53,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Alle bestandsnamen in de export zijn volledige computerpaden, dus er kan niets worden geïmporteerd. Maak de export opnieuw met de OpenBot-exportagent.",
+  "error.import.transferChannelThreadsLeftOut": "De threads van {name} worden niet overgezet, alleen de hoofdchat.",
   "error.import.transferFoldersLeftOut":
     "Mappen zoals node_modules, .venv en .git worden weggelaten uit de werkruimtebestanden.",
   "error.import.empty": "De export is leeg.",

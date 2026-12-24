@@ -48,6 +48,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "匯出中的所有檔名都是完整的電腦路徑，因此無法匯入任何內容。請使用 OpenBot 匯出助手重新匯出。",
+  "error.import.transferChannelThreadsLeftOut": "{name} 的討論串不會轉移，只轉移其主聊天。",
   "error.import.transferFoldersLeftOut": "node_modules、.venv 和 .git 等資料夾不會包含在工作區檔案中。",
   "error.import.empty": "該匯出檔案是空的。",
   "error.import.remoteZipTooLarge": "要匯入到已加入的伺服器，匯出檔案必須是 100 MB 以內的 .zip。",

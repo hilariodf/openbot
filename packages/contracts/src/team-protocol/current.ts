@@ -128,6 +128,7 @@ import { CHANNEL_TASK_STARTS_CAPABILITY } from "./channel-task-starts-v1";
 import { CHANNEL_TASK_WAITS_CAPABILITY } from "./channel-task-waits-v1";
 import { CHANNEL_TASK_WAITS_V2_CAPABILITY } from "./channel-task-waits-v2";
 import { CHANNEL_TASK_WAITS_V3_CAPABILITY } from "./channel-task-waits-v3";
+import { CHANNEL_THREADS_CAPABILITY } from "./channel-threads-v1";
 import { CHAT_COLORS_CAPABILITY } from "./chat-colors-v1";
 import { CHAT_HISTORY_CAPABILITY } from "./chat-history-v1";
 import { CLAUDE_API_KEY_CAPABILITY } from "./claude-api-key-v1";
@@ -560,6 +561,7 @@ export {
   CHANNEL_TASK_WAITS_CAPABILITY,
   CHANNEL_TASK_WAITS_V2_CAPABILITY,
   CHANNEL_TASK_WAITS_V3_CAPABILITY,
+  CHANNEL_THREADS_CAPABILITY,
   CHAT_COLORS_CAPABILITY,
   CHAT_HISTORY_CAPABILITY,
   COMPUTER_ACTIVITY_CAPABILITY,
@@ -1262,6 +1264,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [MEMBER_ACCOUNT_USAGE_CAPABILITY, V10],
   [TEAM_USAGE_MONEY_CAPABILITY, V10],
   [AGENT_SKILL_LIMIT_CAPABILITY, V10],
+  [CHANNEL_THREADS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

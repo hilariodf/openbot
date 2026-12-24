@@ -121,6 +121,7 @@ export interface SidebarProps {
   onRestoreAgent?: ((agentId: string) => void) | undefined;
   onNewAgentThread?: ((agentId: string) => void) | undefined;
   agentThreads?: SidebarAgentThreads | undefined;
+  channelThreads?: SidebarAgentThreads | undefined;
   onOpenAgentWindow?: ((agentId: string) => void) | undefined;
   windowAgentIds?: ReadonlySet<string> | undefined;
   compact: boolean;

@@ -534,13 +534,14 @@ export class ChannelHistory {
       const dependencies = yield* ChannelHistoryDependencies;
       const characterBudget = Math.min(CONTEXT_CHARACTERS, requestedBudget);
       const channel = yield* channelSync(() => dependencies.store.get(task.channelId));
+      const channelName = yield* channelSync(() => dependencies.store.channelName(channel.id));
       const summary = yield* channelSync(() => dependencies.store.summary(channel.id));
       const conversation = yield* channelSync(() =>
         recentConversation(dependencies.store, channel.id, summary.throughSequence),
       );
       const { reset } = conversation;
       let { recent } = conversation;
-      const memories = yield* channelSync(() => dependencies.memories.list(channel.id));
+      const memories = yield* channelSync(() => dependencies.memories.list(channel.parentChannelId ?? channel.id));
       const { request, origin, answered, sources, sourceMessages } = yield* channelSync(() =>
         taskMessages(dependencies.store, channel.id, reset, task),
       );
@@ -658,7 +659,8 @@ export class ChannelHistory {
       const transcriptCharacters = Math.floor(characterBudget * TRANSCRIPT_SHARE);
       const channelBlock = {
         id: channel.id,
-        name: channel.name,
+        name: channelName,
+        ...(channel.parentChannelId ? { thread: channel.name } : {}),
         title: channel.title,
         instructions: channel.instructions,
         members: channel.members,

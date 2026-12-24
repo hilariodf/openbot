@@ -73,6 +73,7 @@ import {
   laterSentChannelMessageId,
   sentChannelMessageId,
 } from "../channels/channel-conversation-rows";
+import { withThreadRequests } from "../channels/channel-threads";
 import { useChannels } from "../channels/channels-context";
 import { browserSecretVault } from "../conversation/browser-secret-vault";
 import { useConversation } from "../conversation/conversation-context";
@@ -273,7 +274,12 @@ function createServerDock(serverId: string, options: { readWhenHidden: boolean }
 
   const shownAgents = createMemo(() => agentList().filter((agent) => !userHiddenAgentIds().has(agent.id)));
   const shownChannels = createMemo(() =>
-    channels.supported() ? channels.state.channels.filter((channel) => !channel.archived) : [],
+    channels.supported()
+      ? withThreadRequests(
+          channels.state.channels.filter((channel) => !channel.archived),
+          channels.state.threads,
+        )
+      : [],
   );
   const channelWaits = createMemo(() => {
     const prompts = Object.values(pendingPrompts());

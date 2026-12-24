@@ -36,7 +36,7 @@ import type {
 import { agentSkillsMode } from "../installed-skills-source";
 import { decodedPath, SHARED_FOLDER_PATH } from "../message-image-files";
 import { filePreviewQuoteId } from "../quoted-text";
-import { conversationOwnerId } from "./composer-store";
+import { panelOwnerId } from "./composer-store";
 
 const { t, errorMessage } = currentText();
 
@@ -168,12 +168,12 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   const channel = untrack(() => deps.props.channel);
   const activeRightPanel = createMemo<RightPanelMode>(() => {
     if (channel?.readOnly()) return "none";
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     return agentId ? (deps.rightPanels()[agentId] ?? "none") : "none";
   });
   const { panels, setPanels } = deps;
   const sidePanel = (): SidePanelState => {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     return (agentId && panels.side[agentId]) || SIDE_PANEL_EMPTY;
   };
   const sidePanelOpen = () => isSidePanelMode(activeRightPanel());
@@ -183,11 +183,11 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     });
   }
   function setSidePanelMaximized(maximized: boolean) {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (agentId) updateSidePanel(agentId, (state) => ({ ...state, maximized }));
   }
   function removeSidePanelPane(pane: SidePanelPane): SidePanelPane | null {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return null;
     const state = panels.side[agentId] ?? SIDE_PANEL_EMPTY;
     const index = state.panes.indexOf(pane);
@@ -203,7 +203,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     return selected;
   }
   function removeSidePanelFile(key: string): string | null {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return null;
     const state = panels.side[agentId] ?? SIDE_PANEL_EMPTY;
     const index = state.files.findIndex((item) => item.key === key);
@@ -219,7 +219,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function moveSidePanelFile(key: string, index: number) {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return;
     updateSidePanel(agentId, (state) => {
       const file = state.files.find((item) => item.key === key);
@@ -230,7 +230,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     });
   }
   const sideSplits = (): readonly SideSplitState[] => {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     return (agentId && !channel?.readOnly() && panels.splits[agentId]) || NO_SPLITS;
   };
   const paneSplit = (pane: SidePanelPane) => sideSplits().some((group) => group.panes.includes(pane));
@@ -281,7 +281,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     if (pane === "browser" && isBrowserScreenMode(current)) returnFromBrowserScreen(agentId, pane);
     else if (!isSidePanelMode(current)) showInMainGroup(mainGroupMode(agentId), agentId, pane === "settings");
   }
-  function removeSplitPane(pane: SidePanelPane, agentId = conversationOwnerId(deps.props)): void {
+  function removeSplitPane(pane: SidePanelPane, agentId = panelOwnerId(deps.props)): void {
     if (!agentId) return;
     if (pane === "settings") clearSettingsRequests(agentId);
     updateSplits(agentId, (groups) => groups.map((group) => withoutPane(group, pane)));
@@ -295,7 +295,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     };
   }
   function moveSidePanelPane(pane: SidePanelPane, target: SidePanelTarget) {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return;
     const groups = panels.splits[agentId] ?? NO_SPLITS;
     const from = splitIndex(agentId, pane);
@@ -335,18 +335,17 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   const settingsOpen = () => paneShown("settings");
   const filesOpen = () => paneShown("files");
   const panelSubagentId = (): string | null => {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     return agentId ? (panels.subagents[agentId] ?? null) : null;
   };
   const panelThreadId = (): string | null => {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     return agentId ? (panels.threads[agentId] ?? null) : null;
   };
   const filePreviewOpen = () =>
-    activeRightPanel() === "file-preview" &&
-    deps.sidebarFilePreview()?.ownerAgentId === conversationOwnerId(deps.props);
+    activeRightPanel() === "file-preview" && deps.sidebarFilePreview()?.ownerAgentId === panelOwnerId(deps.props);
 
-  function setActiveRightPanel(mode: RightPanelMode, agentId = conversationOwnerId(deps.props)) {
+  function setActiveRightPanel(mode: RightPanelMode, agentId = panelOwnerId(deps.props)) {
     if (mode === "browser-expanded" && deps.browserWindowOpen()) {
       void conversationRuntime(deps.props).browser.focusWindow();
       return;
@@ -354,7 +353,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     showRightPanel(mode, agentId);
   }
 
-  function showRightPanel(mode: RightPanelMode, agentId = conversationOwnerId(deps.props)) {
+  function showRightPanel(mode: RightPanelMode, agentId = panelOwnerId(deps.props)) {
     if (!agentId) return;
     if (mode === "browser-pip") deps.setBrowserWindowOpen(false);
     if (mode !== "file-preview") deps.invalidateFilePreviewGeneration();
@@ -395,13 +394,13 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function openMeetTranscript(id: string, createdAt: string | undefined): void {
-    const owner = conversationOwnerId(deps.props);
+    const owner = panelOwnerId(deps.props);
     if (!owner) return;
     updateSidePanel(owner, (state) => ({ ...state, transcript: { id, createdAt } }));
     setActiveRightPanel("transcript", owner);
   }
   function openSubagentPanel(subagentId: string): void {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return;
     setPanels((draft) => {
       draft.subagents[agentId] = subagentId;
@@ -410,7 +409,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function openPanelThread(threadId: string): void {
-    const agentId = conversationOwnerId(deps.props);
+    const agentId = panelOwnerId(deps.props);
     if (!agentId) return;
     setPanels((draft) => {
       draft.threads[agentId] = threadId;
@@ -500,7 +499,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   async function previewAttachment(attachment: AttachmentSummary, place: FileTabPlace = "tab") {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     if (!ownerAgentId || !canPreviewAttachment(attachment)) return;
     const threadId = openingThreadId;
     const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
@@ -508,8 +507,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     clearFileError(target, threadId);
     try {
       const preview = await (deps.props.runtime?.previewAttachment?.(attachment) ?? attachmentFilePreview(attachment));
-      if (generation !== deps.currentFilePreviewGeneration() || conversationOwnerId(deps.props) !== ownerAgentId)
-        return;
+      if (generation !== deps.currentFilePreviewGeneration() || panelOwnerId(deps.props) !== ownerAgentId) return;
       showSidebarFile({ ownerAgentId, threadId, source: { kind: "attachment", attachment }, preview }, place);
     } catch (error) {
       if (generation !== deps.currentFilePreviewGeneration()) return;
@@ -530,7 +528,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       };
     },
     target: () => {
-      const agentId = conversationOwnerId(deps.props);
+      const agentId = panelOwnerId(deps.props);
       return agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined;
     },
     onError: (error, target) => deps.setComposerError(errorMessage(error, t("attachment.error.open")), target),
@@ -589,7 +587,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   function fileRequest(ownerId: string) {
     const generation = deps.nextFilePreviewGeneration();
     const active = () => scopeActive() && deps.currentFilePreviewGeneration() === generation;
-    const belongsToView = () => active() && conversationOwnerId(deps.props) === ownerId;
+    const belongsToView = () => active() && panelOwnerId(deps.props) === ownerId;
     function accepts(file: FilePreview): boolean {
       if (belongsToView()) return true;
       releaseFilePreviewPage(file.pageUrl);
@@ -605,7 +603,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     cutPath?: string,
     copyWhenMissing?: AttachmentSummary,
   ) {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     if (!ownerAgentId) return;
     const threadId = openingThreadId;
     const serverId = deps.props.server?.id ?? "local";
@@ -626,7 +624,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           const showError = () => {
             if (!request.active()) return;
             if (next) {
-              if (conversationOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, next);
+              if (panelOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, next);
             } else {
               showFileError(filePreviewError(error, path), target, threadId);
               fileTabReadFailed(place);
@@ -661,7 +659,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     fallback?: () => void,
     lookup: WorkspaceLinkLookup = {},
   ) {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     if (!agentId || !ownerAgentId) return;
     const threadId = openingThreadId;
     const copy = attachment && (() => openAttachedCopy(attachment, place));
@@ -747,7 +745,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function openWorkspaceFolder(path: string, agentId = previewWorkspaceAgentId(), place: FileTabPlace = "here") {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     if (!agentId || !ownerAgentId) return;
     const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
     const generation = deps.nextFilePreviewGeneration();
@@ -756,8 +754,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       .agent.listWorkspaceDirectory({ agentId, path })
       .then(
         (directory) => {
-          if (generation !== deps.currentFilePreviewGeneration() || conversationOwnerId(deps.props) !== ownerAgentId)
-            return;
+          if (generation !== deps.currentFilePreviewGeneration() || panelOwnerId(deps.props) !== ownerAgentId) return;
           showWorkspaceFolder(ownerAgentId, agentId, path, directory, place);
         },
         (error) => {
@@ -827,7 +824,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function openSidePanelFile(key: string) {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     const tab = sidePanel().files.find((item) => item.key === key);
     if (!ownerAgentId || !tab) return;
     const shown = deps.sidebarFilePreview();
@@ -996,7 +993,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function downloadMessageImageFile(file: MessageImageFile, agentId: string | undefined) {
-    const ownerAgentId = conversationOwnerId(deps.props);
+    const ownerAgentId = panelOwnerId(deps.props);
     if (!ownerAgentId) return;
     const target = { agentId: ownerAgentId, serverId: deps.props.server?.id ?? "local" };
     const agent = conversationRuntime(deps.props).agent;

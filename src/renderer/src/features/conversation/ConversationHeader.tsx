@@ -54,9 +54,10 @@ export function ConversationHeader() {
   const runningThreads = () => props.threads?.running ?? 0;
   const openMainChat = () => {
     const header = props.threads?.header;
-    return header && sideThreadOpen() ? () => header.onOpen(MAIN_THREAD_ID) : undefined;
+    return header && !mainShown() ? () => header.onOpen(MAIN_THREAD_ID) : undefined;
   };
-  const titleSelected = () => (props.threads ? !sideThreadOpen() : undefined);
+  const mainShown = () => (channel ? props.threads?.header.activeId === MAIN_THREAD_ID : !sideThreadOpen());
+  const titleSelected = () => (props.threads ? mainShown() : undefined);
   const viewTaskId = () => (sideThreadOpen() ? (props.threads?.open?.id ?? DRAFT_THREAD_ID) : undefined);
   let pinOpens = 0;
   async function openPin(key: string): Promise<void> {
@@ -140,7 +141,15 @@ export function ConversationHeader() {
   return (
     <SharedConversationHeader
       agent={props.agent}
-      title={channel ? <channel.HeaderTitle onOpenSettings={() => setActiveRightPanel("settings")} /> : undefined}
+      title={
+        channel ? (
+          <channel.HeaderTitle
+            onOpenSettings={() => setActiveRightPanel("settings")}
+            onOpenChat={openMainChat()}
+            selected={titleSelected()}
+          />
+        ) : undefined
+      }
       onSettingsIntent={() => void loadAgentSettingsPanel()}
       onOpenSettings={() => setActiveRightPanel("settings")}
       onOpenChat={openMainChat()}

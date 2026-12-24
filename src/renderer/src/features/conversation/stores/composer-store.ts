@@ -32,6 +32,10 @@ export function conversationOwnerId(props: ConversationOwner): string | undefine
   return props.channel?.id ?? props.agent?.id;
 }
 
+export function panelOwnerId(props: ConversationProps): string | undefined {
+  return props.channel?.parentId ?? conversationOwnerId(props);
+}
+
 export function currentConversationTarget(props: ConversationProps): ConversationTarget | undefined {
   const agentId = conversationOwnerId(props);
   return agentId ? { agentId, serverId: props.server?.id ?? "local" } : undefined;

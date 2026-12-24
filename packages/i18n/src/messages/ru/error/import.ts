@@ -57,6 +57,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Все имена файлов в экспорте — полные пути на компьютере, поэтому ничего нельзя импортировать. Создайте экспорт заново с помощью агента экспорта OpenBot.",
+  "error.import.transferChannelThreadsLeftOut": "Ветки канала {name} не переносятся, только его основной чат.",
   "error.import.transferFoldersLeftOut":
     "Папки вроде node_modules, .venv и .git не входят в файлы рабочих пространств.",
   "error.import.empty": "Экспорт ничего не содержит.",

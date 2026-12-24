@@ -299,8 +299,8 @@ export interface ThreadWaits {
   takeovers: readonly BrowserTakeoverRequest[];
 }
 
-export function taskWaitsFor(task: AgentTask, waits: ThreadWaits): SidebarWaitReason | undefined {
-  if (taskApproval(task, waits.approvals) !== undefined) return "approval";
+export function taskWaitsFor(task: TaskThread, waits: ThreadWaits): SidebarWaitReason | undefined {
+  if (ofTaskThread(task, waits.approvals) !== undefined) return "approval";
   if (ofTaskThread(task, waits.prompts) !== undefined) return "question";
   if (ofTaskThread(task, waits.takeovers) !== undefined) return "takeover";
   return undefined;

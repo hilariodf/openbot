@@ -3537,7 +3537,7 @@ export async function createApplicationServices({
   const workflowFiles = createWorkflowFileExporter({
     agents: () => service.listAgents(),
     channelName: (channelId) =>
-      service.channels.store.ids().includes(channelId) ? service.channels.store.get(channelId).name : null,
+      service.channels.store.listedIds().includes(channelId) ? service.channels.store.get(channelId).name : null,
     attachment: (fileId) => mailbox.resolveAttachment(fileId).pipe(Effect.orElseSucceed(() => null)),
     timezone: () => serverTimezone.effective(),
     appVersion: app.getVersion(),

@@ -9,6 +9,7 @@ import { CHANNEL_BROWSER_CAPABILITY } from "@openbot/contracts/team-protocol/cha
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
+import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { CHAT_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/chat-history-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { CHANNELS_SYNC_COLLECTION } from "@openbot/contracts/team-protocol/sync-collections";
@@ -27,10 +28,17 @@ import { serverRoleCanAdminister } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 import { useWindowPage } from "../window/window-page-context";
 import { readChannelSelection, writeChannelSelection } from "./channel-selection";
+import { type ChannelThreadTabs, createChannelThreadTabs } from "./channel-thread-tabs";
 import { type ChannelsController, createChannelsController } from "./channels-controller";
 import { type ChannelsPort, channelsPort } from "./channels-port";
 
 const ChannelsContext = createContext<ChannelsController>(undefined, { name: "Channels" });
+
+const ChannelThreadTabsContext = createContext<ChannelThreadTabs>(undefined, { name: "ChannelThreadTabs" });
+
+export function useChannelThreadTabs(): ChannelThreadTabs {
+  return useContext(ChannelThreadTabsContext);
+}
 
 export function useChannels(): ChannelsController {
   try {
@@ -91,6 +99,7 @@ export function ChannelsProvider(props: ParentProps) {
     },
     remote: () => remoteServer() !== undefined,
     supported: () => activeServerSupportsCapability(CHANNEL_CHATS_CAPABILITY),
+    threadsSupported: () => activeServerSupportsCapability(CHANNEL_THREADS_CAPABILITY),
     deletionSupported: () => {
       const server = remoteServer();
       return !server || serverRoleCanAdminister(server);
@@ -133,7 +142,7 @@ export function ChannelsProvider(props: ParentProps) {
     window.openbot.agent.onSyncChanged((change) => {
       if (change.serverId !== selectionServerId) return;
       if (change.name === CHANNELS_SYNC_COLLECTION.name) {
-        void controller.refresh(undefined, false);
+        void controller.refresh(undefined, false, true, false);
         return;
       }
       const synced = parseSyncName(change.name);
@@ -144,5 +153,10 @@ export function ChannelsProvider(props: ParentProps) {
         void controller.changed(synced.param, false);
     }),
   );
-  return <ChannelsControllerProvider controller={controller}>{props.children}</ChannelsControllerProvider>;
+  const threadTabs = createChannelThreadTabs(controller, selectionServerId);
+  return (
+    <ChannelThreadTabsContext value={threadTabs}>
+      <ChannelsControllerProvider controller={controller}>{props.children}</ChannelsControllerProvider>
+    </ChannelThreadTabsContext>
+  );
 }

@@ -51,6 +51,8 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Dışa aktarmadaki tüm dosya adları tam bilgisayar yolları olduğu için hiçbir şey içe aktarılamaz. Dışa aktarmayı OpenBot dışa aktarma ajanıyla yeniden yapın.",
+  "error.import.transferChannelThreadsLeftOut":
+    "{name} kanalının mesaj dizileri taşınmaz, yalnızca ana sohbeti taşınır.",
   "error.import.transferFoldersLeftOut":
     "node_modules, .venv ve .git gibi klasörler çalışma alanı dosyalarının dışında bırakılır.",
   "error.import.empty": "Dışa aktarılan içerik boş.",

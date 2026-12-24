@@ -2566,7 +2566,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       agentRoutines: this.#routines,
       channelRoutines: this.#channelRoutines,
       agentExists: (agentId) => this.listAgents().some((agent) => agent.id === agentId),
-      channelExists: (channelId) => this.channels.store.exists(channelId),
+      channelExists: (channelId) =>
+        this.channels.store.exists(channelId) && this.channels.store.parentId(channelId) === channelId,
       channelRoutinesChanged: (channelId) => this.#emit({ type: "channel-routines-changed", channelId }),
       routinesHeld: () => this.#routineTimer.held,
     });
@@ -3529,7 +3530,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   sidebarChatIds(): Set<string> {
-    const ids = new Set(this.channels.store.ids());
+    const ids = new Set(this.channels.store.listedIds());
     for (const agent of withoutWorkflowBuilder(this.listAgents())) ids.add(agent.id);
     return ids;
   }
@@ -3827,7 +3828,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.channels.expireMessages(channelId, before, after, allowed),
         runsExpired: () => {
           for (const agentId of agentIds()) this.#emit({ type: "routines-changed", agentId });
-          for (const id of this.channels.store.ids()) this.#emit({ type: "channel-routines-changed", channelId: id });
+          for (const id of this.channels.store.listedIds())
+            this.#emit({ type: "channel-routines-changed", channelId: id });
         },
         savedFiles: () => this.#retentionOptions?.savedFiles() ?? new Set(),
         filesDeleted: () => this.#retentionOptions?.filesDeleted(),
@@ -7390,7 +7392,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   resolveChannelImage(channelId: string): ChannelImageFile | null {
     if (!this.channels.store.exists(channelId)) return null;
-    return this.channels.images.resolve(this.channels.store.get(channelId));
+    return this.channels.images.resolve(this.channels.store.get(this.channels.store.parentId(channelId)));
   }
 
   resolveAvatar(agentId: string): { path: string; mimeType: AvatarImageInput["mimeType"]; version: string } | null {

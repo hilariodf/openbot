@@ -153,6 +153,7 @@ const MARKER_ROW_KINDS: ReadonlySet<ChatActionMarkerModel["kind"]> = new Set([
   "no-answer",
   "model-switch",
   "channel-change",
+  "channel-routing",
   "vault-change",
   "context-reset",
   "sign-in-failure",
@@ -233,6 +234,11 @@ export interface AgentThreadQueue {
   onReorder: (deliveryIds: string[]) => void;
 }
 
+export interface AgentThreadChannel {
+  name: string;
+  member: (message: AgentMessage) => { id: string; name: string } | undefined;
+}
+
 export interface AgentThreadViewProps {
   readOnly?: boolean | undefined;
   routineTasks?: readonly AgentTask[] | undefined;
@@ -240,6 +246,7 @@ export interface AgentThreadViewProps {
   task: AgentTask | null;
   limit: number;
   agent: AgentProfile;
+  channel?: AgentThreadChannel | undefined;
   agents: AgentProfile[];
   messages: readonly AgentMessage[];
   skills?: InstalledSkill[] | undefined;
@@ -700,7 +707,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const placeholder = () => {
     if (props.task?.state === "closed") return t("conversation.threads.view.restorePlaceholder");
     return props.task
-      ? t("conversation.threads.view.placeholder", { name: props.agent.name })
+      ? t("conversation.threads.view.placeholder", { name: props.channel?.name ?? props.agent.name })
       : t("conversation.threads.view.newPlaceholder", { name: props.agent.name });
   };
   const voicePhase = () => props.voice?.phase ?? "idle";
@@ -725,10 +732,12 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   };
   const author = (message: AgentMessage): ChatMessageAuthor => {
     if (message.meetSpeaker) return { kind: "member", name: message.meetSpeaker, avatarSeed: message.meetSpeaker };
+    const member = props.channel?.member(message);
+    if (member) return { kind: "member", name: member.name, avatarSeed: member.id };
     if (message.author === "you")
       return ownMessageAuthor({
         name: t("chat.message.you"),
-        style: props.bubbleStyle ?? "classic",
+        style: props.channel ? "classic" : (props.bubbleStyle ?? "classic"),
         agent: props.agent,
         chatColor: undefined,
       });
@@ -940,7 +949,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       ? `meet:${message.meetSpeaker}`
       : message.author === "agent"
         ? `agent:${message.senderAgentId ?? props.agent.id}`
-        : message.author,
+        : (props.channel?.member(message)?.id ?? message.author),
     ...(message.createdAt === undefined ? {} : { createdAt: message.createdAt }),
     ...(message.turnId === undefined ? {} : { turnId: message.turnId }),
   });
@@ -972,6 +981,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }
     return ids;
   });
+  const showsAuthor = (message: AgentMessage) =>
+    message.meetSpeaker !== undefined ||
+    (props.channel !== undefined && author(message).kind !== "you" && !continuesRunIds().has(message.id));
   const [runOpeners, setRunOpeners] = createStore<Record<string, "agent" | "user">>({});
   const branchDividerId = createMemo(() => {
     const source = props.branchSource;
@@ -1312,7 +1324,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                         <ChatMessageRow
                           message={localizeTeammateAnswer(message(), teammateTurns(), t)}
                           author={author(message())}
-                          showAuthor={message().meetSpeaker ? true : undefined}
+                          showAuthor={showsAuthor(message()) ? true : undefined}
                           showFull={props.showFullMessage?.(message())}
                           agents={props.agents}
                           skills={props.skills}

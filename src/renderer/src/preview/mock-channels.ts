@@ -8,8 +8,10 @@ import type {
   ChannelPage,
   ChannelRoutine,
   ChannelRoutineRun,
+  ChannelSideThread,
   ChannelSummary,
   ChannelTask,
+  ChannelThreadCommand,
   CreateChannelMemoryInput,
   CreateChannelRoutineInput,
   DeleteChannelMemoryInput,
@@ -50,6 +52,10 @@ function storedLimits(channel: Channel | undefined): Pick<Channel, "parallelLimi
   };
 }
 
+function isListed(channel: Channel): boolean {
+  return channel.parentChannelId === undefined;
+}
+
 export interface MockChannelSeed {
   channel: Channel;
   messages: ChannelMessage[];
@@ -77,7 +83,7 @@ export function createMockChannels(
   };
   return {
     listChannels: async (): Promise<ChannelSummary[]> =>
-      [...channels.values()].map((channel) => {
+      [...channels.values()].filter(isListed).map((channel) => {
         const latest = (messages.get(channel.id) ?? []).at(-1);
         return {
           ...structuredClone(channel),
@@ -92,6 +98,54 @@ export function createMockChannels(
             : null,
         };
       }),
+    listChannelThreads: async (): Promise<ChannelSideThread[]> =>
+      [...channels.values()].flatMap((channel) => {
+        const { id, name, parentChannelId, archived, createdAt } = channel;
+        if (!parentChannelId) return [];
+        const latest = (messages.get(id) ?? []).at(-1);
+        const work = tasks.get(id) ?? [];
+        return [
+          {
+            id,
+            parentChannelId,
+            title: name,
+            archived,
+            createdAt,
+            updatedAt: latest?.message.createdAt ?? createdAt,
+            unreadCount: 0,
+            activeTasks: work.filter((task) => task.state === "running").length,
+            openTasks: 0,
+            lastMessage: null,
+            threads: [],
+          },
+        ];
+      }),
+    channelThreadCommand: async (input: ChannelThreadCommand): Promise<void> => {
+      const { threadId } = input;
+      if (input.type === "create") {
+        const parent = requireChannel(input.channelId);
+        channels.set(threadId, {
+          ...structuredClone(parent),
+          id: threadId,
+          name: input.title,
+          parentChannelId: parent.id,
+          revision: 1,
+          createdAt: new Date().toISOString(),
+        });
+      } else if (input.type === "delete") {
+        channels.delete(threadId);
+        messages.delete(threadId);
+        tasks.delete(threadId);
+      } else {
+        const thread = requireChannel(threadId);
+        channels.set(threadId, {
+          ...thread,
+          revision: thread.revision + 1,
+          ...(input.type === "rename" ? { name: input.title } : { archived: input.type === "archive" }),
+        });
+      }
+      changed(threadId, channels.get(threadId)?.revision ?? 0);
+    },
     readChannel: async ({ channelId }: { channelId: string }): Promise<ChannelPage> => ({
       channel: structuredClone(requireChannel(channelId)),
       messages: structuredClone(messages.get(channelId) ?? []),

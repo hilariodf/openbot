@@ -689,6 +689,38 @@ answer keeps its commentary, because a turn that answers and then calls a tool h
 The member packet and the `channel_assign` tool say to do the assignment alone, and to assign only when
 the person asks for another member or for help, or when a part clearly needs another member's role.
 
+### Channel side threads
+
+A channel can have side threads next to its main chat, as an agent has. The UI calls them threads. A
+side thread is a row of `projection_channels` whose `channel_json` has `parentChannelId`, so it needs no
+migration: its messages, tasks, assignments, read positions, summaries and agent contexts are keyed by
+channel ID, as those of a channel are. The row keeps only its title (`name`), archived state, revision and
+creation time. `ChannelStore` adds the members, the lead, the instructions, the folders and the other
+settings of the parent when it reads the row. A change of the parent thus applies to each thread, and
+`ChannelService` refuses a settings change of a thread. Archive, restore and delete of a channel also
+do the same to its threads. A thread that a person archived before the channel stays archived.
+
+- `ChannelStore.ids()` gives all rows, for retention, scheduling and restart recovery. `listedIds()`,
+  `list()` and `summaries()` give ordinary channels only. Use `ids()` only for work that must reach
+  threads too.
+- One agent can work in the main chat and in several threads at the same time, up to "Parallel threads
+  per agent". Each thread has its own agent context. The context packet names the parent channel and
+  the thread title. Channel memories, routines and the settings tools of an agent act on the parent.
+- The first message makes the thread and gives it its title (`channelThreadTitle`). A tab that has no
+  message yet exists only on that device.
+- An event or a notification of a thread names the parent channel and the thread (`sideThreadId`), so a
+  view that does not know threads opens the channel.
+- `channel-threads-v1` adds `POST /v1/channel-threads/list` and `/v1/channel-threads/command` (create,
+  rename, archive, restore, delete). A member who sees the channel can use them, but only an owner or an
+  admin can delete. Messages go through the channel routes with the thread ID.
+- A client without the capability never gets a thread as a channel. The host puts the agent contexts of
+  the threads in `ChannelSummary.threads` of the parent, so the client shows their approvals and questions
+  in the channel. `createRemoteTeamPeer` sends the capability only for the web client: the phone app and the
+  browser extension have no thread view. Remove that filter for a client when it gets one.
+- An instance transfer does not carry the threads. The export says so for each channel that has some.
+
+`bun run test:channel-threads` checks the store, the service and the old-client view.
+
 ### How a channel keeps context
 
 `ChannelHistory.prepare` (`src/backend/channel-history.ts`) makes the packet of each turn.

@@ -57,6 +57,7 @@ export const messages = {
   },
   "error.import.onlyFullPaths":
     "Wszystkie nazwy plików w eksporcie to pełne ścieżki komputera, więc nie można nic zaimportować. Utwórz eksport ponownie za pomocą agenta eksportu OpenBot.",
+  "error.import.transferChannelThreadsLeftOut": "Wątki kanału {name} nie są przenoszone, tylko jego główny czat.",
   "error.import.transferFoldersLeftOut":
     "Foldery takie jak node_modules, .venv i .git są pomijane w plikach obszaru roboczego.",
   "error.import.empty": "Eksport jest pusty.",

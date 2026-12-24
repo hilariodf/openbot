@@ -254,7 +254,8 @@ interface InstanceTransferAgents extends TransferPreferenceAgents, TransferHisto
   deleteAgent(agentId: string): Effect.Effect<void, unknown>;
   channels: TransferChannelHistory & {
     store: {
-      ids(): string[];
+      listedIds(): string[];
+      threadIds(channelId: string): string[];
       get(channelId: string): Channel;
     };
     images: { resolve(channel: Channel): { path: string; mimeType: AvatarImageInput["mimeType"] } | null };
@@ -624,8 +625,10 @@ export class InstanceTransferService {
         ...(exported.files.length > 0 ? { files: exported.files } : {}),
       };
     });
-    for (const channelId of channelPort.store.ids()) {
+    for (const channelId of channelPort.store.listedIds()) {
       const channel = channelPort.store.get(channelId);
+      if (channelPort.store.threadIds(channelId).length > 0)
+        warnings.push(sourceText("error.import.transferChannelThreadsLeftOut", { name: channel.name }));
       const members = channel.members.flatMap((member) => keys.get(member.agentId) ?? []);
       if (members.length === 0) continue;
       if (channels.length === TRANSFER_CHANNELS) {

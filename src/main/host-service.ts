@@ -12,6 +12,7 @@ import type {
   AvatarImageInput,
   BranchAgentTaskInput,
   CentralAuthUser,
+  ChannelSideThread,
   ChannelSummary,
   ConfigureHostInput,
   ConversationMessageSender,
@@ -2419,10 +2420,16 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#options.channels?.store.list(this.channelActor().id, true) ?? [];
   }
 
-  channelForThread(threadId: string): { id: string; name: string } | null {
+  channelForThread(threadId: string): { id: string; name: string; sideThreadId?: string } | null {
     const store = this.#options.channels?.store;
     const channelId = store?.channelForThread(threadId);
-    return store && channelId ? { id: channelId, name: store.get(channelId).name } : null;
+    if (!store || !channelId) return null;
+    const id = store.parentId(channelId);
+    return { id, name: store.channelName(channelId), ...(id === channelId ? {} : { sideThreadId: channelId }) };
+  }
+
+  listChannelThreads(): ChannelSideThread[] {
+    return this.#options.channels?.store.sideThreads(this.channelActor().id, true) ?? [];
   }
 
   formerMemberIds(): string[] {

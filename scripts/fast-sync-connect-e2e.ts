@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { AGENT_SKILL_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-skill-limit-v1";
+import { CHANNEL_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-threads-v1";
 import {
   TEAM_WEB_CLIENT_PROTOCOL,
   teamCapabilitiesForProtocol,
@@ -205,6 +207,11 @@ function requestPath(data: string): string | null {
   const frame = jsonRecord(data);
   if (frame?.type !== "request" || !isDynamicRecord(frame.payload)) return null;
   return isString(frame.payload.path) ? frame.payload.path : null;
+}
+
+function capabilityFrames(link: { toHost: readonly { data: string }[] }) {
+  const naming = (capability: string) => link.toHost.filter((frame) => frame.data.includes(`"${capability}"`)).length;
+  return { current: naming(AGENT_SKILL_LIMIT_CAPABILITY), channelThreads: naming(CHANNEL_THREADS_CAPABILITY) };
 }
 
 function requestHasCapabilities(data: string): boolean {
@@ -1045,7 +1052,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
         },
       },
     },
-    { clientKind: "phone" },
+    { clientKind: "phone", clientProtocol: TEAM_WEB_CLIENT_PROTOCOL },
   );
   link.holdConfirmation = true;
   const connected = await Promise.race([
@@ -1080,11 +1087,19 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
     hostDisconnects: link.hostDisconnects,
     states: updates.map((update) => update.state),
   };
+  await peer.execute({
+    id: "shared-early-read",
+    type: "request",
+    method: "GET",
+    path: TEAM_API_ROUTES.agents.all,
+    body: null,
+  });
+  const announced = capabilityFrames(link);
   await Promise.race([peer.dispose().catch(() => undefined), delay(SECURITY_WAIT_MS)]);
   await link.close();
   sharedLink = null;
   signal.stop(true);
-  return outcome;
+  return { ...outcome, capabilityFrames: announced };
 }
 
 async function measureSharedPeerTicketChange(host: HostContext, hostSignature: "valid" | "wrong") {
@@ -1271,6 +1286,7 @@ async function measureSharedPeerInlineCapabilities(host: HostContext) {
     readStatus: firstRead.status ?? null,
     rpcRequests: rpcRequests.length,
     requestsWithCapabilities: rpcRequests.filter((frame) => requestHasCapabilities(frame.data)).length,
+    capabilityFrames: capabilityFrames(link),
   };
   const request = (path: string) =>
     peer.execute({ id: randomUUID(), type: "request", method: "GET", path, body: null, timeoutMs: 600 });
@@ -1648,6 +1664,13 @@ try {
       sharedInlineCaps.rpcRequests === 1 &&
       sharedInlineCaps.requestsWithCapabilities === 0,
     JSON.stringify(sharedInlineCaps),
+  );
+  check(
+    "only the web client says that it shows channel threads, a phone does not",
+    sharedInlineCaps.capabilityFrames.channelThreads > 0 &&
+      sharedEarly.capabilityFrames.current > 0 &&
+      sharedEarly.capabilityFrames.channelThreads === 0,
+    JSON.stringify({ web: sharedInlineCaps.capabilityFrames, phone: sharedEarly.capabilityFrames }),
   );
   check(
     "fast reconnects do not subscribe twice",

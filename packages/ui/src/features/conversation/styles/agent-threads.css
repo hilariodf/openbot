@@ -45,7 +45,7 @@
 }
 
 .conversation-heading-group:has(.agent-threads-tabs, .agent-threads-header:not([data-mode="tabs"]))
-  .conversation-agent-title-room {
+  :is(.conversation-agent-title-room, .channel-header-title) {
   display: none;
 }
 

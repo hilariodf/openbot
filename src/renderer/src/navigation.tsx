@@ -211,7 +211,9 @@ const Navigation = createSimpleContext({
       if (entry.kind === "channel") {
         return (
           channels.supported() &&
-          channels.state.channels.some((channel) => channel.id === entry.id && !channel.archived)
+          channels.state.channels.some(
+            (channel) => channel.id === (channels.parentOf(entry.id) ?? entry.id) && !channel.archived,
+          )
         );
       }
       return peopleEnabled && directPeople().some((member) => member.id === entry.id);
@@ -220,7 +222,8 @@ const Navigation = createSimpleContext({
 
     const currentChat = (): ChatHistoryEntry | null => {
       if (agentSetupOpen()) return null;
-      const channelId = channels.state.selectedId;
+      const { selectedId, draft } = channels.state;
+      const channelId = draft?.id === selectedId ? channels.openChannelId() : selectedId;
       if (channelId) return { kind: "channel", id: channelId };
       const member = activeDirectMember();
       if (member) return { kind: "person", id: member.id };
