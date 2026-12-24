@@ -66,6 +66,7 @@ const WAYLAND_ENV = "CUA_DRIVER_RS_ENABLE_WAYLAND";
 const KEEP_DISPLAY_AWAKE_ENV = "CUA_DRIVER_KEEP_DISPLAY_AWAKE";
 const CLICK_HOLD_ENV = "CUA_DRIVER_CLICK_GAP_MS";
 const MAC_CLICK_HOLD_MS = "60";
+const SCRIPTS_OFF_ENV = "CUA_DRIVER_DISABLE_RUN_SCRIPT";
 
 const REQUIRED_PERMISSIONS: Readonly<Partial<Record<NodeJS.Platform, readonly MacPermissionId[]>>> = {
   darwin: ["screen-recording", "accessibility"],
@@ -161,6 +162,7 @@ export interface CuaDriverRuntimeOptions {
   hostBundleId: string;
   platform: NodeJS.Platform;
   drawsCursor?: boolean;
+  foregroundInput?: boolean;
   spawnProcess?: SpawnDriverProcess;
   onDiagnostic?: (message: string) => void;
   readPermissions?: (config: McpServerConfig, platform: NodeJS.Platform) => Promise<readonly ComputerUsePermission[]>;
@@ -304,7 +306,10 @@ export class CuaDriverRuntime {
       args: ["mcp", "--socket", tap ?? this.tapAddress()],
       env: [
         { key: EMBEDDED_ENV, value: "1" },
-        ...Object.entries(CUA_DRIVER_VENDOR_CALLS_OFF).map(([key, value]) => ({ key, value })),
+        ...Object.entries({
+          ...CUA_DRIVER_VENDOR_CALLS_OFF,
+          ...scriptEnvironment(this.#options.foregroundInput),
+        }).map(([key, value]) => ({ key, value })),
       ],
       envPassthrough: [...environmentPassthrough(this.#options.platform)],
       workingDirectory: "",
@@ -533,6 +538,7 @@ export class CuaDriverRuntime {
           [DRIVER_HOME_ENV]: this.#options.stateDirectory,
           ...waylandEnvironment(this.#options.platform),
           ...clickHoldEnvironment(this.#options.platform),
+          ...scriptEnvironment(this.#options.foregroundInput),
           ...(tapListening ? displayAwakeEnvironment(this.#options.platform) : {}),
         },
         stdio: ["pipe", "pipe", "pipe"],
@@ -876,6 +882,10 @@ function describe(error: unknown): string {
 
 function clickHoldEnvironment(platform: NodeJS.Platform): Record<string, string> {
   return platform === "darwin" ? { [CLICK_HOLD_ENV]: MAC_CLICK_HOLD_MS } : {};
+}
+
+function scriptEnvironment(foregroundInput = false): Record<string, string> {
+  return foregroundInput ? { [SCRIPTS_OFF_ENV]: "1" } : {};
 }
 
 function displayAwakeEnvironment(platform: NodeJS.Platform): Record<string, string> {
