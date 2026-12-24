@@ -197,16 +197,39 @@ const HERMES_FAILURES = [
   ["LARGE", "context_too_long"],
   ["PARTIAL_FAILURE", "provider_unavailable"],
   ["PLAN", "usage_limit"],
+  ["CREDITS", "billing"],
+  ["CREDITS_GUIDE", "billing"],
+  ["CREDITS_402", "billing"],
+  ["CREDITS_UNVERIFIED", "billing"],
+  ["CREDITS_AFTER_TEXT", "billing"],
+  ["CREDITS_LIMIT", "usage_limit"],
+  ["CREDITS_THEN_LIMIT", "usage_limit"],
+  ["CREDITS_THEN_LARGE", "context_too_long"],
+  ["CREDITS_MENTIONED", "provider_internal_error"],
   ["SECRET", "permission"],
   ["PRIOR", "provider_internal_error"],
   ["__proto__", "provider_internal_error"],
   ["unknown", "provider_internal_error"],
 ] as const;
 
+const HERMES_REPORTS_ONLY: ReadonlySet<string> = new Set([
+  "THROTTLED",
+  "TIMED",
+  "FILTERED",
+  "CREDITS",
+  "CREDITS_GUIDE",
+  "CREDITS_402",
+  "CREDITS_UNVERIFIED",
+  "CREDITS_LIMIT",
+  "CREDITS_THEN_LIMIT",
+]);
+
 const HERMES_REPLY_CASES = [
   ["DENIED", "permission"],
   ["LIMIT", "rate_limit"],
   ["BILLING", "billing"],
+  ["BILLING_404", "billing"],
+  ["BILLING_LIMIT", "usage_limit"],
   ["BUSY", "provider_unavailable"],
   ["QUOTED", null],
   ["FOLLOWUP", null],
@@ -943,16 +966,21 @@ try {
       assert.equal(result.error, turn.error, `${name}: the turn error.`);
     }
     let cause: string | null = null;
+    let reportOnly = false;
     hermesClient.on("notification", (n) => {
+      if (n.method === "item/completed" && getRecord(n.params, "item")?.failureReport === true) reportOnly = true;
       if (n.method === "error") cause = getString(n.params, "causeCode");
     });
     for (const [reason, expected] of HERMES_FAILURES) {
       cause = null;
+      reportOnly = false;
       const result = await runTurn(hermesClient, threadId, { text: `FAIL:${reason}`, timeoutMs: 10_000 });
       report.hermesFailures.push({ flavor: entry.name, reason, cause });
       assert.equal(result.status, "failed", reason);
       assert.equal(cause, expected, `${entry.name} ${reason}: ${result.error}`);
+      assert.equal(reportOnly, HERMES_REPORTS_ONLY.has(reason), `${entry.name} ${reason}: the reply is only a report.`);
       assert.ok(result.error);
+      if (reason.startsWith("CREDITS") && expected === "billing") assert.match(result.error, /HTTP 4\d\d: /u);
       assert.doesNotMatch(result.error, /test-secret-value|admitted_turn_failed|__proto__/u);
       if (expected === "provider_internal_error")
         assert.equal(result.error, sourceText("error.provider.hermesTurnFailed"));

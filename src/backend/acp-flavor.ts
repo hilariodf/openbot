@@ -18,7 +18,12 @@ import { PLAN_APPROVE, PLAN_STOP, PLAN_UNANSWERED, planApprovalQuestion } from "
 import type { PlanUpdateStep } from "./agent/plan-updates";
 import { enableCursorMcpServers, trustCursorFolder } from "./cursor-mcp-disabled";
 import { grokMediaItem, grokMediaKind, grokMediaToolKind } from "./grok-media";
-import { hermesFailureMessage, hermesFailureReport, hermesReplyFailure } from "./hermes-turn-failure";
+import {
+  HERMES_FAILURE_SUMMARY,
+  hermesFailureMessage,
+  hermesFailureReport,
+  hermesReplyFailure,
+} from "./hermes-turn-failure";
 import { type InventedPromptMatch, matchAntigravityPrompt } from "./invented-prompt";
 import { grokMcpServerName } from "./mcp-provider-shapes";
 import { isRecord, type ThreadItem } from "./protocol";
@@ -51,6 +56,7 @@ export interface AcpRetryUpdate {
   readonly connection?: AcpConnectionFailure;
   readonly rateLimitFailure?: string;
   readonly nextRetryAt?: number;
+  readonly retryAfterMs?: number;
 }
 
 export interface AcpReplyEvent {
@@ -132,6 +138,7 @@ export interface AcpFlavor {
   ): string;
   failureCause?(error: unknown, answer: string, endpoint: AcpCustomEndpoint | null): CauseCode | null;
   planLimit?(error: unknown): boolean;
+  limitRetryAfter?(error: unknown): { retryAfterMs?: number };
   continuesAfterWork?(error: unknown): boolean;
   refusedRequest?(error: unknown, message: string, detail: string): boolean;
   keepsFailureCause?(error: RequestError, textCause: CauseCode): boolean;
@@ -644,8 +651,6 @@ function hermesRevisionConflict(error: unknown): boolean {
     error.data.details === "revision_conflict"
   );
 }
-
-const HERMES_FAILURE_SUMMARY = /^\s*[^\n]+\n\nProvider said: ([^\n]+)/u;
 
 const hermesReportedFailure: NonNullable<AcpFlavor["failureFromReply"]> = (answer, response, redact) => {
   if (response.usage) return null;

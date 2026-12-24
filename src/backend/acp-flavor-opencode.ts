@@ -150,6 +150,19 @@ function nextRetryTime(value: unknown): { nextRetryAt?: number } {
   return Number.isFinite(time) ? { nextRetryAt: time } : {};
 }
 
+const LIMIT_ERRORS: ReadonlySet<unknown> = new Set(["provider.quota", "provider.rate-limit"]);
+const SHORTEST_LIMIT_RESET_MS = 10 * 60_000;
+const LONGEST_LIMIT_RESET_MS = 32 * 24 * 60 * 60_000;
+
+function limitRetryAfter(errorType: unknown, retryAfterMs: unknown): { retryAfterMs?: number } {
+  return LIMIT_ERRORS.has(errorType) &&
+    typeof retryAfterMs === "number" &&
+    retryAfterMs >= SHORTEST_LIMIT_RESET_MS &&
+    retryAfterMs <= LONGEST_LIMIT_RESET_MS
+    ? { retryAfterMs }
+    : {};
+}
+
 function openCodeRetryUpdate(update: SessionUpdate, redact: (text: string) => string): AcpRetryUpdate | null {
   if (update.sessionUpdate !== "session_info_update" || !isRecord(update._meta)) return null;
   const retry = update._meta["opencode/retry"];
@@ -168,6 +181,7 @@ function openCodeRetryUpdate(update: SessionUpdate, redact: (text: string) => st
         detail: shownFailureDetail(redact(message)),
       }),
       ...nextRetryTime(retry.nextRetryAt),
+      ...limitRetryAfter(type, retry.error.retryAfterMs),
     };
   return { attempt, cause: cause === "serverError" && OPENCODE_OUT_OF_MEMORY.test(message) ? "outOfMemory" : cause };
 }
@@ -631,6 +645,10 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   },
   failureCause: (error, _answer, endpoint) => openCodeFailureCause(error, endpoint),
   planLimit: isOpenCodePlanLimit,
+  limitRetryAfter: (error) =>
+    error instanceof RequestError && isRecord(error.data)
+      ? limitRetryAfter(error.data.errorName, error.data.retryAfterMs)
+      : {},
   continuesAfterWork: (error) =>
     error instanceof RequestError && isRecord(error.data) && error.data.errorName === "output-limit",
   refusedRequest: isGenericOpenCodeRefusal,

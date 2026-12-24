@@ -154,6 +154,7 @@ import {
   isUsageLimitDiagnostic,
   isWorkspaceCreditsDiagnostic,
   providerResetDelayMs,
+  reportedRetryAfter,
   usageLimitCause,
 } from "./provider-diagnostics";
 import { PROVIDER_BACKGROUND_WORK_WAIT_MS, type ProviderRuntime } from "./provider-runtime";
@@ -445,6 +446,7 @@ interface HeldProviderError {
   link?: string;
   movesToBackup?: true;
   continuesAfterWork?: true;
+  retryAfterMs?: number;
 }
 
 interface ImageLimitChat {
@@ -2802,7 +2804,7 @@ export class TurnLifecycle {
   }
 
   #failureFlags(failover: HeldProviderError) {
-    const resetDelayMs = providerResetDelayMs(failover.message);
+    const resetDelayMs = providerResetDelayMs(failover.message, failover.retryAfterMs);
     const { causeCode, provider } = failover.context;
     return {
       resetDelayMs,
@@ -3577,7 +3579,15 @@ export class TurnLifecycle {
         if (this.#conversation.loadedClientFor(threadId) !== source) return;
         const association = this.#turnAssociations.get(turnId);
         if (association) yield* Deferred.await(association).pipe(Effect.catch(() => Effect.void));
-        this.#movesToBackupOnRetry(agentId, threadId, turnId, source.provider, message, "rate_limit");
+        this.#movesToBackupOnRetry(
+          agentId,
+          threadId,
+          turnId,
+          source.provider,
+          message,
+          "rate_limit",
+          reportedRetryAfter(params),
+        );
         return;
       }
       case USAGE_LIMIT_METHOD: {
@@ -3631,6 +3641,7 @@ export class TurnLifecycle {
           return;
         }
         const errorTurnId = getString(params, "turnId");
+        const retryAfter = reportedRetryAfter(params);
         if (
           notification.method === "error" &&
           causeCode === "empty_answer" &&
@@ -3793,10 +3804,9 @@ export class TurnLifecycle {
             isPlanLimitDiagnostic(message) ||
             (error?.codexErrorInfo === "usageLimitExceeded" && !isBalanceDiagnostic(message));
           if (planLimit && notification.method === "error" && errorTurnId && this.#runningTurns.has(errorTurnId)) {
-            const resetDelayMs =
-              agentProviderDescriptor(source.provider).reportsUsage && source.provider !== "antigravity"
-                ? null
-                : providerResetDelayMs(message);
+            const readsReset =
+              agentProviderDescriptor(source.provider).reportsUsage && source.provider !== "antigravity";
+            const resetDelayMs = providerResetDelayMs(readsReset ? "" : message, retryAfter.retryAfterMs);
             const namedReset =
               resetDelayMs === null ? null : Math.ceil((Date.now() + resetDelayMs + TEXT_RESET_MARGIN_MS) / 1_000);
             this.#limitedTurns.set(errorTurnId, this.#limitedTurns.get(errorTurnId) ?? namedReset);
@@ -3836,7 +3846,13 @@ export class TurnLifecycle {
             this.#mayHoldError(agentId, errorTurnId, causeCode)
           ) {
             const link = accountLink(params);
-            this.#failoverTurns.set(errorTurnId, { message, context, quiet: true, ...(link ? { link } : {}) });
+            this.#failoverTurns.set(errorTurnId, {
+              message,
+              context,
+              quiet: true,
+              ...retryAfter,
+              ...(link ? { link } : {}),
+            });
             return;
           }
           if (
@@ -3845,7 +3861,7 @@ export class TurnLifecycle {
             !this.#limitedTurns.has(errorTurnId) &&
             this.#hooks.runsOnBackup(agentId, context.model)
           ) {
-            const failure = { message, context, quiet: true };
+            const failure = { message, context, quiet: true, ...retryAfter };
             const run = this.#hooks.turnAccount(agentId, errorTurnId);
             yield* this.#markFailed(
               agentId,
@@ -3954,7 +3970,7 @@ export class TurnLifecycle {
             agentId,
             context.model,
             this.#hooks.turnAccount(agentId, errorTurnId),
-            { message, context },
+            { message, context, ...retryAfter },
             null,
             this.#runningTurns.get(errorTurnId),
           );
@@ -3975,6 +3991,7 @@ export class TurnLifecycle {
           this.#failoverTurns.set(errorTurnId, {
             message: shownMessage,
             context,
+            ...retryAfter,
             ...(link ? { link } : {}),
             ...(isRecord(params) && params.continuesAfterWork === true ? { continuesAfterWork: true as const } : {}),
           });
@@ -3992,7 +4009,7 @@ export class TurnLifecycle {
             agentId,
             context.model,
             this.#hooks.turnAccount(agentId, errorTurnId),
-            { message, context },
+            { message, context, ...retryAfter },
             null,
             this.#runningTurns.get(errorTurnId),
           );
@@ -4187,6 +4204,7 @@ export class TurnLifecycle {
     provider: AgentClient["provider"],
     message: string,
     causeCode: CauseCode,
+    retryAfter: { retryAfterMs?: number } = {},
   ): boolean {
     const running = this.#runningTurns.get(turnId);
     const model = this.#hooks.turnModel(agentId, turnId);
@@ -4218,6 +4236,7 @@ export class TurnLifecycle {
       message,
       context: { causeCode, provider, model, turnId, severity: "error" },
       movesToBackup: true,
+      ...retryAfter,
     });
     this.#openBotStops.set(turnId, atCapacity ? "capacity" : "rateLimit");
     Effect.runFork(

@@ -110,6 +110,12 @@ export const messages = {
   "mcp.panel.useAddress": "Gunakan alamat ini",
   "mcp.panel.signInTo": "Masuk ke {name}",
   "mcp.panel.noSignInNeeded": "Anda tidak perlu masuk untuk menggunakan {name}. Layanan sudah siap digunakan.",
+  "mcp.panel.signInAppNeeded":
+    "Server masuk tidak dapat mendaftarkan OpenBot sebagai aplikasi. Untuk masuk, tambahkan aplikasi di bagian Aplikasi untuk masuk.",
+  "mcp.panel.signInAppNeededTools": {
+    other:
+      "Server merespons dan memiliki {count} alat. Server masuk tidak dapat mendaftarkan OpenBot sebagai aplikasi. Untuk masuk, tambahkan aplikasi di bagian Aplikasi untuk masuk.",
+  },
   "mcp.panel.signInWaiting": {
     other: "Selesaikan proses masuk di browser Anda. OpenBot berhenti menunggu setelah {count} menit.",
   },

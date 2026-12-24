@@ -838,6 +838,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Подготовка к скачиванию…",
   "server.update.dialog.downloadRunning": "{progress} · Агенты продолжают работать.",
   "server.update.dialog.downloadDone": "Скачано.",
+  "server.update.dialog.downloadFailed":
+    "Последнее скачивание не удалось. Если ошибка повторится, обратитесь к администратору хоста.",
   "server.update.dialog.restartStep": "Перезапустить {name}",
   "server.update.dialog.restartPending": "Участники потеряют соединение примерно на минуту.",
   "server.update.dialog.restartWaiting": "Ожидание завершения: {reasons}.",

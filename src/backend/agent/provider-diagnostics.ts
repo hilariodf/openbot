@@ -1,6 +1,6 @@
 import { sourceText } from "@openbot/i18n/source";
 import type { CauseCode } from "@openbot/telemetry";
-import { getString } from "../protocol";
+import { getString, isRecord } from "../protocol";
 
 export function isMcpSubsystemDiagnostic(message: string): boolean {
   if (/openbot/i.test(message)) return false;
@@ -284,10 +284,14 @@ function googleResetDelayMs(message: string): number {
   return retry ? durationMs(retry) : 0;
 }
 
-export function providerResetDelayMs(message: string): number | null {
+export function providerResetDelayMs(message: string, retryAfterMs = 0): number | null {
   const named = RESET_DELAY.exec(message)?.[1];
-  const delay = named ? durationMs(named) : googleResetDelayMs(message);
+  const delay = Math.max(retryAfterMs, named ? durationMs(named) : googleResetDelayMs(message));
   return delay > 0 ? delay : null;
+}
+
+export function reportedRetryAfter(params: unknown): { retryAfterMs?: number } {
+  return isRecord(params) && typeof params.retryAfterMs === "number" ? { retryAfterMs: params.retryAfterMs } : {};
 }
 
 export function isBalanceDiagnostic(message: string): boolean {

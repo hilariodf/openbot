@@ -40,6 +40,10 @@ const effortOptions = (model: string) => {
   ];
 };
 const sessionModels = new Map<string, string>();
+const signedOut = () =>
+  Boolean(
+    process.env.FAKE_SIGN_IN || (process.env.FAKE_SIGNED_IN_FILE && !existsSync(process.env.FAKE_SIGNED_IN_FILE)),
+  );
 const listsNoModels = () => Boolean(process.env.FAKE_NO_MODELS_FILE && existsSync(process.env.FAKE_NO_MODELS_FILE));
 
 let sessions = 0;
@@ -52,7 +56,7 @@ serveFakeAcpAgent(
         agentCapabilities: { loadSession: true },
       }),
     "session/new": (request, peer) => {
-      if (process.env.FAKE_SIGN_IN) return peer.fail(request, { code: -32000, message: "Authentication required" });
+      if (signedOut()) return peer.fail(request, { code: -32000, message: "Authentication required" });
       sessions += 1;
       const models =
         process.env.FAKE_MODELS && !listsNoModels()

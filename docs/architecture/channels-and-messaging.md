@@ -739,6 +739,12 @@ the person asks for another member or for help, or when a part clearly needs ano
 - A channel with no lead summarizes with the model of the member that gets the packet.
 - A change to `supersededAt` only does not reset the summary or the contexts. A text edit resets them
   (#3761).
+- When a change or a deletion resets the summary, `ChannelStore.#summaryBefore` takes the newest stored
+  summary that ends before the changed message, so one edit does not summarize the whole channel again
+  (#17978). It reads the `channel.summarized` events back from the current version and stops at the
+  first missing version: a reset to the start has no event, so an older summary can hold changed text.
+  It does not go back past the last "New chat" or a deleted history. With no such summary, the
+  summary starts from the first message again.
 - The summary uses the lead's provider. `backgroundModel` (`src/backend/agent/background-model.ts`)
   selects the provider's light model (Haiku 5.5 for Claude), or its default model when no light model is
   listed, when that price is lower than the price of the lead's model, as a memory review does. When the

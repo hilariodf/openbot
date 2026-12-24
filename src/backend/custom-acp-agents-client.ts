@@ -11,7 +11,12 @@ import { matchingSourceKeys, sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Deferred, Effect, Exit, Option, Result } from "effect";
 import { assertAgentArgs, assertWindowsScriptArgs, resolveAgentCommand } from "./acp-agent-command";
-import { ACP_SESSION_PROCESS_START_TIMEOUT_MS, type AcpHistoryPersistence, withStartModels } from "./acp-client";
+import {
+  ACP_SESSION_PROCESS_START_TIMEOUT_MS,
+  ACP_SIGNED_IN_AFTER_START,
+  type AcpHistoryPersistence,
+  withStartModels,
+} from "./acp-client";
 import { type AcpFlavor, customAgentFlavor } from "./acp-flavor";
 import {
   type AgentClient,
@@ -694,6 +699,11 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
       child = created;
       const route = (sessionId: string) => this.#routedSessionId(created, prefix, sessionId);
       created.on("notification", (notification) => {
+        if (notification.method === ACP_SIGNED_IN_AFTER_START) {
+          this.#emptyLists.delete(agentId);
+          this.emit("notification", { method: CUSTOM_AGENT_MODELS_LISTED, params: {} });
+          return;
+        }
         const message = notification.method === "error" ? getString(notification.params, "message") : null;
         const explained =
           message === null

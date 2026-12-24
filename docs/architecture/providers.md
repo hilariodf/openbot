@@ -2573,7 +2573,11 @@ errors even after partial output. Some older Hermes clients send an HTTP error a
 `end_turn`. OpenBot counts that reply as a failure only when Hermes sends no token usage and the
 whole reply matches a known Hermes error report with an HTTP status. A reply that quotes an
 error in other text stays in the chat. OpenBot redacts and limits the provider detail before
-display. An unknown failure keeps the general Hermes error. Team API protocols below 8 hide Hermes.
+display. A failed turn whose reply has a paragraph that starts with a credit notice of Hermes
+("Billing or credits exhausted: " or "Provider reported usage/credit exhaustion (unverified ...): ")
+is a billing failure, with any HTTP status. A plan limit in the notice stays a usage limit. When the
+reply starts with that notice, it does not count as work, so the backup model answers the message again.
+An unknown failure keeps the general Hermes error. Team API protocols below 8 hide Hermes.
 Protocol 8 and newer carry it as any other provider ID.
 
 OpenBot gives its Hermes agents two `agent` settings, `HERMES_AGENT_SETTINGS` in

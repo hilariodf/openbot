@@ -931,6 +931,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "키를 눌러 주세요",
   "settings.voice.talkKey.refused": "키를 하나 더 추가해 주세요",
   "settings.voice.talkKey.reset": "초기화",
+  "settings.voice.talkKey.typesNote":
+    "이 키는 텍스트를 입력해요. 커서가 텍스트 상자에 있으면 말하기를 시작하지 않아요. Ctrl 같은 키를 하나 더 추가하거나 초기화해 주세요.",
+  "settings.voice.talkKey.pressesNote":
+    "이 키는 텍스트를 입력하고 버튼을 눌러요. 커서가 텍스트 상자나 버튼에 있으면 말하기를 시작하지 않아요. Ctrl 같은 키를 하나 더 추가하거나 초기화해 주세요.",
   "settings.tab.keyboard.title": "키보드",
   "settings.tab.keyboard.description": "이 기기의 키보드 단축키를 변경합니다.",
   "settings.tab.readAloud.title": "소리 내어 읽기",

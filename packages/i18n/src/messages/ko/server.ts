@@ -806,6 +806,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "다운로드 준비 중…",
   "server.update.dialog.downloadRunning": "{progress} · 에이전트는 계속 작업해요.",
   "server.update.dialog.downloadDone": "다운로드 완료.",
+  "server.update.dialog.downloadFailed": "마지막 다운로드에 실패했어요. 또 실패하면 호스트 관리자에게 문의하세요.",
   "server.update.dialog.restartStep": "{name} 다시 시작",
   "server.update.dialog.restartPending": "멤버의 연결이 약 1분간 끊어져요.",
   "server.update.dialog.restartWaiting": "{reasons}이(가) 끝나기를 기다리는 중이에요.",

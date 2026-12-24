@@ -2770,6 +2770,107 @@ try {
     }
   });
 
+  await step("an empty list_logins answer names the sources that OpenBot read (#18422)", async () => {
+    const IDLE_LIMIT_MS = 8 * 60 * 60 * 1000;
+    const savedLogin = (site: string) => ({
+      id: "00000000-0000-0000-0000-000000000422",
+      name: "Saved login",
+      type: 1,
+      folderId: "shared",
+      reprompt: 0,
+      login: { username: "saved-user@example.test", password: VAULT_SECRET, uris: [{ uri: site, match: null }] },
+    });
+    let items = [savedLogin("https://other.test")];
+    const newBitwarden = () =>
+      new BitwardenConnectorService({
+        findCli: () => Effect.succeed({ executable: "/fixture/bw" }),
+        runCli: async (_executable, args) => {
+          if (args[0] === "sync") return "Sync complete.";
+          if (args[1] === "folders") return JSON.stringify([{ id: "shared", name: "Shared with OpenBot" }]);
+          if (args[1] === "items") return JSON.stringify(items);
+          throw new Error(`Unexpected bw call: ${args.join(" ")}`);
+        },
+      });
+    const openBotVault: PasswordVault = {
+      connected: () => false,
+      loginsFor: () => Effect.succeed([]),
+      secretFor: () => Effect.succeed(null),
+    };
+    const list = async (bitwarden: BitwardenConnectorService, turnId = "turn-checked") => {
+      const checkedRegistry = new AttentionRegistry({
+        ...registryOptions,
+        routines: { ...registryOptions.routines, runsTurn: (turn) => turn === "turn-checked-routine" },
+        passwordVault: passwordVaultRouter([
+          { prefix: "bitwarden:", name: "Bitwarden", vault: bitwarden },
+          { prefix: "openbot:", name: "the OpenBot Vault", vault: openBotVault },
+        ]),
+      });
+      const listed = await runCauseEffect(
+        checkedRegistry.listVaultLogins({
+          threadId: THREAD,
+          ownerAgentId: AGENT,
+          turnId,
+          callId: "list",
+          namespace: "openbot_browser",
+          tool: "list_logins",
+          arguments: { tabId: TAB },
+        }),
+      );
+      const text = listed.contentItems?.find((item) => item.type === "inputText")?.text ?? "";
+      const answer: { connected: boolean; logins: unknown[]; checked?: string[]; next?: string } = JSON.parse(text);
+      return answer;
+    };
+    const bitwarden = newBitwarden();
+    const restarted = newBitwarden();
+    const realSetTimeout = globalThis.setTimeout;
+    let reachIdleLimit: (() => void) | undefined;
+    globalThis.setTimeout = Object.assign((...[callback, delay, ...rest]: Parameters<typeof setTimeout>) => {
+      if (delay === IDLE_LIMIT_MS) reachIdleLimit = () => callback();
+      return realSetTimeout(callback, delay, ...rest);
+    }, realSetTimeout);
+    try {
+      await runCauseEffect(bitwarden.connect("fixture-session-key"));
+      const noMatch = await list(bitwarden);
+      assert.deepEqual(noMatch.logins, []);
+      assert.deepEqual(noMatch.checked, ["Bitwarden", "the OpenBot Vault"]);
+
+      items = [savedLogin(tabs.find((tab) => tab.id === TAB)?.url ?? "")];
+      const found = await list(bitwarden);
+      assert.equal(found.logins.length, 1);
+      assert.deepEqual(Object.keys(found), ["connected", "logins"], "an answer with a login changed");
+
+      assert(reachIdleLimit, "the Bitwarden session has no idle limit");
+      reachIdleLimit();
+      assert.equal(bitwarden.connected(), false);
+      const dropped = await list(bitwarden);
+      assert.deepEqual(dropped.logins, []);
+      assert.deepEqual(dropped.checked, ["the OpenBot Vault"], "a dropped Bitwarden was reported as read");
+      const next = dropped.next ?? "";
+      assert(
+        next.indexOf("it is not connected now") >= 0 &&
+          next.indexOf("it is not connected now") < next.indexOf("tell them what to check"),
+        "the advice to check the login came before the connection",
+      );
+      assert.match(next, /suggest_marketplace_app/u);
+      assert.match(next, /saved or shared, but not where[^.]*do not call request_vault_item or submit_secret/u);
+      assert.match(next, /did not say that a login is saved, continue as for a site with no saved login/u);
+
+      const afterRestart = await list(restarted);
+      assert.deepEqual(afterRestart, dropped, "a restart gave another answer than a dropped session");
+
+      const routine = await list(bitwarden, "turn-checked-routine");
+      assert.deepEqual(routine.checked, ["the OpenBot Vault"]);
+      assert.match(routine.next ?? "", /say in your report/u);
+      assert.doesNotMatch(routine.next ?? "", /suggest_marketplace_app/u);
+      assert.doesNotMatch(routine.next ?? "", /continue as for a site/u, "a routine run got the advice for a user");
+      return { noMatch, found, dropped, routine };
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+      await runCauseEffect(bitwarden.dispose());
+      await runCauseEffect(restarted.dispose());
+    }
+  });
+
   await step("an untried security check asks for approval before a takeover", async () => {
     const approved: string[] = [];
     let checkHost: string | undefined = "shop.example.test";

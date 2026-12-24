@@ -971,7 +971,7 @@ export class ChannelStore {
       commandId,
       [{ aggregateType: "channel", aggregateId: channel.id, eventType: "channel.changed", payload }],
       (db, sequences) => {
-        this.project(db, payload);
+        this.#projectKeepingSummary(db, payload);
         const sequence = sequences[0];
         if (
           sequence !== undefined &&
@@ -1033,7 +1033,7 @@ export class ChannelStore {
       `channels:message-deleted:${channel.id}:${entry.id}:${randomUUID()}`,
       [{ aggregateType: "channel", aggregateId: channel.id, eventType: "channel.changed", payload }],
       (db) => {
-        this.project(db, payload);
+        this.#projectKeepingSummary(db, payload);
         const events = databaseRows(
           db
             .prepare(
@@ -1181,7 +1181,35 @@ export class ChannelStore {
     return true;
   }
 
-  private project(db: DatabaseSync, change: ChannelChange): void {
+  #projectKeepingSummary(db: DatabaseSync, change: ChannelChange): void {
+    const changedSequence = this.project(db, change);
+    if (changedSequence === null) return;
+    const { version } = this.summary(change.channel.id);
+    const kept = this.#summaryBefore(change.channel.id, changedSequence, version - 1);
+    if (kept) this.saveSummary(change.channel.id, { ...kept, version });
+  }
+
+  #summaryBefore(channelId: string, changedSequence: number, newestVersion: number): ChannelHistorySummary | null {
+    const contextReset = this.contextResetSequence(channelId);
+    if (changedSequence <= contextReset) return null;
+    const read = cachedStatement(
+      this.database.connection,
+      "SELECT json_extract(payload_json, '$.throughSequence') AS through_sequence, json_extract(payload_json, '$.text') AS text FROM orchestration_events WHERE command_id = ? AND event_type = 'channel.summarized'",
+    );
+    for (let version = newestVersion; version > 0; version--) {
+      const row = databaseRow(read.get(summaryCommandId(channelId, version)));
+      if (!row) return null;
+      const throughSequence = requiredNumberColumn(row, "through_sequence");
+      if (throughSequence >= changedSequence) continue;
+      const text = requiredStringColumn(row, "text");
+      return text && throughSequence > contextReset ? { version, throughSequence, text } : null;
+    }
+    return null;
+  }
+
+  private project(db: DatabaseSync, change: ChannelChange): number | null {
+    let changedSequence: number | null = null;
+    let summaryReset = false;
     this.#forgetCounts(change.channel.id);
     this.#replaceMemberFolders(
       db,
@@ -1223,9 +1251,13 @@ export class ChannelStore {
       if (existing && (!isChannelMessage(before) || changesModelContent(before, message))) {
         if (existing.status !== "streaming")
           this.#completedMessageChanges.set(change.channel.id, this.completedMessageChanges(change.channel.id) + 1);
-        db.prepare(
-          "UPDATE projection_channel_summaries SET version = version + 1, through_sequence = 0, text = '' WHERE channel_id = ? AND through_sequence >= ?",
-        ).run(change.channel.id, assigned);
+        changedSequence = Math.min(changedSequence ?? assigned, assigned);
+        const reset = db
+          .prepare(
+            "UPDATE projection_channel_summaries SET version = version + 1, through_sequence = 0, text = '' WHERE channel_id = ? AND through_sequence >= ?",
+          )
+          .run(change.channel.id, assigned);
+        summaryReset ||= Number(reset.changes) > 0;
         db.prepare(
           "UPDATE projection_channel_contexts SET through_sequence = 0, summary_version = 0 WHERE channel_id = ? AND through_sequence >= ?",
         ).run(change.channel.id, assigned);
@@ -1239,6 +1271,7 @@ export class ChannelStore {
       db.prepare(
         "INSERT INTO projection_channel_assignments VALUES (?, ?, ?, ?, ?) ON CONFLICT(assignment_id) DO UPDATE SET delivery_id = excluded.delivery_id, assignment_json = excluded.assignment_json",
       ).run(assignment.id, change.channel.id, assignment.taskId, assignment.deliveryId, JSON.stringify(assignment));
+    return summaryReset ? changedSequence : null;
   }
 
   update(
@@ -1538,7 +1571,7 @@ export class ChannelStore {
 
   saveSummary(channelId: string, summary: ChannelHistorySummary): void {
     this.database.dispatch(
-      `channel-summary:${channelId}:${summary.version}`,
+      summaryCommandId(channelId, summary.version),
       [{ aggregateType: "channel", aggregateId: channelId, eventType: "channel.summarized", payload: summary }],
       (db) => {
         db.prepare(
@@ -1694,6 +1727,10 @@ export class ChannelStore {
         .get(channelId, memberId) !== undefined
     );
   }
+}
+
+function summaryCommandId(channelId: string, version: number): string {
+  return `channel-summary:${channelId}:${version}`;
 }
 
 function channelRoutineIds(db: DatabaseSync, channelId: string): string[] {

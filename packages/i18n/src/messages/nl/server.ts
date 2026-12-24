@@ -837,6 +837,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Download voorbereiden…",
   "server.update.dialog.downloadRunning": "{progress} · Agents blijven werken.",
   "server.update.dialog.downloadDone": "Gedownload.",
+  "server.update.dialog.downloadFailed":
+    "De laatste download is mislukt. Neem contact op met de beheerder van de host als het weer mislukt.",
   "server.update.dialog.restartStep": "Herstart {name}",
   "server.update.dialog.restartPending": "Leden verliezen de verbinding ongeveer een minuut.",
   "server.update.dialog.restartWaiting": "Wacht tot {reasons} klaar is.",

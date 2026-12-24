@@ -8,6 +8,7 @@ import { Effect } from "effect";
 import { shownFailureDetail } from "../src/backend/acp-flavor";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
 import { CONTINUED_REQUEST_NOTE, withoutTurnContext } from "../src/backend/agent/developer-instructions";
+import { providerResetDelayMs, reportedRetryAfter } from "../src/backend/agent/provider-diagnostics";
 import { ProviderRuntime } from "../src/backend/agent/provider-runtime";
 import { refusedSessionFailure } from "../src/backend/agent/thread-items";
 import { FAILOVER_CAUSES } from "../src/backend/agent/turn-lifecycle";
@@ -65,6 +66,7 @@ interface Report {
   turn?: { error: string };
   oversizedEvent?: { error: string };
   usageLimits?: Record<string, string[]>;
+  resetDelays?: Record<string, number | null>;
   storageFailure?: { error: string; diagnostics: string[] };
   providerLock?: { error: string | null };
   requestNotFound?: InvalidRequestReport[];
@@ -315,6 +317,56 @@ try {
       ...refusedLimits.map((errorName) => [errorName, ["error"]]),
     ]),
     "Only an OpenCode Go or workspace limit asks to hold the message, whatever its text.",
+  );
+
+  const resetDelay = async (name: string, errorName: string, retryAfterMs: number, text = "This model is paused.") => {
+    const resetExecutable = join(root, `reset ${name}`, "bin", "opencode");
+    await installFakeAgent(resetExecutable, "opencode-service-failure", {
+      FAKE_OPENCODE_ERROR_NAME: errorName,
+      FAKE_OPENCODE_ERROR_MESSAGE: `Internal error: ${text}`,
+      FAKE_OPENCODE_ERROR_STATUS: "429",
+      FAKE_OPENCODE_RETRY_AFTER_MS: String(retryAfterMs),
+    });
+    const resetClient = requireProviderDriver("opencode").createClient(
+      { ...cli, executable: resetExecutable },
+      10_000,
+      NO_PROVIDER_CREDENTIALS,
+    );
+    clients.push(resetClient);
+    const errors: AppServerNotification[] = [];
+    resetClient.on("notification", (notification) => {
+      if (notification.method === "error") errors.push(notification);
+    });
+    resetClient.start();
+    const { error } = await runTurn(resetClient, await startThread(resetClient, { cwd: workspace }));
+    assert.equal(errors.length, 1, `The limit "${name}" reports one error.`);
+    const { retryAfterMs: reported } = reportedRetryAfter(errors[0]?.params);
+    return [name, providerResetDelayMs(error ?? "", reported)] as const;
+  };
+  const day = 24 * 60 * 60_000;
+  report.resetDelays = Object.fromEntries(
+    await Promise.all([
+      resetDelay("quota", "provider.quota", 8_273_000),
+      resetDelay("rate limit", "provider.rate-limit", 8_273_000),
+      resetDelay("longer time in the text", "provider.quota", 8_273_000, "Usage limit reached, resets in 3 hours."),
+      resetDelay("shorter time in the text", "provider.quota", 8_273_000, "Usage limit reached, resets in 1 hour."),
+      resetDelay("short default", "provider.quota", 30_000),
+      resetDelay("months away", "provider.quota", 200 * day),
+      resetDelay("server failure", "provider.internal", 8_273_000),
+    ]),
+  );
+  assert.deepEqual(
+    report.resetDelays,
+    {
+      quota: 8_273_000,
+      "rate limit": 8_273_000,
+      "longer time in the text": 10_800_000,
+      "shorter time in the text": 8_273_000,
+      "short default": null,
+      "months away": null,
+      "server failure": null,
+    },
+    "A limit ends at the provider's Retry-After time, unless that time is very short or months away.",
   );
 
   const storageExecutable = join(root, "opencode-storage-failure", "bin", "opencode");

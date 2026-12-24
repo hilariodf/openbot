@@ -930,6 +930,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Menyiapkan unduhan…",
   "server.update.dialog.downloadRunning": "{progress} · Agen tetap bekerja.",
   "server.update.dialog.downloadDone": "Sudah diunduh.",
+  "server.update.dialog.downloadFailed": "Unduhan terakhir gagal. Jika gagal lagi, hubungi administrator host.",
   "server.update.dialog.restartStep": "Mulai ulang {name}",
   "server.update.dialog.restartPending": "Koneksi anggota terputus selama sekitar satu menit.",
   "server.update.dialog.restartWaiting": "Menunggu {reasons} selesai.",

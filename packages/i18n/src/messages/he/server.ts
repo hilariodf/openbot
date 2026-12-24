@@ -866,6 +866,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "מכין את ההורדה…",
   "server.update.dialog.downloadRunning": "{progress} · הסוכנים ממשיכים לעבוד.",
   "server.update.dialog.downloadDone": "הורד.",
+  "server.update.dialog.downloadFailed": "ההורדה האחרונה נכשלה. אם היא תיכשל שוב, יש ליצור קשר עם מנהל המארח.",
   "server.update.dialog.restartStep": "הפעלה מחדש של {name}",
   "server.update.dialog.restartPending": "חברים מאבדים את החיבור לכדקה.",
   "server.update.dialog.restartWaiting": "ממתין לסיום: {reasons}.",
