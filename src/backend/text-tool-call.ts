@@ -21,8 +21,10 @@ const DEEPSEEK_END = "<｜tool▁calls▁end｜>";
 const COMPACTED_CALL = "[Assistant tool call]:";
 const STARTS_WITH_TAG = new RegExp(String.raw`^</?(?:[\w.:-]*$|[|｜]|${TAG_NAME})`, "u");
 
+const HIDDEN = "\uFFFC";
+
 function hideCode(text: string): string {
-  return text.replace(CODE, (code) => code.replace(/[^\n]/gu, (character) => " ".repeat(character.length)));
+  return text.replace(CODE, (code) => code.replace(/\S/gu, (character) => HIDDEN.repeat(character.length)));
 }
 
 function startsLine(text: string, at: number): boolean {

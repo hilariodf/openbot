@@ -271,6 +271,28 @@ const TEXT_TOOL_CALL_TURNS: readonly ReplyTurn[] = [
     shown: ["final_answer: Example:\n<tool_call>x</tool_call>\nThat is the format. It ends with </tool_call>"],
     status: "failed",
   },
+  ...["Fix:\n```sh\nls\n```", "```sh\nls\n```", "Run `ls`", "- ```sh\n  ls\n  ```"].flatMap((reply) => [
+    {
+      steps: inChunks(`${reply}\n${WHOLE_CALL}`, 7),
+      streamed: `${reply}\n${WHOLE_CALL}`,
+      shown: [`final_answer: ${reply}`],
+      status: "failed" as const,
+    },
+    {
+      steps: inChunks(`${reply}\n</arg_value></tool_call>`, 7),
+      streamed: `${reply}\n</arg_value></tool_call>`,
+      shown: [`final_answer: ${reply}`],
+    },
+  ]),
+  {
+    steps: [
+      { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Check." } },
+      "</arg_value></tool_call>",
+    ],
+    streamed: "Check.",
+    shown: ["commentary: Check."],
+    status: "failed",
+  },
   { steps: inChunks(WHOLE_CALL, 3), streamed: "", shown: [], status: "failed" },
   { steps: inChunks("</arg_value></tool_call>", 3), streamed: "", shown: [], status: "failed" },
   {

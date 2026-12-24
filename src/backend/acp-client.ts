@@ -736,6 +736,10 @@ function ownReplyQuiet(turn: AcpTurn): boolean {
   return [...turn.toolItems.values()].every((item) => item.toolKind === "execute");
 }
 
+function didMoreThanThink(turn: AcpTurn): boolean {
+  return turn.toolNames.size > 0 || turn.messages.some((item) => !item.id?.startsWith(`${turn.id}:thought`));
+}
+
 function ignoreEmptyAnswer(turn: AcpTurn, pattern: RegExp | undefined, reply: string): boolean {
   if (!turn.receivedOutput && !turn.answerOptional) return false;
   return pattern?.test(reply) === true;
@@ -4203,7 +4207,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       const textToolCallFailure =
         !turn.providerError && !turn.stopped && !turn.answerOptional && response.stopReason === "end_turn"
-          ? (this.#flavor.textToolCallFailure?.(turn.text, turn.messages.length > 0 || turn.toolItems.size > 0) ?? null)
+          ? (this.#flavor.textToolCallFailure?.(turn.text, didMoreThanThink(turn)) ?? null)
           : null;
       if (textToolCallFailure !== null) {
         turn.failureCause = "empty_answer";
