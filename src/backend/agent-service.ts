@@ -950,6 +950,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #clearPictureBackground: AgentServiceOptions["clearPictureBackground"];
   readonly #providers: ProviderRuntime;
   readonly #startingPausedBackups = new Set<AgentProvider>();
+  readonly #pausedBackupRequests = new Map<string, ReadonlySet<string>>();
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
   readonly #endpoints: CustomEndpoints;
   readonly #prepareAgentWorkspace: (agent: AgentSummary) => Effect.Effect<void, AgentLifecycleFailed>;
@@ -2824,7 +2825,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         waitsForStoppedTurn: (agentId) => this.#waitsForStoppedTurn(agentId),
         followUsageLimit: (agentId, returnOnly = false) => {
           if (this.#startPendingRuntime(agentId)) return true;
-          if (!this.#usageLimitMove(agentId, returnOnly)) return false;
+          if (!this.#usageLimitMove(agentId, returnOnly)) {
+            if (!returnOnly) this.#startPausedBackupsForNewWork(agentId);
+            return false;
+          }
           Effect.runFork(
             this.#followUsageLimit(agentId, returnOnly).pipe(
               Effect.tap((moved) =>
@@ -6456,6 +6460,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const blocked = this.#blockedBackups(agentId);
     if (blocked === "provider-paused") this.#startPausedBackups([agentId]);
     return blocked;
+  }
+
+  #startPausedBackupsForNewWork(agentId: string): void {
+    if (this.#usageLimits.mayDrain(agentId) || !this.#waitsAtLimit(agentId)) {
+      this.#pausedBackupRequests.delete(agentId);
+      return;
+    }
+    const queued = new Set(this.#mailbox.queuedDeliveryIds(agentId));
+    const known = this.#pausedBackupRequests.get(agentId);
+    this.#pausedBackupRequests.set(agentId, queued);
+    if ([...queued].some((deliveryId) => !known?.has(deliveryId))) this.#startPausedBackups([agentId]);
   }
 
   #startPausedBackups(agentIds: readonly string[]): void {
