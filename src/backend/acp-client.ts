@@ -500,6 +500,9 @@ interface AcpTurn {
   openbotToolCalls: number;
   awaitingCommands: boolean;
   commandReplyPending: boolean;
+  promptReplied: Deferred.Deferred<void> | null;
+  repliedWhilePromptOpen: boolean;
+  replyEnd: { at: number } | null;
   answeredTextLength: number;
   lastResponse: { start: number; end: number; background: boolean };
   backgroundEnded: boolean;
@@ -3825,6 +3828,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       openbotToolCalls: 0,
       awaitingCommands: false,
       commandReplyPending: false,
+      promptReplied: null,
+      repliedWhilePromptOpen: false,
+      replyEnd: null,
       answeredTextLength: 0,
       lastResponse: { start: 0, end: 0, background: false },
       backgroundEnded: false,
@@ -4402,13 +4408,22 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return this.#backgroundCommandIds(turn).join("\n");
   }
 
-  #backgroundCommandIds(turn: AcpTurn): string[] {
+  #waitsForCommands(turn: AcpTurn): boolean {
     const failed =
       turn.providerError !== null ||
       turn.sdkFailureAt !== null ||
       this.#flavor.sdkHarness?.answerIsFailure.test(turn.text) === true;
-    if (!this.#flavor.wakesAfterPromptEnds || !this.#steersByPrompt || turn.stopped || turn.quietNoUpdate || failed)
-      return [];
+    return (
+      this.#flavor.wakesAfterPromptEnds === true &&
+      this.#steersByPrompt &&
+      !turn.stopped &&
+      !turn.quietNoUpdate &&
+      !failed
+    );
+  }
+
+  #backgroundCommandIds(turn: AcpTurn): string[] {
+    if (!this.#waitsForCommands(turn)) return [];
     const ids: string[] = [];
     for (const [id, item] of turn.toolItems) {
       if (item.toolKind !== "execute" || item.status !== "in_progress") continue;
@@ -4529,21 +4544,76 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   ): Effect.Effect<Result.Result<PromptResponse, ProviderClientOperationError>> {
     return Effect.suspend(() => {
       const answered = Deferred.makeUnsafe<void>();
+      const replied = Deferred.makeUnsafe<void>();
       turn.commandReplyPending = commandReplyPending;
       turn.lastPrompt = answered;
-      return providerCall(() =>
-        this.#trackedPrompt(thread, this.#sessionConnection(thread).prompt({ sessionId: thread.id, prompt })),
-      ).pipe(Effect.result, Effect.ensuring(Deferred.succeed(answered, undefined)));
+      turn.promptReplied = replied;
+      turn.replyEnd = null;
+      const answer = providerCall(() =>
+        this.#trackedPrompt(thread, turn, this.#sessionConnection(thread).prompt({ sessionId: thread.id, prompt })),
+      ).pipe(Effect.result);
+      const reply = Deferred.await(replied).pipe(
+        Effect.map(() => Result.succeed({ stopReason: "end_turn" } satisfies PromptResponse)),
+      );
+      return Effect.raceFirst(answer, reply).pipe(Effect.ensuring(Deferred.succeed(answered, undefined)));
     });
   }
 
-  #trackedPrompt(thread: AcpThread, request: Promise<PromptResponse>): Promise<PromptResponse> {
+  #trackedPrompt(thread: AcpThread, turn: AcpTurn, request: Promise<PromptResponse>): Promise<PromptResponse> {
     thread.openPrompts += 1;
-    const settle = () => {
-      thread.openPrompts -= 1;
-    };
-    request.then(settle, settle);
+    request.then(
+      (response) => {
+        thread.openPrompts -= 1;
+        if (!turn.repliedWhilePromptOpen) return;
+        this.#reportPromptUsage(thread, turn, response);
+        this.#endWaitOfLatePrompt(thread);
+      },
+      () => {
+        thread.openPrompts -= 1;
+        if (turn.repliedWhilePromptOpen) this.#endWaitOfLatePrompt(thread);
+      },
+    );
     return request;
+  }
+
+  #endWaitOfLatePrompt(thread: AcpThread): void {
+    if (this.#threads.get(thread.id) !== thread) return;
+    const active = thread.activeTurn;
+    if (active) {
+      if (active.awaitingCommands && active.ownReply !== "none") active.ownReply = "ended";
+      return;
+    }
+    const wake = this.#selfWakes.get(thread);
+    if (!wake?.commands || (thread.workHold?.commands.size ?? 0) > 0) return;
+    this.#selfWakes.delete(thread);
+    this.#showCommandWait(thread, false);
+  }
+
+  #noteReplyEnd(thread: AcpThread, turn: AcpTurn): void {
+    if (!thread.wakesAfterCommands || turn.promptReplied === null) return;
+    const end = { at: Date.now() };
+    turn.replyEnd = end;
+    Effect.runFork(
+      Effect.sleep(ACP_OWN_REPLY_SETTLE_MS).pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            if (turn.replyEnd !== end || turn.promptReplied === null || !this.#onlyCommandsHoldPrompt(thread, turn))
+              return;
+            turn.repliedWhilePromptOpen = true;
+            Deferred.doneUnsafe(turn.promptReplied, Exit.void);
+          }),
+        ),
+        Effect.forkIn(this.#scope),
+      ),
+    );
+  }
+
+  #onlyCommandsHoldPrompt(thread: AcpThread, turn: AcpTurn): boolean {
+    if (turnEnded(thread, turn) || turn.stallCancel !== null || turn.steerCut === "pending") return false;
+    if (turn.waitingOnUser > 0 || turn.openbotToolCalls > 0 || turn.textToolCallAt !== null) return false;
+    if (awaitsCompaction(turn) || this.#selfWakesStarted(turn) > 0 || !this.#waitsForCommands(turn)) return false;
+    if ([...turn.toolItems.values()].some((item) => item.toolKind !== "execute")) return false;
+    return this.#backgroundCommandIds(turn).length > 0 || (thread.workHold?.commands.size ?? 0) > 0;
   }
 
   readonly #sendPrompt = Effect.fn("AcpAgentClient.sendPrompt")(function* (
@@ -5084,6 +5154,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (active.steerCut === "pending" && active.textMessageId === null) this.#closeReplyBeforeSteer(thread, active);
     }
     if (update.sessionUpdate === "usage_update") {
+      const replyEnds = active !== null && !active.completing && active.text.trim() !== "";
       if (active?.awaitingCommands && active.ownReply === "open") active.ownReply = "ended";
       if (
         active?.commandReplyPending &&
@@ -5096,7 +5167,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         active.commandReplyPending = false;
         this.#completeMessage(thread, active, "final_answer");
       }
-      if (active && this.#flavor.usageUpdatePerResponse) this.#endResponse(thread, active);
+      if (active && this.#flavor.usageUpdatePerResponse) {
+        this.#endResponse(thread, active);
+        if (replyEnds) this.#noteReplyEnd(thread, active);
+      }
       const cost = update.cost;
       if (active && cost?.currency === "USD" && Number.isFinite(cost.amount) && cost.amount >= 0)
         active.reportedCost = cost.amount;
@@ -5132,6 +5206,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const turn = thread.activeTurn ?? this.#catchOwnReply(thread, update) ?? this.#catchBackgroundTurn(thread, update);
     if (!turn || turn.completing || (turn.unprompted && turn.stopped)) return;
     if (endsHeldCommand) turn.backgroundEnded = true;
+    if (ownReplyStep(update) !== null) turn.replyEnd = null;
     const step = turn.awaitingCommands ? ownReplyStep(update) : null;
     if (step === "open" || (step === "reported" && turn.ownReply === "none")) turn.ownReply = step;
     if (turn.beforeWakeEcho) {
@@ -5431,9 +5506,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         turn.replyStreaming = true;
         return;
       }
-      if (turn.steerCut === "closed") {
+      const startsWakeReply = turn.wake && turn.text === "";
+      if (turn.steerCut === "closed" || startsWakeReply) {
         text = text.replace(/^\n+/u, "");
-        if (text) turn.steerCut = "none";
+        if (text && turn.steerCut === "closed") turn.steerCut = "none";
       }
       if (this.#flavor.leadingTaggedThoughts) {
         text = this.#takeLeadingThought(thread, turn, messageId, text);
@@ -7084,7 +7160,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     while (Date.now() < wake.until) {
       yield* Effect.sleep(ACP_BACKGROUND_POLL_MS);
       if (this.#selfWakes.get(thread) !== wake) return;
-      if (thread.activeTurn || this.#openingTurns.has(thread.id)) {
+      if (thread.activeTurn || thread.openPrompts > 0 || this.#openingTurns.has(thread.id)) {
         before = undefined;
         changedAt = null;
         continue;
@@ -7102,7 +7178,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (wake.commands && Date.now() - changedAt < ACP_OWN_REPLY_WAIT_MS) continue;
       if (this.#selfWakes.get(thread) !== wake) return;
-      if (thread.activeTurn || this.#openingTurns.has(thread.id)) {
+      if (thread.activeTurn || thread.openPrompts > 0 || this.#openingTurns.has(thread.id)) {
         before = undefined;
         changedAt = null;
         continue;
@@ -7132,7 +7208,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const wake = this.#selfWakes.get(thread);
     if (!wake?.commands || this.#openingTurns.has(thread.id) || thread.needsResume) return null;
     if (this.#threads.get(thread.id) !== thread || ownReplyStep(update) === null) return null;
-    wake.left -= 1;
+    if ((thread.workHold?.commands.size ?? 0) === 0) wake.left -= 1;
     const turn = this.#beginTurn(thread, randomUUID(), { unprompted: false, answerOptional: true, wake: true });
     turn.beforeWakeEcho = null;
     turn.awaitingCommands = true;

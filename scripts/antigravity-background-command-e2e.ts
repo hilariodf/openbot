@@ -43,6 +43,7 @@ interface Report {
   silentWake?: { events: Seen[] };
   answeredInNextTurn?: { events: Seen[]; waitsAfterTurn: boolean };
   ownReply?: { events: Seen[]; prompts: number; waitsAfterReply: boolean };
+  openPrompt?: Record<string, Seen[]>;
   macMemory?: { heldAtWarning: boolean; heldAtCritical: boolean };
   failure?: string;
 }
@@ -134,7 +135,106 @@ const waits = (client: AgentClient, thread: string) =>
   client.wakesAfterBackgroundWork ? runCauseEffect(client.wakesAfterBackgroundWork(thread)) : Promise.resolve(false);
 const lists = async (log: string) => (await readJsonl<LogEntry>(log)).filter((entry) => entry.event === "list").length;
 
+const finalAnswers = (seen: Seen[]) =>
+  seen.filter((entry) => entry.phase === "final_answer").map((entry) => entry.text);
+
+async function openHeld(name: string, ownChat = true) {
+  const { client, log, thread } = await open(`held-${name}`, { FAKE_HOLD_PROMPT: "1", FAKE_VERSION: "1.6.3" });
+  const seen = record(client, thread);
+  const usageTurns: string[] = [];
+  client.on("notification", (notification: AppServerNotification) => {
+    if (notification.method === "openbot/usage") usageTurns.push(getString(notification.params, "turnId") ?? "");
+  });
+  const turnId = await startTurn(client, thread, ownChat);
+  const entries = async (event: string) => (await readJsonl<LogEntry>(log)).filter((entry) => entry.event === event);
+  await waitFor(async () => (await entries("prompt")).length === 1, `the ${name} prompt reaches the agent`);
+  const sessionId = (await entries("prompt"))[0]?.sessionId ?? "";
+  const signal = (event: string) => writeFile(join(finishDir, `${sessionId}.${event}`), "");
+  const turns = (count: number) =>
+    waitFor(() => completions(seen) === count, `the ${name} chat completes ${count} turns`);
+  return { client, thread, seen, usageTurns, turnId, entries, signal, turns };
+}
+
+async function followUpOfHeldPrompt(): Promise<Seen[]> {
+  const other = await openHeld("other-turn", false);
+  const own = await openHeld("follow-up");
+  await own.turns(1);
+  assert.equal((await own.entries("answered")).length, 0, "The turn must end while the agent holds its prompt.");
+  assert.deepEqual(finalAnswers(own.seen), ["The report is ready."]);
+  assert.equal(await waits(own.client, own.thread), true);
+  assert.equal(completions(other.seen), 0, "A turn outside the agent's own chat must wait for its command.");
+  await own.signal("status");
+  await own.turns(2);
+  assert.equal(await waits(own.client, own.thread), true, "A status reply must keep the wait for the command.");
+  await own.signal("step");
+  await own.turns(3);
+  assert.equal(await waits(own.client, own.thread), true, "A late step must keep the wait for the command.");
+  await own.signal("end");
+  await own.turns(4);
+  assert.deepEqual(finalAnswers(own.seen), [
+    "The report is ready.",
+    "The command still runs.",
+    "One more fact.",
+    "The command finished by itself.",
+  ]);
+  assert.equal(await waits(own.client, own.thread), false);
+  assert.equal((await own.entries("prompt")).length, 1, "An open prompt must not get the wake prompt.");
+  assert.deepEqual(own.usageTurns, [own.turnId], "The late answer must book its usage once, on its own turn.");
+  assert.equal(completions(other.seen), 0, "A turn outside the agent's own chat must wait for its command.");
+  await other.signal("end");
+  await other.turns(1);
+  assert.ok(!other.seen.some((entry) => entry.method === "background-work"));
+  return own.seen;
+}
+
+async function nextMessageOfHeldPrompt(): Promise<Seen[]> {
+  const own = await openHeld("next-message");
+  await own.turns(1);
+  const second = await startTurn(own.client, own.thread, true, "second");
+  await own.turns(2);
+  assert.equal((await own.entries("answered")).length, 1, "The second turn must also end while its prompt is open.");
+  assert.equal(await waits(own.client, own.thread), true);
+  await own.signal("silent-end");
+  await own.turns(3);
+  assert.deepEqual(finalAnswers(own.seen), ["The report is ready.", "Answer to second."]);
+  assert.equal(await waits(own.client, own.thread), false);
+  assert.equal((await own.entries("prompt")).length, 2, "A silent end must not get the wake prompt.");
+  assert.deepEqual(own.usageTurns, [own.turnId, second]);
+  return own.seen;
+}
+
+async function steerOfHeldPrompt(): Promise<Seen[]> {
+  const own = await openHeld("steer");
+  await waitFor(
+    () => runCauseEffect(own.client.request("turn/steer", steerParams(own.thread, own.turnId), () => true)),
+    "the agent takes the steer",
+  );
+  await own.turns(1);
+  assert.equal((await own.entries("answered")).length, 1, "The steered turn must end while its prompt is open.");
+  assert.deepEqual(finalAnswers(own.seen), ["The report is ready.", "Answer to steer."]);
+  await own.signal("end");
+  await own.turns(2);
+  assert.equal(finalAnswers(own.seen).at(-1), "The command finished by itself.");
+  return own.seen;
+}
+
+function steerParams(threadId: string, expectedTurnId: string) {
+  return {
+    threadId,
+    expectedTurnId,
+    steerDuringCommand: true,
+    input: [{ type: "text", text: "steer", text_elements: [] }],
+  };
+}
+
 try {
+  const [followUp, nextMessage, steer] = await Promise.all([
+    followUpOfHeldPrompt(),
+    nextMessageOfHeldPrompt(),
+    steerOfHeldPrompt(),
+  ]);
+  report.openPrompt = { followUp, nextMessage, steer };
+
   const own = await open("own-chat");
   const ownSeen = record(own.client, own.thread);
   await startTurn(own.client, own.thread, true);

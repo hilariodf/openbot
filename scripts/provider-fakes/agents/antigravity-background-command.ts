@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type AcpPeer, type AcpRequest, logEntry, serveFakeAcpAgent } from "../acp-agent";
 
@@ -6,9 +6,11 @@ const MODELS = { availableModels: [{ modelId: "gemini-fake", name: "Gemini Fake"
 const COMMAND = "tool-linger";
 const ownReply = process.env.FAKE_OWN_REPLY === "1";
 const silentWake = process.env.FAKE_SILENT_WAKE === "1";
+const holdsPrompt = process.env.FAKE_HOLD_PROMPT === "1";
 const sessions = new Map<string, { cwd: string; updatedAt: number; commandAt: number | null; finished: boolean }>();
 let opened = 0;
 let replies = 0;
+const heldPrompts = new Map<string, AcpRequest>();
 
 function promptText(request: AcpRequest): string {
   return (request.params.prompt ?? [])
@@ -36,6 +38,81 @@ function finishedCommand(sessionId: string, peer?: AcpPeer): boolean {
     if (ownReply && peer) setTimeout(() => replyAfterCommand(peer, sessionId), 500);
   }
   return session.finished;
+}
+
+function endResponse(peer: AcpPeer, sessionId: string): void {
+  peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
+}
+
+function answerPrompt(peer: AcpPeer, request: AcpRequest): void {
+  replies += 1;
+  logEntry({ event: "answered", sessionId: request.params.sessionId });
+  peer.reply(request, {
+    stopReason: "end_turn",
+    usage: { inputTokens: replies, outputTokens: 1, totalTokens: replies + 1 },
+  });
+}
+
+function takeSignal(sessionId: string, name: string): boolean {
+  const path = join(process.env.FAKE_FINISH_DIR ?? "", `${sessionId}.${name}`);
+  if (!existsSync(path)) return false;
+  rmSync(path);
+  return true;
+}
+
+function followHeldCommand(peer: AcpPeer, sessionId: string): void {
+  const poll = setInterval(() => {
+    if (takeSignal(sessionId, "status")) {
+      peer.say(sessionId, "\n\nThe command still runs.");
+      endResponse(peer, sessionId);
+    }
+    if (takeSignal(sessionId, "step")) {
+      peer.update(sessionId, {
+        sessionUpdate: "tool_call",
+        toolCallId: "tool-late",
+        title: "cat notes.txt",
+        kind: "execute",
+        status: "in_progress",
+        rawInput: { CommandLine: "cat notes.txt" },
+      });
+      peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-late", status: "completed" });
+      peer.say(sessionId, "One more fact.");
+      endResponse(peer, sessionId);
+    }
+    const silent = takeSignal(sessionId, "silent-end");
+    if (!silent && !takeSignal(sessionId, "end")) return;
+    clearInterval(poll);
+    peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
+    if (!silent) {
+      peer.say(sessionId, "\n\nThe command finished by itself.");
+      endResponse(peer, sessionId);
+    }
+    const held = heldPrompts.get(sessionId);
+    heldPrompts.delete(sessionId);
+    if (held) answerPrompt(peer, held);
+  }, 25);
+}
+
+function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, text: string): void {
+  const held = heldPrompts.get(sessionId);
+  heldPrompts.set(sessionId, request);
+  if (held) {
+    answerPrompt(peer, held);
+    peer.say(sessionId, `Answer to ${text.split(/[\s>]/u).at(-1)}.`);
+    endResponse(peer, sessionId);
+    return;
+  }
+  peer.update(sessionId, {
+    sessionUpdate: "tool_call",
+    toolCallId: COMMAND,
+    title: "ffprobe -",
+    kind: "execute",
+    status: "in_progress",
+    rawInput: { CommandLine: "ffprobe -" },
+  });
+  peer.say(sessionId, "The report is ready.");
+  endResponse(peer, sessionId);
+  followHeldCommand(peer, sessionId);
 }
 
 serveFakeAcpAgent({
@@ -81,6 +158,7 @@ serveFakeAcpAgent({
     const sessionId = request.params.sessionId ?? "";
     const text = promptText(request);
     logEntry({ event: "prompt", sessionId, text });
+    if (holdsPrompt) return promptWhileHeld(request, peer, sessionId, text);
     const session = sessions.get(sessionId);
     if (text.endsWith("linger") && session) {
       session.commandAt = Date.now();
@@ -104,10 +182,6 @@ serveFakeAcpAgent({
       peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
       peer.say(sessionId, "The command already finished.");
     } else peer.say(sessionId, "ok");
-    replies += 1;
-    peer.reply(request, {
-      stopReason: "end_turn",
-      usage: { inputTokens: replies, outputTokens: 1, totalTokens: replies + 1 },
-    });
+    answerPrompt(peer, request);
   },
 });
