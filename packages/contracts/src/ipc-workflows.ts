@@ -863,6 +863,7 @@ export interface StartWorkflowRunInput {
   workflowId: string;
   requestId: string;
   fromNodeId?: string;
+  dryRun?: boolean;
 }
 
 export interface RunWorkflowStepInput {
