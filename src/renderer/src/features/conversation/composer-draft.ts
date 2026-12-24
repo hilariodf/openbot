@@ -45,15 +45,6 @@ export function appendDraftText(draft: ComposerDraft, text: string): ComposerDra
   return trimmed ? appendDraftLine(draft, trimmed) : draft;
 }
 
-export function withDraft(draft: ComposerDraft | undefined, added: ComposerDraft): ComposerDraft {
-  if (!draft) return added;
-  return {
-    ...appendDraftText(draft, added.text),
-    attachments: [...draft.attachments, ...added.attachments],
-    replyToMessageId: draft.replyToMessageId ?? added.replyToMessageId,
-  };
-}
-
 function appendDraftLine(draft: ComposerDraft, line: string): ComposerDraft {
   return { ...draft, text: draft.text ? `${draft.text}\n${line}` : line };
 }

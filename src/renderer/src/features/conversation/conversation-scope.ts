@@ -75,7 +75,7 @@ import { createAttachmentImportSounds } from "./attachment-import-sounds";
 import { dismissAwaitingReplyRows, dismissedAwaitingReplyIds } from "./awaiting-reply-dismissals";
 import { createChangeMarkerActions } from "./change-marker-actions";
 import type { ChatSearchMatch } from "./chat-search";
-import { appendDraftText, EMPTY_DRAFT, withDraft } from "./composer-draft";
+import { appendDraftText, EMPTY_DRAFT } from "./composer-draft";
 import { useConversationController } from "./conversation-controller-context";
 import { agentConversationKey, composerDraftKey, promptRequestKey } from "./conversation-keys";
 import { conversationPort } from "./conversation-port";
@@ -866,23 +866,10 @@ export function createConversationViewScope(props: ConversationProps) {
   function closePanelThread(id: string) {
     leavePanelThread(id, () => props.threads?.side.onClose(id));
   }
-  function moveThreadDraft(id: string, to: "chat" | "panel") {
-    const panelKey = channel && threadComposer.sideDraftKey(id);
-    if (!panelKey) return;
-    const chat = { key: composerDraftKey({ agentId: id, serverId: props.server?.id ?? "local" }), drafts, setDrafts };
-    const panel = { key: panelKey, drafts: controller.threadDrafts, setDrafts: controller.setThreadDrafts };
-    const [from, into] = to === "chat" ? [panel, chat] : [chat, panel];
-    const moved = from.drafts()[from.key];
-    if (!moved) return;
-    from.setDrafts(({ [from.key]: _moved, ...rest }) => rest);
-    into.setDrafts((current) => ({ ...current, [into.key]: withDraft(current[into.key], moved) }));
-  }
   function movePanelThreadToChat(id: string) {
-    moveThreadDraft(id, "chat");
     leavePanelThread(id, () => props.threads?.side.onToChat(id));
   }
   function moveThreadToPanel(id: string) {
-    moveThreadDraft(id, "panel");
     props.threads?.side.onToSide(id);
     openPanelThread(id);
   }
@@ -1390,8 +1377,8 @@ export function createConversationViewScope(props: ConversationProps) {
   const activeSearchOpen = () => (sideThreadOpen() ? threadSearchOpen() : chatSearchOpen());
   const threadQueue = createThreadQueue({
     props,
-    threadDrafts: controller.threadDrafts,
-    setThreadDrafts: controller.setThreadDrafts,
+    threadDrafts: channel ? channelDrafts : controller.threadDrafts,
+    setThreadDrafts: channel ? setChannelDrafts : controller.setThreadDrafts,
     edit: controller.threadQueueEdit,
     setEdit: controller.setThreadQueueEdit,
     persist: persistDrafts,
@@ -1406,8 +1393,8 @@ export function createConversationViewScope(props: ConversationProps) {
     draftThreads,
     imports: resources.threadImports,
     sendingDrafts: resources.sendingThreadDrafts,
-    threadDrafts: controller.threadDrafts,
-    setThreadDrafts: controller.setThreadDrafts,
+    threadDrafts: channel ? channelDrafts : controller.threadDrafts,
+    setThreadDrafts: channel ? setChannelDrafts : controller.setThreadDrafts,
     pastePreviews,
     setPastePreviews,
     draftLocked: threadQueue.draftLocked,

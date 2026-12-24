@@ -15,11 +15,11 @@ import { DRAFT_THREAD_ID } from "@openbot/ui/features/conversation/threads/threa
 import { currentText } from "@openbot/ui/text";
 import { actionToast } from "../../../action-toast";
 import { EMPTY_DRAFT } from "../composer-draft";
-import { threadDraftKey } from "../conversation-keys";
+import { composerDraftKey, threadDraftKey } from "../conversation-keys";
 import { conversationRuntime, discardDraft } from "../conversation-runtime";
 import type { ComposerDraft, ConversationProps, ConversationTarget, ConversationThreads } from "../conversation-types";
 import { importPastedFiles, type PastePreview, pastePreviewTracker } from "./composer-actions";
-import { currentConversationTarget, panelOwnerId } from "./composer-store";
+import { currentConversationTarget } from "./composer-store";
 
 const { t, errorMessage } = currentText();
 
@@ -90,8 +90,9 @@ export function createThreadComposerActions(deps: ThreadComposerActionsDeps) {
   }
 
   function sideDraftKey(id: string): string | undefined {
-    const agentId = panelOwnerId(deps.props);
-    return agentId ? threadDraftKey({ agentId, serverId: deps.props.server?.id ?? "local" }, id) : undefined;
+    const target = currentConversationTarget(deps.props);
+    if (!target) return undefined;
+    return deps.props.channel ? composerDraftKey({ ...target, agentId: id }) : threadDraftKey(target, id);
   }
 
   function draft(key: string): ComposerDraft {
