@@ -138,8 +138,12 @@ const lists = async (log: string) => (await readJsonl<LogEntry>(log)).filter((en
 const finalAnswers = (seen: Seen[]) =>
   seen.filter((entry) => entry.phase === "final_answer").map((entry) => entry.text);
 
-async function openHeld(name: string, ownChat = true) {
-  const { client, log, thread } = await open(`held-${name}`, { FAKE_HOLD_PROMPT: "1", FAKE_VERSION: "1.6.3" });
+async function openHeld(name: string, ownChat = true, usageBefore = "") {
+  const { client, log, thread } = await open(`held-${name}`, {
+    FAKE_HOLD_PROMPT: "1",
+    FAKE_VERSION: "1.6.3",
+    FAKE_USAGE_BEFORE: usageBefore,
+  });
   const seen = record(client, thread);
   const usageTurns: string[] = [];
   client.on("notification", (notification: AppServerNotification) => {
@@ -184,6 +188,26 @@ async function followUpOfHeldPrompt(): Promise<Seen[]> {
   await other.signal("end");
   await other.turns(1);
   assert.ok(!other.seen.some((entry) => entry.method === "background-work"));
+  return own.seen;
+}
+
+async function usageBeforeReplyText(usageBefore: "text" | "last-chunk"): Promise<Seen[]> {
+  const own = await openHeld(`usage-before-${usageBefore}`, true, usageBefore);
+  await own.turns(1);
+  await startTurn(own.client, own.thread, true, "second");
+  await own.turns(2);
+  assert.equal((await own.entries("answered")).length, 1, "Both turns must end while the agent holds its prompt.");
+  await own.signal("status");
+  await own.turns(3);
+  assert.equal(await waits(own.client, own.thread), true);
+  await own.signal("end");
+  await own.turns(4);
+  assert.deepEqual(finalAnswers(own.seen), [
+    "The report is ready.",
+    "Answer to second.",
+    "The command still runs.",
+    "The command finished by itself.",
+  ]);
   return own.seen;
 }
 
@@ -351,6 +375,8 @@ try {
   const cases = {
     followUp: followUpOfHeldPrompt,
     nextMessage: nextMessageOfHeldPrompt,
+    usageBeforeText: () => usageBeforeReplyText("text"),
+    usageBeforeLastChunk: () => usageBeforeReplyText("last-chunk"),
     steer: steerOfHeldPrompt,
     refusedSteer: refusedSteerOfHeldPrompt,
     slowSteer: slowSteerOfHeldPrompt,

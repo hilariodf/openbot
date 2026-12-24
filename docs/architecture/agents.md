@@ -2358,7 +2358,9 @@ to the prompt cannot end this turn (#18018). OpenBot then takes the prompt as an
 true (`#onlyCommandsHoldPrompt`):
 
 - The agent wrote text, and a `usage_update` ended that response `ACP_OWN_REPLY_SETTLE_MS` (3 s) ago, with
-  no text, thought, plan, step or step result after it.
+  no text, thought, plan, step or step result after it. The CLI can send the `usage_update` just before the
+  last text of the response. Text less than `ACP_LATE_REPLY_TEXT_MS` (1 s) after it is thus part of the ended
+  response, and the 3 s start again.
 - Only commands are open, and at least one is not a daemon. A command of an earlier turn also counts while
   the chat waits for it. A later turn in the same session that started no command of its own, such as a
   teammate request, also ends in this way: its result is complete.
@@ -2370,7 +2372,9 @@ also with a command that still runs. When the CLI answers the old prompt, OpenBo
 that sent it. If the CLI refuses the old prompt during the reply after the command, that reply fails with the
 error. OpenBot sends no background wake prompt while such an old prompt is open. A reply that comes while a
 command still runs, such as a timer report, keeps the wait. A later turn that fails also keeps it, unless the
-user stopped that turn or OpenBot cancelled the session. Threads, teammate requests, channels, chat apps,
+user stopped that turn or OpenBot cancelled the session. After a failed turn no prompt is open, and the CLI
+sends no `usage_update` for its report, so that report ends after `ACP_UNMARKED_REPLY_QUIET_MS` (30 s) with no
+update. Threads, teammate requests, channels, chat apps,
 routines and plan continuations keep the turn open, as their result must be complete.
 `scripts/antigravity-background-command-e2e.ts` checks a CLI that holds its prompt.
 

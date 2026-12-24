@@ -8,6 +8,7 @@ const SECOND_COMMAND = "tool-linger-2";
 const ownReply = process.env.FAKE_OWN_REPLY === "1";
 const silentWake = process.env.FAKE_SILENT_WAKE === "1";
 const holdsPrompt = process.env.FAKE_HOLD_PROMPT === "1";
+const usageBefore = process.env.FAKE_USAGE_BEFORE ?? "";
 const sessions = new Map<string, { cwd: string; updatedAt: number; commandAt: number | null; finished: boolean }>();
 let opened = 0;
 let replies = 0;
@@ -46,6 +47,13 @@ function endResponse(peer: AcpPeer, sessionId: string): void {
   peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
 }
 
+function sayResponse(peer: AcpPeer, sessionId: string, text: string): void {
+  const usageAt = usageBefore === "text" ? 0 : usageBefore === "last-chunk" ? Math.ceil(text.length / 2) : text.length;
+  if (usageAt > 0) peer.say(sessionId, text.slice(0, usageAt));
+  endResponse(peer, sessionId);
+  if (usageAt < text.length) peer.say(sessionId, text.slice(usageAt));
+}
+
 function answerPrompt(peer: AcpPeer, request: AcpRequest): void {
   replies += 1;
   logEntry({ event: "answered", sessionId: request.params.sessionId });
@@ -65,8 +73,7 @@ function takeSignal(sessionId: string, name: string): boolean {
 function followHeldCommand(peer: AcpPeer, sessionId: string): void {
   const poll = setInterval(() => {
     if (takeSignal(sessionId, "status")) {
-      peer.say(sessionId, "\n\nThe command still runs.");
-      endResponse(peer, sessionId);
+      sayResponse(peer, sessionId, "\n\nThe command still runs.");
     }
     if (takeSignal(sessionId, "step")) {
       peer.update(sessionId, {
@@ -78,17 +85,14 @@ function followHeldCommand(peer: AcpPeer, sessionId: string): void {
         rawInput: { CommandLine: "cat notes.txt" },
       });
       peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-late", status: "completed" });
-      peer.say(sessionId, "One more fact.");
-      endResponse(peer, sessionId);
+      sayResponse(peer, sessionId, "One more fact.");
     }
     if (takeSignal(sessionId, "answer")) {
-      peer.say(sessionId, "The slow answer.");
-      endResponse(peer, sessionId);
+      sayResponse(peer, sessionId, "The slow answer.");
     }
     if (takeSignal(sessionId, "second-end")) {
       peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: SECOND_COMMAND, status: "completed" });
-      peer.say(sessionId, "The second command finished.");
-      endResponse(peer, sessionId);
+      sayResponse(peer, sessionId, "The second command finished.");
     }
     const silent = takeSignal(sessionId, "silent-end");
     const failed = takeSignal(sessionId, "failed-end");
@@ -96,8 +100,8 @@ function followHeldCommand(peer: AcpPeer, sessionId: string): void {
     clearInterval(poll);
     peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
     if (!silent && !failed) {
-      peer.say(sessionId, "\n\nThe command finished by itself.");
-      endResponse(peer, sessionId);
+      if (heldPrompts.has(sessionId)) sayResponse(peer, sessionId, "\n\nThe command finished by itself.");
+      else peer.say(sessionId, "\n\nThe command finished by itself.");
     }
     const held = heldPrompts.get(sessionId);
     heldPrompts.delete(sessionId);
@@ -140,14 +144,12 @@ function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, 
       return;
     }
     if (word === "another") startCommand(peer, sessionId, SECOND_COMMAND);
-    peer.say(sessionId, `Answer to ${word}.`);
-    endResponse(peer, sessionId);
+    sayResponse(peer, sessionId, `Answer to ${word}.`);
     return;
   }
   followedSessions.set(sessionId, peer);
   startCommand(peer, sessionId, COMMAND);
-  peer.say(sessionId, "The report is ready.");
-  endResponse(peer, sessionId);
+  sayResponse(peer, sessionId, "The report is ready.");
   followHeldCommand(peer, sessionId);
 }
 
