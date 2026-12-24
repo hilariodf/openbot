@@ -153,6 +153,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "הגדרות הסוכן",
   "conversation.sidePanel.pane.question": "שאלת צד",
   "conversation.sidePanel.pane.subagent": "תת-סוכן",
+  "conversation.sidePanel.pane.teammate": "השרשור של חבר הצוות",
   "conversation.sideQuestion.emptyTitle": "שאלה על הצ'אט הזה",
   "conversation.sideQuestion.emptyBody":
     "{name} קורא את הצ'אט הזה כדי לענות. שום דבר מכאן לא חוזר אליו. השאלות והתשובות האלה זמניות, ו-OpenBot לא שומר אותן. כדי לשמור תשובה, יש לשאול את השאלה בשרשור.",

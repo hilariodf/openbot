@@ -494,6 +494,7 @@
     "./team-protocol/media-approval-credits-v1": "./src/team-protocol/media-approval-credits-v1.ts",
     "./team-protocol/google-apps-usage-v1": "./src/team-protocol/google-apps-usage-v1.ts",
     "./team-protocol/media-approval-choice-v1": "./src/team-protocol/media-approval-choice-v1.ts",
+    "./team-protocol/teammate-threads-v1": "./src/team-protocol/teammate-threads-v1.ts",
     "./team-protocol/agent-channel-requests-v1": "./src/team-protocol/agent-channel-requests-v1.ts",
     "./team-protocol/credits-hold-own-v1": "./src/team-protocol/credits-hold-own-v1.ts",
     "./team-protocol/openbot-credits-events-v1": "./src/team-protocol/openbot-credits-events-v1.ts",

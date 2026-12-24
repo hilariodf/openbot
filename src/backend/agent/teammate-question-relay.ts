@@ -198,6 +198,7 @@ export class TeammateQuestionRelay {
   ) {
     const answerTaskId = this.#mailbox.answerTaskId(question.agentId, requestMessageId, [requesterAgentId]);
     const taskId = answerTaskId && this.#hooks.taskOpen(answerTaskId) ? answerTaskId : undefined;
+    const senderTaskId = this.#mailbox.teammateThreadOfRequest(question.agentId, requestMessageId);
     const enqueueing = { requesterAgentId };
     this.#enqueueing.add(enqueueing);
     const receipt = yield* this.#mailbox
@@ -208,6 +209,7 @@ export class TeammateQuestionRelay {
         text: this.#hooks.redact(questionText(question.questions)).slice(0, INPUT_LIMITS.messageText),
         replyToMessageId: null,
         ...(taskId ? { taskId } : {}),
+        ...(senderTaskId ? { senderTaskId } : {}),
         expectsReply: false,
         idempotencyKey: `${TEAMMATE_QUESTION_KEY_PREFIX}${question.turnId}:${randomUUID()}`,
       })

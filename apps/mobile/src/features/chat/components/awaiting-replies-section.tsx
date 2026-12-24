@@ -122,7 +122,7 @@ export function AwaitingRepliesSection({
                 )
               }
             >
-              <Typography>{channel ? channel.name : agentName(row.agentId)}</Typography>
+              <Typography>{channel ? channel.name : (row.threadTitle ?? agentName(row.agentId))}</Typography>
               {wait ? (
                 <Typography type="body-sm" className="text-warning-text">
                   {t(AGENT_WAIT_STATE[wait.reason])}

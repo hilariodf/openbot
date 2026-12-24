@@ -12,6 +12,7 @@ export interface AwaitingReply {
   preview: string | null;
   deliveryId: string | null;
   wait: MobileAgentWait | null;
+  threadTitle?: string;
   channel?: { id: string; name: string; agentIds: string[] };
 }
 
@@ -24,6 +25,7 @@ export function awaitingReplies(
 ): AwaitingReply[] {
   const lastUserIndex = messages.findLastIndex((message) => message.author === "user");
   const lastRequestIndex = lastRequestIndexByRecipient(messages);
+  const lastThreadIndex = lastRequestIndexByThread(messages);
   const rows: AwaitingReply[] = [];
   const waitHolders = new Map<string, AwaitingReply>();
   const shown = new Set<string>();
@@ -47,11 +49,14 @@ export function awaitingReplies(
           preview: replyPreview(reply, agentName),
           deliveryId: reply.id,
           wait: null,
+          ...(exchange.recipientThread ? { threadTitle: exchange.recipientThread.title } : {}),
         });
         continue;
       }
       const state = deliveryState(delivery.status);
-      const superseded = index < lastUserIndex || index < (lastRequestIndex.get(delivery.recipientAgentId) ?? index);
+      const thread = exchange.recipientThread;
+      const newestIndex = thread ? lastThreadIndex.get(thread.taskId) : lastRequestIndex.get(delivery.recipientAgentId);
+      const superseded = index < lastUserIndex || index < (newestIndex ?? index);
       if (!state || (state === "failed" && superseded)) continue;
       const row: AwaitingReply = {
         id,
@@ -60,9 +65,10 @@ export function awaitingReplies(
         preview: null,
         deliveryId: null,
         wait: null,
+        ...(thread ? { threadTitle: thread.title } : {}),
       };
       rows.push(row);
-      if (state !== "failed") claimWait(waitHolders, row);
+      if (state !== "failed" && !thread) claimWait(waitHolders, row);
     }
   });
   for (const [agentId, row] of waitHolders) row.wait = waits[agentId] ?? null;
@@ -108,8 +114,17 @@ function lastRequestIndexByRecipient(messages: readonly ConversationMessage[]): 
   const last = new Map<string, number>();
   messages.forEach((message, index) => {
     const exchange = message.exchange;
-    if (exchange?.direction !== "outgoing" || exchange.expectsReply === false) return;
+    if (exchange?.direction !== "outgoing" || exchange.expectsReply === false || exchange.recipientThread) return;
     for (const delivery of exchange.deliveries) last.set(delivery.recipientAgentId, index);
+  });
+  return last;
+}
+
+function lastRequestIndexByThread(messages: readonly ConversationMessage[]): Map<string, number> {
+  const last = new Map<string, number>();
+  messages.forEach(({ exchange }, index) => {
+    if (exchange?.direction === "outgoing" && exchange.recipientThread)
+      last.set(exchange.recipientThread.taskId, index);
   });
   return last;
 }

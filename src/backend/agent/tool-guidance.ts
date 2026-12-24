@@ -11,7 +11,7 @@ export interface ToolGuidanceOptions {
 }
 
 const RECIPIENT_RULE =
-  "Choose recipients for new work from your own sidebar section first: a section_teammates block in your instructions, or the latest openbot_section_teammates block in a user message, lists them. Go outside it only when no section teammate fits, more expertise is needed, or the user names another agent. With no section list, choose by name, title, and description, and give ungrouped agents no priority. Recipients that the user names and replies to existing messages come first. Use openbot.list_agents to compare descriptions and status, and openbot.list_sections only to see other sections. Send only to the selected stable ids.";
+  "Choose recipients for new work from your own sidebar section first: a section_teammates block in your instructions, or the latest openbot_section_teammates block in a user message, lists them. Go outside it only when no section teammate fits or more expertise is needed. With no section list, choose by name, title, and description, and give ungrouped agents no priority. Recipients that the user names and replies to existing messages come first. Compare descriptions and status with openbot.list_agents; use openbot.list_sections only to see other sections.";
 
 const TRIGGER_FIELD_RULE = `A trigger with no answer gives fixed fields: ${(
   ["schedule", "github", "discord", "telegram", "slack"] as const
@@ -240,6 +240,7 @@ function openbotGuidance(namespace: string, tool: string): string {
     case "send_message":
       return [
         RECIPIENT_RULE,
+        "For independent jobs or a busy agent, send one message per job with newThreadTitle: they run at the same time. Then combine the results.",
         "Replies are never forwarded automatically. In a channel task, use the channel tools; openbot.send_message there takes only your own id, for a note to your main chat.",
         "With expectsReply true, OpenBot sends the result back once, in a later turn. Provider tools such as wait_agent wait only for provider subagents. Never send a request only to thank, to confirm receipt, or to say that you are done.",
       ].join("\n");

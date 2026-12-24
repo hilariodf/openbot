@@ -150,6 +150,7 @@ export const messages = {
   "conversation.sidePanel.pane.settings": "Agenteneinstellungen",
   "conversation.sidePanel.pane.question": "Nebenfrage",
   "conversation.sidePanel.pane.subagent": "Subagent",
+  "conversation.sidePanel.pane.teammate": "Thread des Teammitglieds",
   "conversation.sideQuestion.emptyTitle": "Frage zu diesem Chat",
   "conversation.sideQuestion.emptyBody":
     "{name} liest diesen Chat, um zu antworten. Nichts von hier gelangt in den Chat. Diese Fragen und Antworten sind nur vorübergehend, OpenBot speichert sie nicht. Um eine Antwort zu behalten, stelle die Frage in einem Thread.",
