@@ -176,7 +176,8 @@ export function historySearchSummary(tool: string | null, result: string): strin
   const more = search.more === true || isString(search.nextCursor);
   if (!more && search.more !== false && search.nextCursor !== null) return null;
   const found = `${search.messages.length} ${search.messages.length === 1 ? "message" : "messages"}`;
-  return `${more ? "part of the matches, the tool reports more" : "all matches, the tool reports no more"}: ${found}. ${result}`;
+  const place = typeof search.more === "boolean" ? "" : " in the one chat that this step searched";
+  return `${more ? "part of the matches" : "all matches"}${place}, the tool reports ${more ? "more" : "no more"}: ${found}. ${result}`;
 }
 
 const clip = (text: string, limit: number) =>
