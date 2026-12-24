@@ -105,8 +105,21 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
   function remove(channelId: string, threadId: string): void {
     const thread = channels.state.threads.find((entry) => entry.id === threadId);
     if (!thread || pendingDeletes.has(threadId)) return;
+    const { open, side } = tabsOf(channelId);
+    const openIndex = open.indexOf(threadId);
+    const sideIndex = side.indexOf(threadId);
+    const wasShown = channels.state.selectedId === threadId;
     setHidden(threadId, true);
     forget(channelId, threadId);
+    const undo = () => {
+      if (!settle()) return;
+      setHidden(threadId, false);
+      update(channelId, (tabs) => ({
+        open: openIndex < 0 ? tabs.open : without(tabs.open, threadId).toSpliced(openIndex, 0, threadId),
+        side: sideIndex < 0 ? tabs.side : without(tabs.side, threadId).toSpliced(sideIndex, 0, threadId),
+      }));
+      if (wasShown && channels.state.selectedId === channelId) void channels.open(threadId);
+    };
     const toastId = `channel-thread-delete-${threadId}`;
     let settled = false;
     const settle = () => {
@@ -128,9 +141,7 @@ export function createChannelThreadTabs(channels: ChannelsController, serverId: 
       duration: TOAST_DURATION,
       action: {
         label: t("conversation.threads.deleteUndo.action"),
-        onClick: () => {
-          if (settle()) setHidden(threadId, false);
-        },
+        onClick: undo,
       },
       onAutoClose: () => void commit(),
       onDismiss: () => void commit(),
