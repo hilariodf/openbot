@@ -2498,6 +2498,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       },
       quietRoutineRequest: (requestMessageId) => this.#channelRoutines.quietRun(requestMessageId),
       usageLimitBackup: (agentId) => this.#usageLimitBackup(agentId) !== undefined || this.#poolBackup(agentId),
+      waitsAtLimit: (agentId, taskId) => this.#startPausedBackupsForNewWork(agentId, [taskId]),
       failedOver: (agentId) => {
         const agent = this.#store.get(agentId);
         return (
@@ -2826,7 +2827,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         followUsageLimit: (agentId, returnOnly = false) => {
           if (this.#startPendingRuntime(agentId)) return true;
           if (!this.#usageLimitMove(agentId, returnOnly)) {
-            if (!returnOnly) this.#startPausedBackupsForNewWork(agentId);
+            if (!returnOnly) this.#startPausedBackupsForNewWork(agentId, this.#mailbox.queuedDeliveryIds(agentId));
             return false;
           }
           Effect.runFork(
@@ -6462,15 +6463,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return blocked;
   }
 
-  #startPausedBackupsForNewWork(agentId: string): void {
+  #startPausedBackupsForNewWork(agentId: string, workIds: readonly string[]): void {
     if (this.#usageLimits.mayDrain(agentId) || !this.#waitsAtLimit(agentId)) {
       this.#pausedBackupRequests.delete(agentId);
       return;
     }
-    const queued = new Set(this.#mailbox.queuedDeliveryIds(agentId));
-    const known = this.#pausedBackupRequests.get(agentId);
-    this.#pausedBackupRequests.set(agentId, queued);
-    if ([...queued].some((deliveryId) => !known?.has(deliveryId))) this.#startPausedBackups([agentId]);
+    const known = this.#pausedBackupRequests.get(agentId) ?? new Set();
+    if (workIds.every((id) => known.has(id))) return;
+    this.#pausedBackupRequests.set(agentId, new Set([...known, ...workIds]));
+    this.#startPausedBackups([agentId]);
   }
 
   #startPausedBackups(agentIds: readonly string[]): void {

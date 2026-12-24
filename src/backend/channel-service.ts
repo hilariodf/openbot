@@ -122,6 +122,7 @@ export interface ChannelHooks {
   skipAtLimit?(task: ChannelTask): boolean;
   quietRoutineRequest?(requestMessageId: string): boolean;
   usageLimitBackup?(agentId: string): boolean;
+  waitsAtLimit?(agentId: string, taskId: string): void;
   failedOver?(agentId: string): boolean;
   contextCharacters?(agentId: string, threadId: string): number;
   spareGeneration?(): boolean;
@@ -2610,11 +2611,11 @@ export class ChannelService {
 
   #heldByLimit(channelId: string, task: ChannelTask, agentId: string): void {
     if (this.hooks.usageLimitBackup?.(agentId)) this.hooks.schedule(agentId);
-    else this.#dropForLimit(channelId, task);
+    else if (this.hooks.skipAtLimit?.(task)) this.#dropForLimit(channelId, task);
+    else this.hooks.waitsAtLimit?.(agentId, task.id);
   }
 
   #dropForLimit(channelId: string, task: ChannelTask): void {
-    if (!this.hooks.skipAtLimit?.(task)) return;
     this.store.update(this.store.get(channelId), { tasks: this.#skippedTasks(task) });
     this.publish(channelId);
   }
