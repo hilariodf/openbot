@@ -97,6 +97,11 @@ function searchTerms(query: string): string[] {
   });
 }
 
+function isOneWord(query: string): boolean {
+  const terms = searchTerms(query);
+  return terms.length === 1 && terms.every((term) => !/\s/u.test(term));
+}
+
 function searchMatch(text: string, terms: readonly string[]): number {
   const lower = text.toLowerCase();
   let first = terms.length ? lower.length : 0;
@@ -143,6 +148,8 @@ function matchingTools(
 
 const NO_MATCH_HINT =
   "No message, attached file or saved tool step matched all the words. Search again with fewer or shorter words.";
+const NO_WORD_MATCH =
+  "This search of your chats is complete. No message, attached file or saved tool step has this word. A shorter form of the word can match more.";
 const taskId = id.optional();
 const searchShape = {
   taskId,
@@ -556,11 +563,15 @@ export class HistoryTools {
     const found: Array<{ conversation: SearchConversation; page: SearchPage }> = [];
     let currentCursor: string | null = null;
     let unread = false;
+    let allRead = true;
     const waiting: WaitingEntry[] = [];
     for (const conversation of ordered) {
       if (found.length > limit) break;
       const page = yield* read(conversation, 1);
-      if (page === null) continue;
+      if (page === null) {
+        allRead = false;
+        continue;
+      }
       if (conversation.threadId === currentThreadId) currentCursor = page.nextCursor;
       if (conversation.taskId !== null)
         for (const entry of page.waiting ?? []) waiting.push({ taskId: conversation.taskId, ...entry });
@@ -606,7 +617,8 @@ export class HistoryTools {
       if (cursor !== null) result.nextCursor = cursor;
     } else if (currentCursor !== null) result.nextCursor = currentCursor;
     if (result.messages.length === 0 && !result.waiting && !result.more)
-      result.next = `${NO_MATCH_HINT} ${result.next}`;
+      result.next =
+        allRead && after === null && isOneWord(input.query) ? NO_WORD_MATCH : `${NO_MATCH_HINT} ${result.next}`;
     return openBotToolResult(result);
   }).bind(this);
 

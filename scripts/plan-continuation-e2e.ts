@@ -96,6 +96,13 @@ interface FakeTurn {
   exitOn?: "note" | "approval";
   screenshots?: string[];
   snapshots?: string[];
+  toolSteps?: {
+    namespace: string;
+    tool: string;
+    arguments: Record<string, string | number | Record<string, string | number>>;
+    error?: string;
+    result?: string;
+  }[];
   calls?: {
     namespace?: string;
     tool: string;
@@ -167,6 +174,10 @@ const finish = (turn) => {
   });
   (turn.script.snapshots || []).forEach((text, index) => {
     const step = { type: "dynamicToolCall", id: "snapshot-" + turn.turnId + "-" + index, namespace: "openbot_browser", tool: "snapshot", arguments: { tabId: "receipt" }, status: "completed", success: true, contentItems: [{ type: "inputText", text }] };
+    write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
+  });
+  (turn.script.toolSteps || []).forEach(({ error, result, ...call }, index) => {
+    const step = { type: "dynamicToolCall", id: "tool-step-" + turn.turnId + "-" + index, ...call, status: error ? "failed" : "completed", success: !error, contentItems: [{ type: "inputText", text: error || result }] };
     write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
   });
   (turn.script.showsCalls ? turn.shownCalls : []).forEach((call, index) => {
@@ -6547,6 +6558,55 @@ try {
     const insideLinked = await stepsShown(join(linkFree, "smoke-temp"));
     assert.equal(insideLinked, "- [in folder smoke-temp] cat > README.md");
     return { inside, workspace, linked, insideLinked };
+  });
+
+  await check("the finish check shows the inputs of a tool only when that tool failed in the turn", async () => {
+    const agent = await createAgent("Finder");
+    const stepsShown = async (toolSteps: NonNullable<FakeTurn["toolSteps"]>) => {
+      const checks = loggedChecks().length;
+      const mark = loggedTurns().length;
+      const id = await send(
+        agent.id,
+        `Find mango in the past chats. ${verdicts({ verdict: "done", missing: "" })} ${plan({ steps: [], toolSteps, answer: "No past chat has mango." })}`,
+      );
+      assert.equal(await settled(id), "completed");
+      assert.equal(turnsSince(mark).length, 1, "The request ends with one answer.");
+      const text = loggedChecks()[checks]?.text ?? "";
+      const steps = /<tool-steps>\n([\s\S]*?)\n<\/tool-steps>/.exec(text)?.[1]?.split("\n") ?? [];
+      return { steps, explained: text.includes("Compare the inputs") };
+    };
+    const search = (limit: number, outcome: { error: string } | { result: string }) => ({
+      namespace: "openbot",
+      tool: "tool_call",
+      arguments: { name: "openbot.history_search", arguments: { query: "mango", limit } },
+      ...outcome,
+    });
+    const listed = { namespace: "shop", tool: "list_orders", arguments: { page: 1 }, result: "No orders." };
+    const retried = await stepsShown([
+      search(50, { error: "The limit is too big." }),
+      listed,
+      search(10, { result: "No match." }),
+    ]);
+    assert.deepEqual(retried, {
+      steps: [
+        '- openbot.history_search with input {"query":"mango","limit":50} (failed: The limit is too big.)',
+        "- shop.list_orders → No orders.",
+        '- openbot.history_search with input {"query":"mango","limit":10} → No match.',
+      ],
+      explained: true,
+    });
+    const worked = await stepsShown([search(10, { result: "No match." }), listed]);
+    assert.deepEqual(worked, {
+      steps: ["- openbot.history_search → No match.", "- shop.list_orders → No orders."],
+      explained: false,
+    });
+    const secret = await stepsShown([
+      { namespace: "shop", tool: "sign_in", arguments: { user: "ada", password: "plum-tree-42" }, error: "Refused." },
+    ]);
+    assert.deepEqual(secret.steps, [
+      '- shop.sign_in with input {"user":"ada","password":"[redacted]"} (failed: Refused.)',
+    ]);
+    return { retried, worked, secret };
   });
 
   await check("a restart while a continuation waits completes the request with no new turn", async () => {

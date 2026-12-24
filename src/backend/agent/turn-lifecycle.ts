@@ -226,6 +226,7 @@ import {
   toolEvidence,
   toolFailed,
   toolFailureText,
+  toolInputText,
   toolProgressText,
   toolResultText,
   toolTraceDetail,
@@ -1741,6 +1742,7 @@ export class TurnLifecycle {
         return {
           ...redactStep(step),
           ...(outcome?.tool ? { tool: outcome.tool } : {}),
+          ...(outcome?.input ? { input: redact(outcome.input) } : {}),
           ...(outcome?.result ? { result: redact(outcome.result) } : {}),
           ...(folder ? { folder: redact(folder) } : {}),
         };
@@ -6822,6 +6824,7 @@ export class TurnLifecycle {
           ? {}
           : {
               tool: toolCallName(item),
+              input: completed ? toolInputText(item, (text) => redactText(this.#hooks.redactMcp(text))) : null,
               result: completed
                 ? toolResultText(
                     item,

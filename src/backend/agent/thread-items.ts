@@ -873,6 +873,15 @@ export function toolResultText(
   return boundedResultText(item, summarized === null ? parts : [summarized], redact);
 }
 
+export function toolInputText(item: ThreadItem, redact: (text: string) => string): string | null {
+  if (isShellCommand(item)) return null;
+  const input = bridgedToolName(item) ? getRecord(item, "arguments")?.arguments : item.arguments;
+  if (input === undefined || input === null) return null;
+  const raw = isString(input) ? input : JSON.stringify(input);
+  if (raw.length > FAILURE_WINDOW) return null;
+  return redact(raw).trim().slice(0, CONVERSATION_TRACE_TEXT_LIMIT) || null;
+}
+
 export function toolCallName(item: ThreadItem): string | null {
   const bridged = bridgedToolName(item);
   if (bridged) return bridged;
