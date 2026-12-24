@@ -22,6 +22,7 @@ import { withTransaction } from "../database/sqlite-transaction";
 import { cachedStatement } from "../database/statement-cache";
 import { refreshThreadOrder } from "../database/thread-message-order";
 import type { OpenBotDatabase } from "../openbot-database";
+import { type BranchTreeNode, buildBranchTree } from "./native-branch-fork";
 
 const AGENT_THREAD_ORIGINS = ["user", "agent"] as const;
 export type AgentThreadOrigin = (typeof AGENT_THREAD_ORIGINS)[number];
@@ -171,6 +172,10 @@ export class AgentThreadStore {
         )
         .all(agentId, INPUT_LIMITS.agentTasks, agentId),
     ).map(decodeThread);
+  }
+
+  branchTree(agentId: string): BranchTreeNode[] {
+    return buildBranchTree(this.list(agentId));
   }
 
   archivedPage(agentId: string, last: ThreadListPosition | null, limit: number): AgentThreadRecord[] {

@@ -1,11 +1,14 @@
-import { Button } from "@openbot/ui";
+import { Badge, Button } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
 import { BranchIcon } from "../ConversationIcons";
 
+export type BranchForkModeIndicator = "native_fork" | "transcript_handoff";
+
 export interface AgentThreadBranchSource {
   throughMessageId: string;
   label: string | null;
+  mode?: BranchForkModeIndicator | undefined;
   onOpen?: (() => void) | undefined;
 }
 
@@ -32,6 +35,15 @@ export function BranchDivider(props: { source: AgentThreadBranchSource }) {
             <BranchIcon />
             <span>{text()}</span>
           </Button>
+        )}
+      </Show>
+      <Show when={props.source.mode}>
+        {(mode) => (
+          <Badge variant={mode() === "native_fork" ? "info-light" : "outline"}>
+            {mode() === "native_fork"
+              ? t("conversation.threads.branch.mode.nativeFork")
+              : t("conversation.threads.branch.mode.transcriptHandoff")}
+          </Badge>
         )}
       </Show>
       <hr />

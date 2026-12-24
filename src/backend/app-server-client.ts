@@ -903,6 +903,21 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     Effect.orElseSucceed(() => []),
   );
 
+  readonly forkThreadAtTurn = Effect.fn("CodexAppServer.forkThreadAtTurn")(function* (
+    this: CodexAppServerClient,
+    input: { readonly threadId: string; readonly turnId?: string | null },
+  ) {
+    const params: { threadId: string; turnId?: string } = {
+      threadId: input.threadId,
+      ...(input.turnId ? { turnId: input.turnId } : {}),
+    };
+    const response = yield* this.request("thread/fork", params, (value) => {
+      const threadId = getString(value, "threadId") ?? (isRecord(value) ? getString(value.thread, "id") : null);
+      return threadId ?? null;
+    });
+    return response;
+  });
+
   readonly request = Effect.fn("CodexAppServer.request")(function* <T>(
     this: CodexAppServerClient,
     method: string,

@@ -3404,6 +3404,19 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return true;
   });
 
+  readonly forkThreadAtMessage = Effect.fn("ClaudeAgentClient.forkThreadAtMessage")(function* (
+    this: ClaudeAgentClient,
+    input: { readonly sourceSessionId: string; readonly upToMessageId?: string | null; readonly title?: string },
+  ) {
+    const forked = yield* providerCall(() =>
+      forkSession(input.sourceSessionId, {
+        ...(input.upToMessageId ? { upToMessageId: input.upToMessageId } : {}),
+        ...(input.title ? { title: input.title } : {}),
+      }),
+    );
+    return forked.sessionId;
+  });
+
   readonly #compactCopy = Effect.fn("ClaudeAgentClient.compactCopy")(
     function* (this: ClaudeAgentClient, live: Options, copyId: string) {
       const {

@@ -288,4 +288,6 @@ export const messages = defineMessages("conversation", {
   "conversation.diffReview.status.deleted": "Deleted",
   "conversation.diffReview.status.renamed": "Renamed",
   "conversation.diffReview.status.untracked": "Untracked",
+  "conversation.threads.branch.mode.nativeFork": "Native fork",
+  "conversation.threads.branch.mode.transcriptHandoff": "Transcript handoff",
 });
