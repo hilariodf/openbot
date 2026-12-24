@@ -73,6 +73,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Il servizio account ha accettato un altro host.",
   "error.remote.inviteIdentityChanged": "L’identità dell’host dell’invito è cambiata mentre veniva accettato.",
   "error.remote.localServerRemove": "Non puoi rimuovere il server locale.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot non può spostare i file di questo server nel cestino. Chiudi i programmi che usano questi file o riavvia il computer, poi riprova.",
   "error.remote.desktopSetupHostUpdate":
     "Aggiorna OpenBot sull’host per verificare la configurazione del desktop remoto.",
   "error.remote.desktopTestHostUpdate": "Aggiorna OpenBot sull’host per testare la configurazione del desktop remoto.",

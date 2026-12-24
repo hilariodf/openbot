@@ -22,6 +22,10 @@ the smoke test rules are in the [smoke skill](../.agents/skills/smoke/SKILL.md).
   When nobody can click it, add `app.commandLine.appendSwitch("use-mock-keychain");` to the
   development branch of `src/main/index.ts` for the test only, and do not commit it. The saved account
   sessions then cannot be decrypted, so sign in again.
+- **macOS says that it cannot find a keychain to store "OpenBot".** The app runs with a `HOME` that has
+  no `Library/Keychains/login.keychain-db`. The dev app then uses the Chromium mock keychain, so the
+  dialog does not show. A branch without this check still shows it: click "Cancel", not "Reset To
+  Defaults", and merge `main` into the branch.
 - **A Chromium switch has no effect.** `ELECTRON_CLI_ARGS` does not reach the dev app: the
   `electron-vite` CLI replaces it with the arguments after `--`, and `scripts/dev-services.ts`
   removes `ELECTRON_EXTRA_LAUNCH_ARGS`. Add a temporary switch in the main process code.
@@ -73,6 +77,14 @@ the smoke test rules are in the [smoke skill](../.agents/skills/smoke/SKILL.md).
   `electron-vite` each have a heap limit of 1536 MB (`scripts/dev-server-command.ts`). Set
   `OPENBOT_DEV_SERVER_HEAP_MB` to a larger number and start the server again. The limit does not
   apply to Electron or to the provider CLIs.
+- **On Linux, builds and tests use much system CPU time.** Vite, Vitest, Storybook and `electron-vite`
+  use Rolldown, whose memory allocator asks the kernel for huge pages. When the free memory is in small
+  parts, the kernel tries to move memory for each request and usually fails. The scripts of this
+  repository set `MIMALLOC_ALLOW_THP=0`, so the allocator does not ask. When you start a bundler
+  directly, for example with `bunx vitest`, set it yourself. A new script that starts a bundler uses
+  `bundlerEnvironment` (`scripts/dev-server-command.ts`). To see the problem, compare
+  `grep compact_ /proc/vmstat` before and after a build: `compact_stall` and `compact_fail` increase
+  quickly.
 
 ## Linux probes in Docker
 

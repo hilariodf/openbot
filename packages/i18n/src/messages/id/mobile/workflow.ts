@@ -240,6 +240,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "Sembunyikan keluaran",
   "mobile.workflow.run.answerYes": "Jawaban: ya",
   "mobile.workflow.run.answerNo": "Jawaban: tidak",
+  "mobile.workflow.run.startWaitRetry": "{provider} tidak dapat dimulai. OpenBot mencoba lagi pukul {time}.",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider} belum siap. Langkah ini dimulai saat {provider} siap. Untuk memeriksanya, buka Penyedia di komputer yang menjalankan OpenBot.",
   "mobile.workflow.run.inputShortened": "Masukan terlalu panjang. Langkah ini tidak menerima semuanya.",
   "mobile.workflow.run.approve": "Setujui",
   "mobile.workflow.run.decline": "Tolak",

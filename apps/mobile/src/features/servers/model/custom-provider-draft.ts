@@ -1,6 +1,7 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   CUSTOM_PROVIDER_ID_PATTERN,
+  CUSTOM_PROVIDER_LIMITS,
   type CustomProviderSummary,
   composedCustomModelId,
   DEFAULT_MODEL_SERVERS,
@@ -120,6 +121,9 @@ export function customProviderErrors(
     modelIds.add(modelId);
     if (errors.models) break;
   }
+
+  if (!errors.models && customProviderInput(draft).models.length > CUSTOM_PROVIDER_LIMITS.models)
+    errors.models = t("mobile.server.customProviders.tooManyModels", { max: CUSTOM_PROVIDER_LIMITS.models });
 
   const headerNames = new Set<string>();
   for (const header of draft.headers) {

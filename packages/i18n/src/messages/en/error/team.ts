@@ -20,6 +20,10 @@ export const messages = defineMessages("error.team", {
   "error.team.activeInviteLimit": "A host can have up to {limit} active invitations.",
   "error.team.inviteInvalid": "The invitation is invalid or expired.",
   "error.team.inviteEmailMismatch": "This invitation belongs to a different email address.",
+  "error.team.inviteEmailRateLimited": {
+    one: "OpenBot cannot send more email right now. Wait {count} minute, then send the invitation again.",
+    other: "OpenBot cannot send more email right now. Wait {count} minutes, then send the invitation again.",
+  },
   "error.team.memberDisabled": "This team member is disabled.",
   "error.team.memberLimit": "A host can have up to {limit} members.",
   "error.team.accountNotMember": "This OpenBot account is not a member of the team.",
@@ -164,6 +168,7 @@ export const messages = defineMessages("error.team", {
   "error.team.hostKeyRotationUnsupported": "Server key changes are not supported by this connection.",
   "error.team.localServersUnsupported": "Servers on this computer are not supported by this connection.",
   "error.team.routineResultsUnsupported": "Routine destinations are not supported by this connection.",
+  "error.team.agentSkillLimitUnsupported": "The agent skill limit is not supported by this connection.",
   "error.team.agentMemoryLimitUnsupported": "The agent memory limit is not supported by this connection.",
   "error.team.retentionUnsupported": "Data retention settings are not supported by this connection.",
   "error.team.agentMemoryArchiveUnsupported": "This server cannot archive memories. Update the server.",
@@ -180,6 +185,7 @@ export const messages = defineMessages("error.team", {
     "This connection does not support the compaction size for this provider.",
   "error.team.cacheExpiryCompactionUnsupported":
     "This connection does not support compaction before the cache expires.",
+  "error.team.appStudioUnsupported": "This connection does not support the App Studio setting.",
   "error.team.backgroundCompactionUnsupported": "This connection does not support background compaction.",
   "error.team.promptSuggestionsUnsupported": "This connection does not support next message suggestions.",
   "error.team.mediaApprovalCreditsUnsupported": "This connection does not support the credit approval limit.",

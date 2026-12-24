@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { redactText } from "@openbot/logging";
@@ -50,6 +51,19 @@ const fillSchema = z.object({
   unconfirmed: z.array(z.string()).optional(),
   snapshot: snapshotSchema.omit({ elements: true }),
 });
+
+async function savedVideoData(contents: WebContents): Promise<void> {
+  const folder = join(fixtureRoot, "downloads");
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    contents.invalidate();
+    const names = (await readdir(folder)).filter((name) => name.endsWith(".webm"));
+    const sizes = await Promise.all(names.map(async (name) => (await stat(join(folder, name))).size));
+    if (sizes.some((size) => size > 0)) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("The recording has no video data.");
+}
 
 const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const formats: Record<string, string> = {};
@@ -253,9 +267,16 @@ async function main(): Promise<void> {
     assert(!text(kept).includes("not being recorded"), "A declined fill discarded the recording.");
     assert.deepEqual(approvals, [{ page: CHECKOUT, frames: [CHECKOUT] }], "The approval did not name the page.");
     ownerAnswer = true;
+    assert((await call("recording_start", { tabId: main.tabId })).success, "Recording did not start again.");
+    await savedVideoData(main.contents);
     const mainFill = await call("fill_card", { tabId: main.tabId, cardId: CARD_ID, targets: mainTargets });
     assert(mainFill.success, `Main-frame fill failed: ${redactText(text(mainFill))}`);
     assert.equal(approvals.length, 2, "The approved fill did not ask the owner once.");
+    const ended = await call("recording_stop", { tabId: main.tabId });
+    assert(
+      ended.success && text(ended).includes('"stoppedReason":"secret-entry"'),
+      `An approved fill lost the recording: ${text(ended)}`,
+    );
     assertHidden(text(mainFill), "the fill result");
     const mainResult = fillSchema.parse(parseBrowserToolText(text(mainFill)));
     assert.deepEqual(
@@ -275,6 +296,7 @@ async function main(): Promise<void> {
     recordCases(
       "approval-declined-types-nothing",
       "approval-declined-keeps-recording",
+      "approved-fill-keeps-video-before-it",
       "approval-names-page",
       "main-frame-fill",
       "result-names-fields-only",

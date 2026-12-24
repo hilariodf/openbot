@@ -3,7 +3,7 @@ import { TELEGRAM_LINK_CODE_TTL_SECONDS } from "@openbot/contracts/signal-protoc
 import { TELEGRAM_ORCHESTRATOR_AVATAR } from "@openbot/contracts/telegram-app";
 import type { AppTextKey } from "@openbot/i18n";
 import { Button, CopyButton, ExternalLink, ItemGroup, QrCode, SettingsSection, Text } from "@openbot/ui";
-import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, untrack } from "solid-js";
 import { useText } from "../../text";
 import { TelegramTile } from "./brand-marks";
 import {
@@ -18,8 +18,7 @@ import {
   ChannelPage,
   type ChannelState,
   type ChannelText,
-  channelRowKind,
-  pausedChannelState,
+  messagingChannelState,
 } from "./ChannelParts";
 import { type IntegrationPageSlots, Stepper, UNKNOWN_STATUS, WizardDialog, type WizardLink } from "./IntegrationLayout";
 import { type MessagingStatusProps, MessagingStatusRow } from "./MessagingStatusRow";
@@ -46,6 +45,7 @@ export interface TelegramIntegrationPanelProps extends IntegrationPageSlots, Mes
   hostName?: string | undefined;
   loadError?: string | null | undefined;
   onRetry?: (() => void) | undefined;
+  setup?: boolean | undefined;
 }
 
 const TELEGRAM_TEXT = {
@@ -54,6 +54,7 @@ const TELEGRAM_TEXT = {
   connect: "connector.telegram.connect",
   attentionTitle: "connector.telegram.attentionTitle",
   attentionDescription: "connector.telegram.attentionDescription",
+  noAgentTitle: "connector.telegram.noAgentTitle",
   disconnectAllTitle: "connector.telegram.disconnectAllTitle",
   disconnect: "connector.telegram.disconnectChat",
   reconnect: "connector.telegram.reconnect",
@@ -111,26 +112,22 @@ export function telegramIntegrationState(
   agents: readonly { id: string }[],
   loadError?: string | null,
 ): ChannelState {
-  if (messagingStateUnknown({ connections, loadError })) return { ...UNKNOWN_STATUS, attention: 0 };
-  const orchestrator = telegramOrchestrator(connections, agents);
-  const attention = connections.filter(
-    (connection) => channelRowKind(connection) === "attention" || !orchestrator,
-  ).length;
-  if (attention > 0) return { status: "attention", label: "connector.telegram.statusAttention", attention };
-  if (connections.length === 0) return { status: "idle", label: "marketplace.app.notConnected", attention };
-  return (
-    pausedChannelState(connections) ?? { status: "connected", label: "connector.telegram.statusConnected", attention }
-  );
+  if (messagingStateUnknown({ connections, loadError })) return { ...UNKNOWN_STATUS, attention: 0, missingAgent: 0 };
+  return messagingChannelState(connections, telegramOrchestrator(connections, agents) ? 0 : connections.length, {
+    attention: "connector.telegram.statusAttention",
+    connected: "connector.telegram.statusConnected",
+  });
 }
 
 type DialogStart = "chat" | "agent";
 
 export function TelegramIntegrationPanel(props: TelegramIntegrationPanelProps) {
   const { t, format } = useText();
-  const [dialogOpen, setDialogOpen] = createSignal(false);
-  const [dialogStart, setDialogStart] = createSignal<DialogStart>("chat");
-  const [disconnecting, setDisconnecting] = createSignal<MessagingConnection | null>(null);
   const orchestrator = () => telegramOrchestrator(props.connections, props.agents);
+  const addsAgent = untrack(() => props.setup === true && props.connections.length > 0 && orchestrator() === null);
+  const [dialogOpen, setDialogOpen] = createSignal(addsAgent);
+  const [dialogStart, setDialogStart] = createSignal<DialogStart>(addsAgent ? "agent" : "chat");
+  const [disconnecting, setDisconnecting] = createSignal<MessagingConnection | null>(null);
   const disconnectAllSummary = () =>
     t(
       orchestrator() === null
@@ -167,6 +164,7 @@ export function TelegramIntegrationPanel(props: TelegramIntegrationPanelProps) {
       loadError={props.loadError}
       onRetry={props.onRetry}
       onConnect={() => openDialog("chat")}
+      onAddAgent={() => openDialog("agent")}
       disconnectAllSummary={disconnectAllSummary()}
       onDisconnectAll={props.onDisconnectAll}
       tagline={props.tagline}

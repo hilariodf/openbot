@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Лимит использования исчерпан. Переключено на {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Лимит использования исчерпан после начала работы. Работа продолжена на {model} — первой доступной модели в порядке резервных моделей.",
+  "status.agent.modelSwitchedForLowUsage":
+    "У {previous} осталось не более {percent}% лимита использования. Переключено на {model}.",
+  "status.agent.modelReturnedWithoutBackup": "Нет готовой резервной модели. Снова используется {model}.",
   "status.agent.modelReturnedAfterLimit": "Лимит использования обновился. Снова используется {model}.",
   "status.agent.modelTriedAfterLimit":
     "Снова используется {model}, чтобы попробовать ещё раз. Провайдер не показал, обновился ли лимит использования.",
@@ -32,6 +35,7 @@ export const messages = {
     "Пропущено: предыдущий запуск ждёт свободных ресурсов на компьютере, где работает OpenBot",
   "status.agent.routineSkippedRunWaitsProvider": "Пропущено: предыдущий запуск ждёт запуска провайдера",
   "status.agent.routineSkippedUsageLimit": "Пропущено: достигнут лимит использования",
+  "status.agent.routineSkippedNotRunning": "Пропущено: OpenBot не был запущен",
   "status.agent.modelSwitchedForError": "Ошибка провайдера. Переключено на {model}.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} завершил ход без ответа. Переключено на {model}.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -141,6 +145,13 @@ export const messages = {
     "Не удалось выполнить поиск в интернете. Выполняется слишком много поисков. Попросите меня снова через минуту.",
   "status.agent.meetSearchFailed":
     "Веб-поиск не завершился. Попросите меня снова. Если он опять не удастся, проверьте ChatGPT в разделе «Параметры сервера → Провайдеры».",
+  "status.agent.meetStepCamera": "Подготовка камеры аватара.",
+  "status.agent.meetStepOpen": "Открытие встречи.",
+  "status.agent.meetStepName": "Ввод имени гостя {guest}.",
+  "status.agent.meetStepRequest": "Запрос доступа к Google Meet от имени {guest}.",
+  "status.agent.meetNotStarted": "Звонок Google Meet не начался. Повторите попытку через несколько минут.",
+  "status.agent.meetStoppedAt": "Google Meet остановился на этом шаге: {detail}",
+  "status.agent.meetStoppedWaiting": "Google Meet остановился во время ожидания подключения: {guest}.",
   "status.agent.browserOpening": "Открытие веб-страницы…",
   "status.agent.browserReading": "Чтение веб-страницы…",
   "status.agent.browserClicking": "Нажатие на веб-странице…",

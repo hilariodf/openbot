@@ -24,6 +24,8 @@ import { inlineContentDisposition } from "./content-disposition";
 import { buildContentSecurityPolicy, readSelfHostedSignalOrigin } from "./content-security-policy";
 import { filePreviewPages } from "./file-preview-pages";
 import { byteRange, bytesResponse, fileResponse, pieceResponse } from "./file-response";
+import type { GameEngine } from "./game-engine";
+import { GAME_ENGINE_SCHEME, gameEngineResponse } from "./game-engine-protocol";
 import { canAnswerRemoteRanges, type RemoteAttachment } from "./remote-attachment-cache";
 import { REMOTE_ATTACHMENT_BUFFER_PIECES, REMOTE_ATTACHMENT_PIECE_BYTES } from "./remote-attachment-pieces";
 import { RemoteRequestError } from "./remote-server-errors";
@@ -334,6 +336,12 @@ export function configureAttachmentProtocol({
       return new Response("Not found", { status: 404 });
     }
   });
+}
+
+export function configureGameEngineProtocol(engine: GameEngine): void {
+  session.defaultSession.protocol.handle(GAME_ENGINE_SCHEME, (request) =>
+    gameEngineResponse(engine, "web", request.url),
+  );
 }
 
 export interface ServerLogoProtocolDependencies {

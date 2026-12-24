@@ -358,7 +358,8 @@ their replies to that request, so each member gives its own view. This stays tru
 the member wrote its own complete reply or result (not commentary), a follow-up gets the other replies, so it can ask about them. The packet cursor stops before the
 first reply it leaves out, so a later turn of that session gets it. A member that the
 model names but that cannot take work is left out. Invalid or stale routing cannot broadcast a
-request. Routing can select an existing task or indicate that a message needs no answer. It cannot
+request. Routing is stale, and runs again, when the channel settings, the routed task or the open task
+that it continues changed during the routing turn. A change to other work does not make it stale (#37672). Routing can select an existing task or indicate that a message needs no answer. It cannot
 ask a question: the routing model used that outcome to answer the person as Coordinator (#4401). A
 model that still returns the old `question` outcome routes to the lead, so the coordinator posts only
 routing failures. A message that mentions a member that can take work is never idle: routing that
@@ -412,6 +413,19 @@ settings > Handoffs per request (8, 16, 32 or 64; command `set-assignment-limit`
 handoff reads the new limit; a stopped task stays stopped until a person continues it. **Continue
 for longer** on the stopped-task card saves a higher limit for the channel and then continues the
 tasks that the limit stopped (#4857).
+The limit and **Stop** pause only the queued, running and waiting subtasks: a
+subtask that had already failed or paused keeps its state and its own reason. **Continue** and
+**Reassign** on a parent task skip a subtask, with its own subtasks, that a person's follow-up replaced
+(`The parent request changed.`) and that the parent no longer has in its `dependencies` (#19970). They
+do not skip it when a task that starts again depends on it, or after a person continued it.
+
+A failed subtask holds its parent until a person continues it or the parent's agent replaces it. When
+an agent calls `channel_assign` while its task waits for a failed subtask, the host refuses the call
+one time in that turn and lists the failed subtasks with their reasons. The agent calls again with
+`replacesTaskIds`. The host cancels each named subtask with its own open subtasks, and puts the new
+subtask in its place in the `dependencies` of the parent and of each other open task. An empty list
+replaces nothing. A second call with no list also replaces nothing, because a thread that is open
+during an upgrade can have the old tool schema.
 A follow-up from a person that continues a task sets the count of its root
 task to 0, as **Continue** does, so the agents get the full limit again for the changed request (#27349).
 A handoff or a routine request does not change the count.
@@ -692,7 +706,7 @@ the person asks for another member or for help, or when a part clearly needs ano
 | Instruction of a task this task waits for | 500 characters (`DEPENDENCY_INSTRUCTION_CHARACTERS`) | `channel-history.ts` |
 | Compaction stops | after 2 compactions in a row that leave 70% or more; a `context_compaction_ineffective` notice. A session under 70% starts the count again | `ContextCompaction` |
 | Compaction stops after failures | after 2 compactions in a row that fail or time out; a `context_compaction_stopped` notice. A completed compaction or a session under 80% starts the count again | `ContextCompaction` |
-| New session after a refused compaction | one time for a message, when ChatGPT refuses (HTTP 403) the compaction that Codex runs in the turn of that message. The session stays when it refuses a compaction that OpenBot started | `TurnLifecycle` |
+| New session after a refused compaction | one time for a message, when ChatGPT refuses (HTTP 403 or a `cyberPolicy` safety block) the compaction that Codex runs in the turn of that message. A `misalignmentPolicyViolation` stops the chat: no new session. The session stays when it refuses a compaction that OpenBot started | `TurnLifecycle` |
 | Retry notice | at the 3rd provider retry; at 50% or more, a compaction before the next turn | `TurnLifecycle` |
 
 - The packet starts with the current assignment. A short assignment comes again at the end, because
@@ -725,6 +739,12 @@ the person asks for another member or for help, or when a part clearly needs ano
 - A channel with no lead summarizes with the model of the member that gets the packet.
 - A change to `supersededAt` only does not reset the summary or the contexts. A text edit resets them
   (#3761).
+- When a change or a deletion resets the summary, `ChannelStore.#summaryBefore` takes the newest stored
+  summary that ends before the changed message, so one edit does not summarize the whole channel again
+  (#17978). It reads the `channel.summarized` events back from the current version and stops at the
+  first missing version: a reset to the start has no event, so an older summary can hold changed text.
+  It does not go back past the last "New chat" or a deleted history. With no such summary, the
+  summary starts from the first message again.
 - The summary uses the lead's provider. `backgroundModel` (`src/backend/agent/background-model.ts`)
   selects the provider's light model (Haiku 5.5 for Claude), or its default model when no light model is
   listed, when that price is lower than the price of the lead's model, as a memory review does. When the
@@ -1043,8 +1063,11 @@ transport for its events. `messaging-types.ts` is the seam; the core never reads
 - **Tools.** `messaging_remember`, `messaging_forget_memory` and `messaging_history` are deferred
   `openbot` tools. `OpenBotToolRouter` finds the link from the calling turn's execution thread and
   refuses a call from any other thread; no argument names a connection or a channel. The history
-  tool calls the adapter's `recent` through `MessagingThreads.setHistorySource`. A fact is not saved
-  from a direct message. The two outbound tools, `messaging_list_places` and `messaging_post`, are
+  tool calls the adapter's `recent` through `MessagingThreads.setHistorySource`. A Discord history
+  message carries `mentionsOpenBot` from Signal's `listMessages`, with the live mention check
+  (`false` for a bot author), so a routine can find the mentions (#21880); `recent` keeps a message
+  that has only the mention. An older Signal sends no field, and the result then has none. A fact is
+  not saved from a direct message. The two outbound tools, `messaging_list_places` and `messaging_post`, are
   the exception: the router passes them to `MessagingThreads.outboundTool` from any thread, their
   arguments name an enabled connection and a place, and `MessagingService` answers them through
   `MessagingThreads.setOutbound` with the adapter's `places` and `postAnswer`, after `redactPostText`
@@ -1135,6 +1158,12 @@ the token and does the platform work for the hosts:
   `discord_guild_routes`), the page `/discord/connect` and `openbot://discord-guild`. The sealed grant
   (`@openbot/contracts/discord-guild-grant`, on `host-grant.ts`) names the guild and holds no token.
   Another account gets `discord_guild_taken`.
+- **Install result.** For Slack and Discord, main sends `messaging:install-finished` (platform, server
+  and `accepted`) when an install link is used, or when the link of the newest connect of that server is
+  refused (`src/main/messaging-install-attempts.ts`). The return page opens the link itself and has a button
+  with the same link, so main reports only its first delivery. The web client reports the same result
+  from its tab hand-off. The connect dialog shows an error for a refused link, and after 10 minutes
+  with no result, which is the life of the account service's sign-in state.
 - **Events.** Signal keeps one Gateway connection (`@discordjs/ws`) with the guilds, guild messages
   and direct messages intents, and no privileged intent. It passes on only a guild message that
   mentions the bot or the bot's own role, and a press of an OpenBot button, which it acknowledges to

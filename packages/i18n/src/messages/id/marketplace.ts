@@ -91,6 +91,8 @@ export const messages = {
   "marketplace.app.reconnect": "Hubungkan kembali",
   "marketplace.app.connectNamed": "Hubungkan {name}",
   "marketplace.app.reconnectNamed": "Hubungkan kembali {name}",
+  "marketplace.app.addAgent": "Tambah agen",
+  "marketplace.app.addAgentNamed": "Tambah agen untuk {name}",
   "marketplace.app.connected": "Terhubung",
   "marketplace.app.attention": "Perlu perhatian",
   "marketplace.app.partialTitle": "{name} belum lengkap",
@@ -496,7 +498,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "Apa isi catatan saya tentang keputusan dalam proyek ini?",
   "marketplace.plugin.obsidian.prompt.save": "Simpan keputusan ini sebagai catatan baru di brankas saya.",
   "marketplace.plugin.obsidian.prompt.log": "Tambahkan ringkasan pekerjaan hari ini ke catatan Log kerja saya.",
-  "marketplace.plugin.obsidian.hint.apiKey": "Di Obsidian, buka Settings > Local REST API dan salin kunci API.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'Di Obsidian, buka Pengaturan > Plugin komunitas > Telusuri, lalu instal dan aktifkan "Local REST API with MCP" dari Adam Coddington. Salin kunci API dari pengaturan plugin tersebut.',
   "marketplace.plugin.resend.tagline": "Email transaksional",
   "marketplace.plugin.resend.description":
     "Resend memungkinkan agen mengirim email transaksional dan memeriksa pengiriman melalui satu API. Kunci API dari dasbor Resend dikirim ke server lokal sebagai satu variabel lingkungan.",

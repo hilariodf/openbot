@@ -367,6 +367,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "向所有者和管理员显示 CRM 页面，允许智能体读取 CRM，并同步 Stripe。关闭后数据仍会保留。",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "向此服务器的所有成员显示 App Studio。他们可以通过聊天制作应用。关闭后应用仍会保留。其他电脑上的成员在重新连接后会看到更改。",
+  "server.settings.appStudioLoadFailed": "无法加载此服务器的 App Studio 设置。",
   "server.settings.backgroundCompaction": "后台压缩",
   "server.settings.backgroundCompactionDescription":
     "Claude 和 Pi 助手会在工作时准备压缩，这样长对话无需等待压缩。每次准备的压缩都会多一次模型调用。",
@@ -473,6 +477,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "关闭",
   "server.settings.memoryReviewTurns": { other: "每 {count} 轮" },
   "server.settings.memoryReviewLoadFailed": "无法加载记忆整理设置。",
+  "server.settings.skillLimit": "每个助手的技能数",
+  "server.settings.skillLimitDescription": "此服务器上每个助手最多可拥有的技能数量。",
+  "server.settings.skillLimitLoadFailed": "无法加载此服务器的技能上限。",
   "server.settings.skillLearning": "技能学习",
   "server.settings.skillLearningDescription": "此服务器上的智能体是否将学到的内容保存为技能。",
   "server.settings.skillLearningAutomatic": "自动",
@@ -783,6 +790,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "下载准备中…",
   "server.update.dialog.downloadRunning": "{progress} · 助手继续工作。",
   "server.update.dialog.downloadDone": "下载完毕。",
+  "server.update.dialog.downloadFailed": "上次下载失败。如果再次失败，请联系主机管理员。",
   "server.update.dialog.restartStep": "重新启动 {name}",
   "server.update.dialog.restartPending": "成员会断开连接约一分钟。",
   "server.update.dialog.restartWaiting": "正在等待{reasons}完成。",

@@ -18,6 +18,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "הגעת למכסת השימוש. עבר אל {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "הגעת למכסת השימוש אחרי שהעבודה התחילה, ולכן היא המשיכה ב-{model}, המודל הזמין הראשון בסדר מודלי הגיבוי.",
+  "status.agent.modelSwitchedForLowUsage": "ל-{previous} נשארו {percent}% שימוש או פחות. עבר אל {model}.",
+  "status.agent.modelReturnedWithoutBackup": "אין מודל גיבוי מוכן. חזר אל {model}.",
   "status.agent.modelReturnedAfterLimit": "מכסת השימוש התאפסה. חזר אל {model}.",
   "status.agent.modelTriedAfterLimit": "חזר אל {model} כדי לנסות שוב. הספק לא הראה אם מכסת השימוש התאפסה.",
   "status.agent.routineSkippedRunOpen": "דולגה ריצה: הריצה הקודמת עוד לא הסתיימה",
@@ -29,6 +31,7 @@ export const messages = {
     "דולגה ריצה: הריצה הקודמת ממתינה למשאבים פנויים במחשב שמריץ את OpenBot",
   "status.agent.routineSkippedRunWaitsProvider": "דולגה ריצה: הריצה הקודמת ממתינה להפעלת הספק",
   "status.agent.routineSkippedUsageLimit": "דולגה ריצה: הגעת למכסת השימוש",
+  "status.agent.routineSkippedNotRunning": "דולגה ריצה: OpenBot לא פעל",
   "status.agent.modelSwitchedForError": "שגיאת ספק. עבר אל {model}.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} סיים את התור בלי תשובה. עבר אל {model}.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -130,6 +133,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "לא הצלחתי לחפש באינטרנט. פועלים יותר מדי חיפושים. בקשו ממני שוב בעוד דקה.",
   "status.agent.meetSearchFailed":
     "החיפוש באינטרנט לא הסתיים. בקשו ממני שוב. אם הוא ייכשל שוב, בדקו את ChatGPT בהגדרות השרת ← ספקים.",
+  "status.agent.meetStepCamera": "מכין את מצלמת האווטאר.",
+  "status.agent.meetStepOpen": "פותח את הפגישה.",
+  "status.agent.meetStepName": "מזין את שם האורח {guest}.",
+  "status.agent.meetStepRequest": "מבקש גישה ל-Google Meet בשם {guest}.",
+  "status.agent.meetNotStarted": "שיחת Google Meet לא התחילה. אפשר לנסות שוב בעוד כמה דקות.",
+  "status.agent.meetStoppedAt": "Google Meet נעצר בשלב הזה: {detail}",
+  "status.agent.meetStoppedWaiting": "Google Meet נעצר בזמן ש-{guest} המתין להצטרף.",
   "status.agent.browserOpening": "פותח דף אינטרנט…",
   "status.agent.browserReading": "קורא את דף האינטרנט…",
   "status.agent.browserClicking": "לוחץ בדף האינטרנט…",

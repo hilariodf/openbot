@@ -65,6 +65,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "บริการบัญชียอมรับโฮสต์อื่น",
   "error.remote.inviteIdentityChanged": "ตัวตนของโฮสต์ในคำเชิญเปลี่ยนไประหว่างการยอมรับ",
   "error.remote.localServerRemove": "ไม่สามารถนำเซิร์ฟเวอร์ในเครื่องออกได้",
+  "error.remote.localServerTrashFailed":
+    "OpenBot ย้ายไฟล์ของเซิร์ฟเวอร์นี้ไปที่ถังขยะไม่ได้ ปิดโปรแกรมที่ใช้ไฟล์เหล่านี้ หรือรีสตาร์ตคอมพิวเตอร์ แล้วลองอีกครั้ง",
   "error.remote.desktopSetupHostUpdate": "อัปเดต OpenBot บนโฮสต์เพื่อตรวจสอบการตั้งค่ารีโมตเดสก์ท็อป",
   "error.remote.desktopTestHostUpdate": "อัปเดต OpenBot บนโฮสต์เพื่อทดสอบการตั้งค่ารีโมตเดสก์ท็อป",
   "error.remote.viewerProxyUnavailable": "พร็อกซีตัวดูระยะไกลในเครื่องไม่พร้อมใช้งาน",

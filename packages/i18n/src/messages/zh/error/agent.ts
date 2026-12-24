@@ -92,6 +92,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "请等当前轮次和队列完成后，再更改服务商。",
   "error.agent.waitForTasksBeforeProviderChange": "该助手的任务正在运行。请等它们完成或停止它们，再更改服务商。",
   "error.agent.waitBeforeClearContext": "请等当前轮次和队列完成后，再开始新对话。",
+  "error.agent.stopBeforeClearContext":
+    "助手正在工作，或队列中有等待的消息。请停止助手并移除等待的消息，或等待它完成。然后再开始新对话。",
   "error.agent.waitBeforeCompactContext": "请等当前轮次和队列完成后，再压缩上下文。",
   "error.agent.waitBeforeDeleteHistory": "请等当前轮次和队列结束后再删除历史记录。",
   "error.agent.compactContextUnavailable": "该助手目前无法压缩上下文。",
@@ -109,6 +111,8 @@ export const messages = {
   "error.agent.copyNameFailed": "OpenBot 无法为助手副本创建唯一的名称。",
   "error.agent.endpointRemoved": "该助手使用的端点已被移除。请为它选择其他模型。",
   "error.agent.turnStalled": "{provider} 停止了响应，因此 OpenBot 结束了这一轮。请重新发送消息，或选择其他模型。",
+  "error.agent.endpointUnreachable":
+    "运行此助手的计算机无法连接到 {provider}，因此 OpenBot 结束了该轮次。请确认 {provider} 正在运行且此计算机可以访问它，或选择其他模型。",
   "error.agent.stepStalled": "步骤“{detail}”长时间没有进展，因此 OpenBot 结束了该轮次。请重新发送消息。",
   "error.agent.promptCancelled": "{provider} 在开始处理前取消了这条消息。请重新发送消息。",
   "error.agent.toolLoopStopped":
@@ -175,6 +179,12 @@ export const messages = {
   "error.agent.webSearchSignIn": "网页搜索需要使用 ChatGPT 账号登录 Codex。",
   "error.agent.webSearchBusy": "正在运行的搜索和旁支问题过多。请稍后重试。",
   "error.agent.webSearchFailed": "网页搜索未完成。请重试。",
+  "error.agent.webSearchAccount": "此 {provider} 账户无法使用网页搜索。请检查其套餐，或使用其他账户登录 {provider}。",
+  "error.agent.webSearchRefused":
+    "{provider} 拒绝了网页搜索。它可能屏蔽了此网络：某些服务会屏蔽 VPN、代理或某些国家/地区。该账户也可能不允许搜索。请关闭 VPN 或使用其他网络，然后再次搜索。如果仍然失败，请检查 {provider} 账户。",
+  "error.agent.webSearchProviderBusy": "{provider} 正忙。请等待几分钟，然后再次搜索。",
+  "error.agent.webSearchOffline": "OpenBot 无法连接到 {provider} 进行网页搜索。请检查网络连接，然后再次搜索。",
+  "error.agent.webSearchUnavailable": "{provider} 无法完成网页搜索。",
   "error.agent.busyMessageModeLocalOnly": "助手工作期间消息的处理方式只能在运行该助手的电脑上设置。",
   "error.agent.backupModelsLocalOnly": "备用模型只能在运行该智能体的电脑上设置。",
   "error.agent.backupModelsAtLimit":
@@ -191,6 +201,8 @@ export const messages = {
   "error.agent.workspaceOnlyMacOnly": "此服务商的“仅工作区”只在 macOS 上可用。请在助手设置中选择“完全访问”。",
   "error.agent.lowMemory": "该服务器内存不足。你的消息会在队列中等待，内存空闲后开始。更大的套餐会给服务器更多内存。",
   "error.agent.lowMemoryServer": "该服务器内存不足。你的消息会在队列中等待，内存空闲后开始。",
+  "error.agent.lowMemoryComputer":
+    "这台电脑内存不足。你的消息会在队列中等待，内存释放后自动开始。请关闭不用的应用以释放内存。",
   "error.agent.workspaceOnlyToolMissing":
     "“仅工作区”需要 {tool}，但 OpenBot 没有找到它。请安装它，或在助手设置中选择“完全访问”。",
   "error.agent.codexSandboxUnavailable":

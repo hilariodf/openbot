@@ -47,6 +47,7 @@ export const messages = {
   "sidebar.topbar.forward": "Maju",
   "sidebar.topbar.forwardTo": "Maju ke {name}",
   "sidebar.empty.noAgents": "Belum ada agen",
+  "sidebar.empty.notConnected": "Tidak terhubung",
   "sidebar.empty.firstAgent": "Buat agen pertama Anda",
   "sidebar.section.layoutUnsupported": "Server ini tidak mendukung perubahan tata letak bilah sisi.",
   "sidebar.section.actions": "Tindakan folder",

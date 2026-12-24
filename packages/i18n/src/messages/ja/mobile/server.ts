@@ -680,6 +680,12 @@ export const messages = {
   "mobile.server.settings.memoryReviewOff": "オフ",
   "mobile.server.settings.memoryReviewTurns": { other: "{count} ターンごと" },
   "mobile.server.settings.memoryReviewLoadFailed": "メモリーの見直しの設定を読み込めませんでした。",
+  "mobile.server.settings.skillLimit": "エージェントごとのスキル数",
+  "mobile.server.settings.skillLimitDescription": "このサーバーの各エージェントが持てるスキルの数です。",
+  "mobile.server.settings.skillLimitLoadFailed": "このサーバーのスキル数の上限を読み込めませんでした。",
+  "mobile.server.settings.skillLimitSaveFailed": "スキル数の上限を保存できませんでした。もう一度お試しください。",
+  "mobile.server.settings.skillLimitUnsupported":
+    "ここでスキル数の上限を変更するには、このサーバーの OpenBot を更新してください。",
   "mobile.server.settings.skillLearning": "スキル学習",
   "mobile.server.settings.skillLearningDescription":
     "このサーバーのエージェントが学んだことをスキルとして保存するかどうか。",
@@ -1467,7 +1473,7 @@ export const messages = {
     "または Anthropic API キーを使います。Claude プランがなくても使えます。各リクエストはキーに請求されます。",
   "mobile.server.providers.claudePlanHint": "Claude へのサインインには、Claude Code を含む Claude プランが必要です。",
   "mobile.server.providers.museKeyInUse":
-    "Muse はサインインではなく、このキーを使います。サインインを使うには、キーを削除してください。",
+    "Muse Code はサインインではなく、このキーを使います。サインインを使うには、キーを削除してください。",
   "mobile.server.providers.sectionUse": "使用",
   "mobile.server.providers.useProvider": "{name} を使う",
   "mobile.server.providers.turnOnToUse": "{name} を使うにはオンにしてください。",
@@ -1481,6 +1487,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "エージェントを更新できませんでした",
   "mobile.server.acpRegistry.removeFailedTitle": "ランタイムを削除できませんでした",
   "mobile.server.acpRegistry.cancelFailedTitle": "インストールをキャンセルできませんでした",
+  "mobile.server.customProviders.tooManyModels":
+    "1 つのエンドポイントに登録できるモデルは {max} 個までです。このエンドポイントを編集して、不要なモデルを削除してください。",
   "mobile.server.customProviders.removeFailedTitle": "エンドポイントを削除できませんでした",
   "mobile.server.customProviders.unreadableUnnamed": "名前のないエンドポイント",
   "mobile.server.customProviders.unreadable":
@@ -1513,7 +1521,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "サーバーは、サーバーのコンピューターでこのコマンドを起動します。",
   "mobile.server.mcp.httpDescription": "すべてのプロバイダーが HTTP MCP サーバーを使えます。",
   "mobile.server.mcp.providerLimit":
-    "Claude と Codex のみ: 作業ディレクトリがあるサーバーは、ほかのプロバイダーには渡されません。",
+    "一部のプロバイダーは作業ディレクトリでサーバーを起動できないため、このサーバーは渡されません。",
   "mobile.server.mcp.command": "コマンド",
   "mobile.server.mcp.commandHint": "プログラムだけを入力します。続く語は引数に入力してください。",
   "mobile.server.mcp.arguments": "引数",
@@ -1647,6 +1655,8 @@ export const messages = {
   "mobile.server.planLimits.window.total": "合計",
   "mobile.server.planLimits.window.cursorModels": "Cursor モデル",
   "mobile.server.planLimits.window.otherModels": "その他のモデル",
+  "mobile.server.planLimits.money.balance": "残高",
+  "mobile.server.planLimits.money.spentThisMonth": "今月の利用額",
   "mobile.server.settings.updates": "アップデート",
   "mobile.server.settings.updateAvailable": "アップデートあり",
   "mobile.server.route.updates": "アップデート",

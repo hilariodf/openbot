@@ -358,6 +358,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "แสดงหน้า CRM ให้เจ้าของและผู้ดูแล ให้เอเจนต์อ่าน CRM และซิงค์ Stripe เมื่อปิด ข้อมูลจะยังคงอยู่",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "แสดง App Studio ให้สมาชิกทุกคนของเซิร์ฟเวอร์นี้ สมาชิกสร้างแอปผ่านแชทได้ เมื่อปิด แอปจะยังคงอยู่ สมาชิกบนคอมพิวเตอร์เครื่องอื่นจะเห็นการเปลี่ยนแปลงเมื่อเชื่อมต่ออีกครั้ง",
+  "server.settings.appStudioLoadFailed": "โหลดการตั้งค่า App Studio ของเซิร์ฟเวอร์นี้ไม่ได้",
   "server.settings.backgroundCompaction": "บีบอัดเบื้องหลัง",
   "server.settings.backgroundCompactionDescription":
     "เอเจนต์ Claude และ Pi จะเตรียมการบีบอัดระหว่างทำงาน แชทที่ยาวจึงไม่ต้องรอ การบีบอัดที่เตรียมไว้แต่ละครั้งคือการเรียกโมเดลเพิ่มอีกหนึ่งครั้ง",
@@ -499,6 +503,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "ปิด",
   "server.settings.memoryReviewTurns": { other: "ทุก {count} รอบ" },
   "server.settings.memoryReviewLoadFailed": "โหลดการตั้งค่าการทบทวนความจำไม่สำเร็จ",
+  "server.settings.skillLimit": "สกิลต่อเอเจนต์",
+  "server.settings.skillLimitDescription": "จำนวนสกิลที่แต่ละเอเจนต์บนเซิร์ฟเวอร์นี้มีได้",
+  "server.settings.skillLimitLoadFailed": "โหลดขีดจำกัดสกิลของเซิร์ฟเวอร์นี้ไม่สำเร็จ",
   "server.settings.skillLearning": "การเรียนรู้สกิล",
   "server.settings.skillLearningDescription": "ให้เอเจนต์บนเซิร์ฟเวอร์นี้บันทึกสิ่งที่เรียนรู้เป็นสกิลหรือไม่",
   "server.settings.skillLearningAutomatic": "อัตโนมัติ",
@@ -805,6 +812,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "กำลังเตรียมการดาวน์โหลด…",
   "server.update.dialog.downloadRunning": "{progress} · เอเจนต์ยังทำงานต่อ",
   "server.update.dialog.downloadDone": "ดาวน์โหลดแล้ว",
+  "server.update.dialog.downloadFailed": "การดาวน์โหลดครั้งล่าสุดไม่สำเร็จ หากไม่สำเร็จอีก ให้ติดต่อผู้ดูแลโฮสต์",
   "server.update.dialog.restartStep": "รีสตาร์ต {name}",
   "server.update.dialog.restartPending": "สมาชิกจะขาดการเชื่อมต่อประมาณหนึ่งนาที",
   "server.update.dialog.restartWaiting": "กำลังรอให้{reasons}เสร็จ",

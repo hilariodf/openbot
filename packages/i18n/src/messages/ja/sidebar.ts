@@ -47,6 +47,7 @@ export const messages = {
   "sidebar.topbar.forward": "進む",
   "sidebar.topbar.forwardTo": "{name} に進む",
   "sidebar.empty.noAgents": "エージェントはまだありません",
+  "sidebar.empty.notConnected": "未接続",
   "sidebar.empty.firstAgent": "最初のエージェントを作成",
   "sidebar.section.layoutUnsupported": "このサーバーはサイドバーのレイアウト変更に対応していません。",
   "sidebar.section.actions": "フォルダーの操作",

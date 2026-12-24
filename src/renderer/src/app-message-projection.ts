@@ -30,6 +30,7 @@ import {
   signInFailureProvider,
   skillConversationEvent,
   skillSuggestionEvent,
+  usageReadingEvent,
 } from "@openbot/contracts/ipc";
 import { readFeedbackCardText } from "@openbot/i18n/feedback-card";
 import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
@@ -439,6 +440,7 @@ function chatActionMarker(
       replyToMessageId: message.exchange.replyToMessageId,
       expectsReply: message.exchange.expectsReply !== false,
       ...(message.exchange.senderTaskId === undefined ? {} : { senderTaskId: message.exchange.senderTaskId }),
+      ...(message.exchange.recipientThread === undefined ? {} : { recipientThread: message.exchange.recipientThread }),
     };
   }
   if (isContextResetMarker(message)) return { kind: "context-reset", timestamp: message.createdAt };
@@ -474,6 +476,8 @@ function chatActionMarker(
   if (suggestion) return { kind: "marketplace-suggestion", appId: suggestion.appId, timestamp: message.createdAt };
   const settingLink = settingLinkEvent(message);
   if (settingLink) return { kind: "setting-link", settingId: settingLink.settingId, timestamp: message.createdAt };
+  const usageReading = usageReadingEvent(message);
+  if (usageReading) return { kind: "usage-reading", usage: usageReading, timestamp: message.createdAt };
   const googleAppsStop = googleAppsStopEvent(message);
   if (googleAppsStop) return { kind: "google-apps-stop", ...googleAppsStop, timestamp: message.createdAt };
   const customWidget = customWidgetEvent(message);

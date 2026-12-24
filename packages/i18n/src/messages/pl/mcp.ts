@@ -10,7 +10,7 @@ export const messages = {
   "mcp.connect.useKey": "Użyj klucza API zamiast tego",
   "mcp.connect.useSignIn": "Zaloguj się zamiast tego",
   "mcp.connect.keyDescription":
-    "Wklej dane uwierzytelniające z konta {name}. OpenBot połączy się za ich pomocą i przechowa je na: {host}.",
+    "Wklej dane uwierzytelniające dla {name}. OpenBot połączy się za ich pomocą i przechowa je na: {host}.",
   "mcp.connect.thisComputer": "ten komputer",
   "mcp.connect.noCredentialDescription":
     "{name} nie wymaga danych uwierzytelniających. OpenBot połączy się raz, aby sprawdzić, jakie narzędzia oferuje.",
@@ -54,7 +54,7 @@ export const messages = {
   "mcp.status.didNotStart": "Nie uruchomił się",
   "mcp.status.unreachable": "Nieosiągalny",
   "mcp.server.providerLimitNote":
-    "Tylko Claude i Codex: serwer z katalogiem roboczym nie jest przekazywany innym dostawcom.",
+    "Niektórzy dostawcy nie dostają tego serwera, bo nie mogą go uruchomić w katalogu roboczym.",
   "mcp.server.runtimeDownloading":
     "Pobieranie środowiska uruchomieniowego dla serwerów STDIO. Serwer może się nie uruchomić, dopóki pobieranie się nie zakończy.",
   "mcp.server.runtimeDownloadingProgress":
@@ -92,7 +92,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "Usuń przekazywaną zmienną {position}",
   "mcp.panel.workingDirectory": "Katalog roboczy",
   "mcp.panel.workingDirectoryDescription":
-    "Agenci Claude i Codex oraz test połączenia uruchamiają serwer tutaj. Zostaw puste, aby przekazać ten serwer każdemu dostawcy: inni dostawcy nie mogą ustawić katalogu, więc pomijają serwer, który go wskazuje.",
+    "Agenci oraz test połączenia uruchamiają serwer tutaj. Zostaw puste, aby przekazać ten serwer każdemu dostawcy: niektórzy dostawcy nie mogą ustawić katalogu, więc pomijają serwer, który go wskazuje.",
   "mcp.panel.endpointTitle": "Endpoint",
   "mcp.panel.endpointDescription": "Każdy dostawca może używać serwera MCP przez HTTP.",
   "mcp.panel.serverUrl": "URL serwera",
@@ -116,6 +116,15 @@ export const messages = {
   "mcp.panel.useAddress": "Użyj tego adresu",
   "mcp.panel.signInTo": "Zaloguj się do {name}",
   "mcp.panel.noSignInNeeded": "{name} nie wymaga logowania. Już działa.",
+  "mcp.panel.signInAppNeeded":
+    "Serwer logowania nie może zarejestrować OpenBot jako aplikacji. Aby się zalogować, dodaj aplikację logowania w sekcji Aplikacja logowania.",
+  "mcp.panel.signInAppNeededTools": {
+    one: "Serwer odpowiada i ma {count} narzędzie. Jego serwer logowania nie może zarejestrować OpenBot jako aplikacji. Aby się zalogować, dodaj aplikację logowania w sekcji Aplikacja logowania.",
+    few: "Serwer odpowiada i ma {count} narzędzia. Jego serwer logowania nie może zarejestrować OpenBot jako aplikacji. Aby się zalogować, dodaj aplikację logowania w sekcji Aplikacja logowania.",
+    many: "Serwer odpowiada i ma {count} narzędzi. Jego serwer logowania nie może zarejestrować OpenBot jako aplikacji. Aby się zalogować, dodaj aplikację logowania w sekcji Aplikacja logowania.",
+    other:
+      "Serwer odpowiada i ma {count} narzędzia. Jego serwer logowania nie może zarejestrować OpenBot jako aplikacji. Aby się zalogować, dodaj aplikację logowania w sekcji Aplikacja logowania.",
+  },
   "mcp.panel.signInWaiting": {
     one: "Dokończ logowanie w przeglądarce. OpenBot przestanie czekać po {count} minucie.",
     few: "Dokończ logowanie w przeglądarce. OpenBot przestanie czekać po {count} minutach.",

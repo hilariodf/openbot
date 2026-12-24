@@ -12,7 +12,7 @@ import {
   type ServerRecap,
   type UsageTokens,
 } from "@openbot/contracts/ipc";
-import { estimateUsageCost } from "../agent/usage-pricing";
+import { billedShareOfReportedCost, estimateUsageCost } from "../agent/usage-pricing";
 import { type DatabaseCore, supersedeAggregateEvents } from "./database-core";
 import { databaseRow, databaseRows, requiredNumberColumn, requiredStringColumn } from "./database-rows";
 import { readServerRecaps, type ServerRecapQuery } from "./server-recap";
@@ -213,10 +213,6 @@ export class AgentUsage {
           (!sample.costCounterId && before && typeof previousCost !== "number")
             ? null
             : Math.max(0, sample.reportedCost - (typeof previousCost === "number" ? previousCost : 0));
-        const reported =
-          reportedDelta === null || (sample.zeroCostUnpriced && reportedDelta === 0)
-            ? null
-            : { cost: reportedDelta, basis: reportedCostBasis(sample.provider) };
         const turn = databaseRow(
           db
             .prepare("SELECT occurred_at FROM agent_usage_activity WHERE agent_id = ? AND activity_id = ?")
@@ -224,6 +220,13 @@ export class AgentUsage {
         );
         const occurredAt =
           sample.occurredAt ?? (turn ? requiredStringColumn(turn, "occurred_at") : new Date().toISOString());
+        const reported =
+          reportedDelta === null || (sample.zeroCostUnpriced && reportedDelta === 0)
+            ? null
+            : {
+                cost: reportedDelta * billedShareOfReportedCost(sample.provider, occurredAt),
+                basis: reportedCostBasis(sample.provider),
+              };
         const estimate =
           reported ??
           estimateUsageCost(
@@ -459,6 +462,8 @@ export function recordUsageMessage(
 function reportedCostBasis(provider: string) {
   if (provider === "opencode") return "OpenCode session cost report; API-equivalent rates, not subscription charges";
   if (provider === "grok") return "Grok CLI prompt cost report";
+  if (provider === "deepseek")
+    return "Pi session cost report; rates of Pi's model list, half outside DeepSeek's peak hours, not subscription charges";
   if (provider === "pi" || KEY_ONLY_PROVIDERS.some((id) => id === provider))
     return "Pi session cost report; rates of Pi's model list, not subscription charges";
   if (provider === "mistral")

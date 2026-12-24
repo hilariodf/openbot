@@ -99,7 +99,7 @@ const SentMessage = Schema.Struct({
   to: Schema.String,
   type: Schema.String,
   text: Schema.optional(Schema.Struct({ body: Schema.String })),
-  image: Schema.optional(Schema.Struct({ id: Schema.String })),
+  image: Schema.optional(Schema.Struct({ id: Schema.String, caption: Schema.optional(Schema.String) })),
 });
 type SentMessage = typeof SentMessage.Type;
 const decodeSent = Schema.decodeUnknownSync(SentMessage);
@@ -127,6 +127,8 @@ class FakeAgentPlatform {
   readonly polls: Array<{ offset: string | null; at: number }> = [];
   readonly contentAuth: string[] = [];
   token = TOKEN;
+  refuseUploads: number | null = null;
+  refuseMedia = false;
   #nextOffset = 1_000;
   #waiters = new Set<() => void>();
   #pollId = 0;
@@ -185,6 +187,7 @@ class FakeAgentPlatform {
       const body = decodeSent(await request.json());
       if (body.to !== OWNER) return error(403, 131_005);
       if (body.text && body.text.body.length > WHATSAPP_AGENT_LIMITS.text) return error(400, 100);
+      if (this.refuseMedia && body.type !== "text") return error(400, 131_053);
       this.sent.push(body);
       const id = `wamid.out-${this.sent.length}`;
       return Response.json({
@@ -198,6 +201,7 @@ class FakeAgentPlatform {
       return Response.json({ success: true });
     }
     if (url.pathname === "/agent/v1/media" && request.method === "POST") {
+      if (this.refuseUploads !== null) return error(this.refuseUploads, 131_053);
       const form = await request.formData();
       const file = form.get("file");
       if (!(file instanceof Blob) || form.get("messaging_product") !== "whatsapp") return error(400, 131_009);
@@ -547,6 +551,52 @@ try {
       const mediaId = image.image?.id ?? "";
       assert.deepEqual(Buffer.from(platform.media.get(mediaId)?.bytes ?? []), PNG, "The uploaded bytes changed.");
       return { mediaId, messages: platform.sent.slice(sent).map((entry) => entry.type) };
+    });
+
+    await step("files: a workflow output keeps its text when WhatsApp refuses the picture (#16983)", async () => {
+      const path = join(root, "menu.png");
+      writeFileSync(path, PNG);
+      const results: Record<string, string[]> = {};
+      const deliver = async (label: string) => {
+        const from = platform.sent.length;
+        const answer = await runCauseEffect(
+          agents.messaging.deliver(connectionId(agents), OWNER, `Menu: ${label}`, [
+            { name: "menu.png", path, mimeType: "image/png" },
+          ]),
+        );
+        results[label] = platform.sent.slice(from).map((entry) => entry.type);
+        return { answer, sent: platform.sent.slice(from) };
+      };
+      try {
+        for (const status of [400, 503]) {
+          platform.refuseUploads = status;
+          const { answer, sent } = await deliver(`upload ${status}`);
+          assert.ok("posted" in answer, JSON.stringify(answer));
+          assert.deepEqual(answer.skippedFiles, ["menu.png"]);
+          assert.deepEqual(
+            sent.map((entry) => entry.text?.body),
+            [`Menu: upload ${status}`],
+          );
+        }
+        platform.refuseUploads = null;
+        platform.refuseMedia = true;
+        const refused = await deliver("message 400");
+        assert.ok("posted" in refused.answer, JSON.stringify(refused.answer));
+        assert.deepEqual(refused.answer.skippedFiles, ["menu.png"]);
+        assert.deepEqual(
+          refused.sent.map((entry) => entry.text?.body),
+          ["Menu: message 400"],
+        );
+      } finally {
+        platform.refuseUploads = null;
+        platform.refuseMedia = false;
+      }
+      const accepted = await deliver("accepted");
+      assert.deepEqual(
+        accepted.sent.map((entry) => entry.image?.caption),
+        ["Menu: accepted"],
+      );
+      return results;
     });
 
     await step("files: a file over the WhatsApp limit refuses the post before any part is sent", async () => {

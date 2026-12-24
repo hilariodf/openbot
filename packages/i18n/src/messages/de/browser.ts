@@ -203,6 +203,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "Das Anmeldefenster ist geschlossen. Wähle Fertig, um die Anmeldung zu senden, oder öffne das Fenster erneut.",
   "browser.signIn.reopen": "Anmeldefenster öffnen",
+  "browser.signIn.restart": "Neu beginnen",
   "browser.signIn.sending": "Wird an {server} gesendet…",
   "browser.signIn.sent": "{site}-Anmeldung an {server} gesendet",
   "browser.signIn.notFound":

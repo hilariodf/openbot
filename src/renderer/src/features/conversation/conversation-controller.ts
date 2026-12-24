@@ -26,6 +26,7 @@ import {
   appendSkillExample,
   EMPTY_DRAFT,
   QUEUE_EDIT_STORAGE_KEY,
+  type QueueEditBackup,
   readStoredQueueEdit,
   readStoredThreadQueueEdit,
   type StoredQueueEdit,
@@ -153,7 +154,9 @@ export function createStableConversationState(
   const [editingServerId, setEditingServerId] = createSignal<string | null>(restoredEdit?.serverId ?? null);
   const [editingEditId, setEditingEditId] = createSignal<string | null>(restoredEdit?.editId ?? null);
   const [editingDeliveryId, setEditingDeliveryId] = createSignal<string | null>(restoredEdit?.deliveryId ?? null);
-  const [editingDraftBackup, setEditingDraftBackup] = createSignal<ComposerDraft | null>(restoredEdit?.backup ?? null);
+  const [editingDraftBackup, setEditingDraftBackup] = createSignal<QueueEditBackup | null>(
+    restoredEdit?.backup ?? null,
+  );
   const [editingOriginalAttachmentIds, setEditingOriginalAttachmentIds] = createSignal<string[]>(
     restoredEdit?.originalAttachmentIds ?? [],
   );
@@ -528,6 +531,7 @@ export function createServerConversationState(keepSidePanelFiles = false) {
     splits: {},
     subagents: {},
     threads: {},
+    teammates: {},
   });
   const [sidePanelShown, setSidePanelShown] = createSignal(storedSidePanels.shown);
   if (keepSidePanelFiles) writeSidePanelsOnChange(sidePanels, rightPanels);
@@ -551,7 +555,6 @@ export function createServerConversationState(keepSidePanelFiles = false) {
   const [activeChatSearchIndex, setActiveChatSearchIndex] = createSignal(-1);
   const [chatSearchMessageIds, setChatSearchMessageIds] = createSignal<string[]>([]);
   const [chatSearchTotal, setChatSearchTotal] = createSignal(0);
-  const [hiddenAwaitingReplyIds, setHiddenAwaitingReplyIds] = createSignal<ReadonlySet<string>>(new Set());
   const [sideQuestions, setSideQuestions] = createStore<Record<string, SideQuestionState>>({});
   const [chatBrowserWindowBridges, setChatBrowserWindowBridges] = createSignal(0);
   const voiceSessions = createVoiceSessions();
@@ -605,8 +608,6 @@ export function createServerConversationState(keepSidePanelFiles = false) {
     setChatSearchMessageIds,
     chatSearchTotal,
     setChatSearchTotal,
-    hiddenAwaitingReplyIds,
-    setHiddenAwaitingReplyIds,
     sideQuestions,
     setSideQuestions,
     chatBrowserWindowBridges,

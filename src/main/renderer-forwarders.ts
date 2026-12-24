@@ -1,5 +1,6 @@
 import { hostname } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
+import type { GameEngineStatus } from "@openbot/contracts/game-studio";
 import {
   type AgentEvent,
   type AgentRuntimeSnapshot,
@@ -749,6 +750,10 @@ export function createRendererForwarders({
     for (const window of appWindows()) sendToRenderer(window, IPC_ENDPOINTS.voice.modelStatus, status);
   }
 
+  function forwardGameEngineStatus(status: GameEngineStatus): void {
+    for (const window of appWindows()) sendToRenderer(window, IPC_ENDPOINTS.gameStudio.engineStatus, status);
+  }
+
   function forwardSpeechModelStatus(status: SpeechModelStatus): void {
     for (const window of appWindows()) sendToRenderer(window, IPC_ENDPOINTS.voice.speechModelStatus, status);
   }
@@ -911,6 +916,7 @@ export function createRendererForwarders({
     forwardVoiceLiveEvent,
     forwardGeminiLiveEvent,
     forwardSpeechModelStatus,
+    forwardGameEngineStatus,
     forwardVoiceServerSettings,
     forwardProviderRuntimeStatus,
     forwardGitHubConnectorStatus,

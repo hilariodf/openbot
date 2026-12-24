@@ -85,6 +85,8 @@ export const messages = {
   "marketplace.app.reconnect": "再接続",
   "marketplace.app.connectNamed": "{name} を接続",
   "marketplace.app.reconnectNamed": "{name} を再接続",
+  "marketplace.app.addAgent": "エージェントを追加",
+  "marketplace.app.addAgentNamed": "{name} のエージェントを追加",
   "marketplace.app.connected": "接続済み",
   "marketplace.app.attention": "対応が必要",
   "marketplace.app.partialTitle": "{name} は完了していません",
@@ -488,7 +490,7 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.save": "この決定を保管庫に新しいノートとして保存してください。",
   "marketplace.plugin.obsidian.prompt.log": "今日の作業のまとめを「作業ログ」ノートに追加してください。",
   "marketplace.plugin.obsidian.hint.apiKey":
-    "Obsidian で Settings > Local REST API を開き、API キーをコピーしてください。",
+    "Obsidian で 設定 > コミュニティプラグイン > 閲覧 を開き、Adam Coddington の「Local REST API with MCP」をインストールして有効にしてください。その後、プラグインの設定から API キーをコピーしてください。",
   "marketplace.plugin.resend.tagline": "トランザクションメール",
   "marketplace.plugin.resend.description":
     "Resend を使うと、エージェントは 1 つの API でトランザクションメールを送信し、配信を確認できます。Resend ダッシュボードの API キーは、1 つの環境変数としてローカルサーバーに渡されます。",

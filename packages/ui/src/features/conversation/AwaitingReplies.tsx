@@ -24,6 +24,7 @@ export interface AwaitingReplyItem {
   wait?: SidebarAgentWait | undefined;
   stoppable?: boolean | undefined;
   channelId?: string | undefined;
+  thread?: { taskId: string; title: string } | undefined;
 }
 
 function openRepliesFirst(items: readonly AwaitingReplyItem[]): AwaitingReplyItem[] {
@@ -38,6 +39,9 @@ export interface AwaitingReplyListProps {
   onDismiss?: () => void;
   onOpenAgent?: ((agentId: string) => void) | undefined;
   onOpenChannel?: ((channelId: string) => void) | undefined;
+  onOpenThread?: ((agentId: string, taskId: string) => void) | undefined;
+  onShowThread?: ((agentId: string, taskId: string) => void) | undefined;
+  shownThreadId?: string | null | undefined;
   onSteer?: ((deliveryId: string) => void) | undefined;
   onStop?: ((id: string) => void) | undefined;
   stopDisplay?: "button" | "icon" | undefined;
@@ -103,9 +107,24 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
     if (channelId && openChannel) return { label: t("chat.awaiting.openChannel"), run: () => openChannel(channelId) };
     const wait = item.wait;
     const agentId = item.agent?.id;
+    const thread = item.thread;
+    const openThread = props.onOpenThread;
+    if (thread && agentId && openThread) {
+      if (wait?.kind !== "waiting" && props.onShowThread) return undefined;
+      return {
+        label: wait?.kind === "waiting" ? t(SIDEBAR_WAIT_ACTION[wait.reason]) : t("common.open"),
+        run: () => openThread(agentId, thread.taskId),
+      };
+    }
     const open = props.onOpenAgent;
     if (wait?.kind !== "waiting" || !agentId || !open) return undefined;
     return { label: t(SIDEBAR_WAIT_ACTION[wait.reason]), run: () => open(agentId) };
+  };
+  const showAction = (item: AwaitingReplyItem) => {
+    const agentId = item.agent?.id;
+    const taskId = item.thread?.taskId;
+    const show = props.onShowThread;
+    return agentId && taskId && show ? () => show(agentId, taskId) : undefined;
   };
   const steerAction = (item: AwaitingReplyItem) => {
     const deliveryId = item.deliveryId;
@@ -123,7 +142,7 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
   const failed = () => props.items.filter((item) => item.state === "failed").length;
   const ended = () => failed() > 0 && done() + failed() === total();
   const title = () => {
-    if (ended()) return t("chat.awaiting.ended");
+    if (ended() || (settled() && done() < total())) return t("chat.awaiting.ended");
     if (props.title !== undefined) return props.title;
     return done() === total() ? t("chat.awaiting.allIn") : t("chat.awaiting.title");
   };
@@ -174,6 +193,15 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
           <For each={rows()} keyed={(item) => item.id}>
             {(item, index) => {
               const rowId = createUniqueId();
+              const shown = () => item().thread !== undefined && item().thread?.taskId === props.shownThreadId;
+              const label = () => (
+                <>
+                  <span id={`${rowId}-name`} class="awaiting-replies-name">
+                    {item().thread?.title ?? item().name}
+                  </span>
+                  <Show when={preview(item())}>{(text) => <span class="awaiting-replies-preview">{text()}</span>}</Show>
+                </>
+              );
               return (
                 <li
                   class="task-list-item awaiting-replies-item"
@@ -187,14 +215,20 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
                     seed={item().agent ? undefined : item().name}
                     class="awaiting-replies-avatar"
                   />
-                  <span class="awaiting-replies-text">
-                    <span id={`${rowId}-name`} class="awaiting-replies-name">
-                      {item().name}
-                    </span>
-                    <Show when={preview(item())}>
-                      {(text) => <span class="awaiting-replies-preview">{text()}</span>}
-                    </Show>
-                  </span>
+                  <Show when={showAction(item())} fallback={<span class="awaiting-replies-text">{label()}</span>}>
+                    {(show) => (
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        class="awaiting-replies-text awaiting-replies-row"
+                        aria-pressed={shown() ? "true" : "false"}
+                        data-cuelume-tap={shown() ? "close" : "open"}
+                        onClick={() => show()()}
+                      >
+                        {label()}
+                      </Button>
+                    )}
+                  </Show>
                   <span class="awaiting-replies-state">
                     <Show when={item().detail}>
                       {(detail) => <span class="awaiting-replies-detail">{detail()}</span>}

@@ -88,7 +88,12 @@ export const messages = {
     "Quand {model} atteint sa limite d’utilisation avant que {name} commence à écrire, {name} vous demande quel modèle utiliser.",
   "agentSettings.backupModels.introAutomatic":
     "Quand {model} atteint sa limite d’utilisation ou de dépenses, {name} passe au premier modèle disponible dans l’ordre. {name} peut aussi changer de modèle quand {model} échoue sur une erreur du fournisseur.",
+  "agentSettings.backupModels.introLowUsage":
+    "Quand il reste {percent} ou moins d’une limite d’utilisation de {model}, {name} commence le message suivant avec le premier modèle disponible dans l’ordre. {name} revient à {model} après la réinitialisation. {name} peut aussi changer de modèle quand {model} échoue sur une erreur du fournisseur.",
   "agentSettings.backupModels.ask": "Demander avant de changer",
+  "agentSettings.backupModels.switchAt": "Changer à",
+  "agentSettings.backupModels.switchAtLimit": "À la limite",
+  "agentSettings.backupModels.switchAtPercent": "{percent} restants",
   "agentSettings.backupModels.order": "Ordre",
   "agentSettings.backupModels.listLabel": "Modèles de secours, dans l’ordre",
   "agentSettings.backupModels.position": "Modèle de secours {position}",
@@ -247,7 +252,8 @@ export const messages = {
   "agentSettings.checkIn.failed": "Impossible de modifier le point régulier. Réessayez.",
   "agentSettings.runtime.workspaceNote":
     "« Espace de travail uniquement » limite les écritures à l’espace de travail de cet agent, au dossier partagé et aux dossiers temporaires. La lecture et le réseau restent disponibles.",
-  "agentSettings.runtime.workspaceEnforcedCommand": "Une commande qui doit écrire à l’extérieur vous demande d’abord.",
+  "agentSettings.runtime.workspaceEnforcedCommand":
+    "Une commande qui doit écrire à l’extérieur, ou utiliser le GPU sur un Mac, vous demande d’abord. Si vous acceptez, seule cette commande s’exécute hors du bac à sable.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "Une modification de fichier à l’extérieur vous demande d’abord. Une commande ne peut pas écrire à l’extérieur.",
   "agentSettings.runtime.workspaceUnlimited":

@@ -18,6 +18,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "تم بلوغ حد الاستخدام. تم التبديل إلى {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "تم بلوغ حد الاستخدام بعد بدء العمل، لذلك استمر العمل على {model}، أول نموذج متاح في ترتيب النماذج الاحتياطية.",
+  "status.agent.modelSwitchedForLowUsage": "تبقى {percent}% أو أقل من حد استخدام {previous}. تم التبديل إلى {model}.",
+  "status.agent.modelReturnedWithoutBackup": "لا يوجد نموذج احتياطي جاهز. تمت العودة إلى {model}.",
   "status.agent.modelReturnedAfterLimit": "انتهى حد الاستخدام. تمت العودة إلى {model}.",
   "status.agent.modelTriedAfterLimit":
     "تمت العودة إلى {model} لتجربته مرة أخرى. لم يُظهر المزوّد ما إذا كان حد الاستخدام قد انتهى.",
@@ -30,6 +32,7 @@ export const messages = {
     "تشغيل متخطى: ينتظر التشغيل السابق سعة متاحة على الكمبيوتر الذي يشغّل OpenBot",
   "status.agent.routineSkippedRunWaitsProvider": "تشغيل متخطى: ينتظر التشغيل السابق بدء المزوّد",
   "status.agent.routineSkippedUsageLimit": "تشغيل متخطى: تم بلوغ حد الاستخدام",
+  "status.agent.routineSkippedNotRunning": "تشغيل متخطى: لم يكن OpenBot قيد التشغيل",
   "status.agent.modelSwitchedForError": "خطأ في المزوّد. تم التبديل إلى {model}.",
   "status.agent.modelSwitchedForNoAnswer": "أنهى {previous} الدور بدون إجابة. تم التبديل إلى {model}.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -136,6 +139,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "تعذّر عليّ البحث في الويب. تعمل عمليات بحث كثيرة جدًا. اسألني مرة أخرى بعد دقيقة.",
   "status.agent.meetSearchFailed":
     "لم يكتمل البحث في الويب. اسألني مرة أخرى. إذا فشل مجددًا، فتحقّق من ChatGPT في إعدادات الخادم ← المزوّدون.",
+  "status.agent.meetStepCamera": "جارٍ تجهيز كاميرا الصورة الرمزية.",
+  "status.agent.meetStepOpen": "جارٍ فتح الاجتماع.",
+  "status.agent.meetStepName": "جارٍ إدخال اسم الضيف {guest}.",
+  "status.agent.meetStepRequest": "جارٍ طلب الوصول إلى Google Meet باسم {guest}.",
+  "status.agent.meetNotStarted": "لم تبدأ مكالمة Google Meet. حاول مرة أخرى بعد بضع دقائق.",
+  "status.agent.meetStoppedAt": "توقف Google Meet عند هذه الخطوة: {detail}",
+  "status.agent.meetStoppedWaiting": "توقف Google Meet أثناء انتظار {guest} للانضمام.",
   "status.agent.browserOpening": "جارٍ فتح صفحة ويب…",
   "status.agent.browserReading": "جارٍ قراءة صفحة الويب…",
   "status.agent.browserClicking": "جارٍ النقر على صفحة الويب…",

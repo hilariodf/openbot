@@ -47,6 +47,7 @@ export const messages = {
   "sidebar.topbar.forward": "ไปข้างหน้า",
   "sidebar.topbar.forwardTo": "ไปข้างหน้าที่ {name}",
   "sidebar.empty.noAgents": "ยังไม่มีเอเจนต์",
+  "sidebar.empty.notConnected": "ไม่ได้เชื่อมต่อ",
   "sidebar.empty.firstAgent": "สร้างเอเจนต์แรกของคุณ",
   "sidebar.section.layoutUnsupported": "เซิร์ฟเวอร์นี้ไม่รองรับการเปลี่ยนเลย์เอาต์แถบข้าง",
   "sidebar.section.actions": "การทำงานของโฟลเดอร์",

@@ -10,7 +10,7 @@ export const messages = {
   "mcp.connect.useKey": "Usa invece una chiave API",
   "mcp.connect.useSignIn": "Accedi invece",
   "mcp.connect.keyDescription":
-    "Incolla una credenziale dal tuo account {name}. OpenBot si connette con essa e la conserva su {host}.",
+    "Incolla la credenziale per {name}. OpenBot si connette con essa e la conserva su {host}.",
   "mcp.connect.thisComputer": "questo computer",
   "mcp.connect.noCredentialDescription":
     "{name} non richiede nessuna credenziale. OpenBot si connette una volta per vedere quali strumenti offre.",
@@ -52,7 +52,7 @@ export const messages = {
   "mcp.status.didNotStart": "Non partito",
   "mcp.status.unreachable": "Non raggiungibile",
   "mcp.server.providerLimitNote":
-    "Solo Claude e Codex: un server con una cartella di lavoro non viene fornito agli altri provider.",
+    "Alcuni provider non ricevono questo server, perché non possono avviarlo in una cartella di lavoro.",
   "mcp.server.runtimeDownloading":
     "Download del runtime con cui si avvia un server STDIO. Alcuni potrebbero non avviarsi finché non finisce.",
   "mcp.server.runtimeDownloadingProgress":
@@ -90,7 +90,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "Rimuovi variabile passata {position}",
   "mcp.panel.workingDirectory": "Directory di lavoro",
   "mcp.panel.workingDirectoryDescription":
-    "Gli agenti Claude e Codex e il test di connessione avviano il server qui. Lasciala vuota per dare questo server a ogni provider: gli altri provider non possono impostare una cartella, quindi saltano un server che ne indica una.",
+    "Gli agenti e il test di connessione avviano il server qui. Lasciala vuota per dare questo server a ogni provider: alcuni provider non possono impostare una cartella, quindi saltano un server che ne indica una.",
   "mcp.panel.endpointTitle": "Endpoint",
   "mcp.panel.endpointDescription": "Tutti i provider possono usare un server MCP HTTP.",
   "mcp.panel.serverUrl": "Indirizzo del server",
@@ -114,6 +114,13 @@ export const messages = {
   "mcp.panel.useAddress": "Usa questo indirizzo",
   "mcp.panel.signInTo": "Accedi con {name}",
   "mcp.panel.noSignInNeeded": "{name} non richiede l’accesso. Funziona già.",
+  "mcp.panel.signInAppNeeded":
+    "Il server di accesso non può registrare OpenBot come app. Per accedere, aggiungi un’app di accesso nella sezione App per l’accesso.",
+  "mcp.panel.signInAppNeededTools": {
+    one: "Il server risponde e ha {count} tool. Il suo server di accesso non può registrare OpenBot come app. Per accedere, aggiungi un’app di accesso nella sezione App per l’accesso.",
+    other:
+      "Il server risponde e ha {count} tool. Il suo server di accesso non può registrare OpenBot come app. Per accedere, aggiungi un’app di accesso nella sezione App per l’accesso.",
+  },
   "mcp.panel.signInWaiting": {
     one: "Completa l’accesso nel browser. OpenBot smette di aspettare dopo {count} minuto.",
     many: "Completa l’accesso nel browser. OpenBot smette di aspettare dopo {count} di minuti.",

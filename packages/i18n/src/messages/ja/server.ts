@@ -368,6 +368,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "オーナーと管理者に CRM ページを表示し、エージェントが CRM を読めるようにして、Stripe と同期します。オフにしてもデータは残ります。",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "このサーバーのすべてのメンバーに App Studio を表示します。チャットでアプリを作れます。オフにしてもアプリは残ります。ほかのコンピューターのメンバーには、次に接続したときに反映されます。",
+  "server.settings.appStudioLoadFailed": "このサーバーの App Studio の設定を読み込めませんでした。",
   "server.settings.backgroundCompaction": "バックグラウンド圧縮",
   "server.settings.backgroundCompactionDescription":
     "Claude と Pi のエージェントは作業中に圧縮を準備するため、長いチャットが圧縮を待ちません。準備した圧縮ごとにモデル呼び出しが 1 回増えます。",
@@ -480,6 +484,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "オフ",
   "server.settings.memoryReviewTurns": { other: "{count} ターンごと" },
   "server.settings.memoryReviewLoadFailed": "メモリーの見直しの設定を読み込めませんでした。",
+  "server.settings.skillLimit": "エージェントごとのスキル数",
+  "server.settings.skillLimitDescription": "このサーバーの各エージェントが持てるスキルの数です。",
+  "server.settings.skillLimitLoadFailed": "このサーバーのスキル数の上限を読み込めませんでした。",
   "server.settings.skillLearning": "スキル学習",
   "server.settings.skillLearningDescription": "このサーバーのエージェントが学んだことをスキルとして保存するかどうか。",
   "server.settings.skillLearningAutomatic": "自動",
@@ -775,6 +782,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "ダウンロードを準備しています…",
   "server.update.dialog.downloadRunning": "{progress} · エージェントは作業を続けています。",
   "server.update.dialog.downloadDone": "ダウンロードしました。",
+  "server.update.dialog.downloadFailed":
+    "前回のダウンロードは失敗しました。もう一度失敗した場合は、ホストの管理者に連絡してください。",
   "server.update.dialog.restartStep": "{name} を再起動",
   "server.update.dialog.restartPending": "メンバーの接続が約 1 分間切れます。",
   "server.update.dialog.restartWaiting": "{reasons} の完了を待っています。",

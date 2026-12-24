@@ -196,6 +196,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Die Änderungen konnten nicht gespeichert werden. Versuche es erneut.",
   "mobile.agent.record.testFailed": "Der Testlauf konnte nicht gestartet werden.",
   "mobile.agent.record.memory": "Erinnerung",
+  "mobile.agent.record.memoryTooLong":
+    "Kürze die Erinnerung auf {limit} Zeichen oder teile sie in mehrere Erinnerungen auf. Eine längere Erinnerung wird nicht gespeichert.",
   "mobile.agent.record.deleteMemoryTitle": "Erinnerung löschen?",
   "mobile.agent.record.deleteMemoryBody": "Diese Erinnerung wird entfernt.",
   "mobile.agent.record.deleteMemory": "Erinnerung löschen",
@@ -377,6 +379,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Maximal",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Dauerhaft",
+  "mobile.agent.runtime.effortFixed": "{effort}, festgelegt von {provider}",
   "mobile.agent.runtime.loadingModels": "Modelle werden geladen…",
   "mobile.agent.runtime.noModels": "Für diesen Anbieter sind keine Modelle verfügbar.",
   "mobile.agent.runtime.searchModels": "Modelle suchen",
@@ -428,7 +431,12 @@ export const messages = {
     "Wenn {model} sein Nutzungslimit erreicht, bevor {name} zu schreiben beginnt, fragt {name} dich, welches Modell verwendet werden soll.",
   "mobile.agent.backupModels.introAutomatic":
     "Wenn {model} sein Nutzungs- oder Ausgabenlimit erreicht, wechselt {name} zum ersten verfügbaren Modell in der Reihenfolge. {name} kann auch wechseln, wenn {model} mit einem Anbieterfehler scheitert.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Wenn von einem Nutzungslimit von {model} noch höchstens {percent} übrig sind, beginnt {name} die nächste Nachricht mit dem ersten verfügbaren Modell in der Reihenfolge. Nach dem Zurücksetzen wechselt {name} zurück zu {model}. {name} kann auch wechseln, wenn {model} mit einem Anbieterfehler scheitert.",
   "mobile.agent.backupModels.ask": "Vor dem Wechsel fragen",
+  "mobile.agent.backupModels.switchAt": "Wechseln bei",
+  "mobile.agent.backupModels.switchAtLimit": "Am Limit",
+  "mobile.agent.backupModels.switchAtPercent": "{percent} übrig",
   "mobile.agent.backupModels.order": "Reihenfolge",
   "mobile.agent.backupModels.empty": "Keine Reihenfolge festgelegt. {name} bietet jedes verfügbare Modell an.",
   "mobile.agent.backupModels.add": "Ersatzmodell hinzufügen",

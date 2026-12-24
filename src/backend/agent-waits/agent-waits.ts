@@ -1,9 +1,10 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import type { AgentEvent, AgentWait, AgentWaitsSnapshot } from "@openbot/contracts/ipc";
+import type { AgentEvent, AgentWait, AgentWaitsSnapshot, RoutineRun } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText } from "@openbot/logging";
 import { z } from "zod";
 import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "../agent/routine-tools";
+import type { RunWaits } from "../agent-routine-store";
 import type { MailboxStore } from "../mailbox-store";
 import type { DynamicToolCallParams } from "../protocol";
 import { AgentWaitError, AgentWaitLimitError, type AgentWaitStore } from "./agent-wait-store";
@@ -50,6 +51,11 @@ export interface AgentWaitsOptions {
 export interface AgentWaitCaller {
   agentId: string;
   inExecutionThread: boolean;
+}
+
+export interface EndedRunTarget {
+  waitId: string;
+  openedAfterRun: boolean;
 }
 
 export class AgentWaits {
@@ -114,18 +120,52 @@ export class AgentWaits {
     deliveryId: string,
     waitId: string | null,
     runTaskId: string | null,
-  ): Map<string | null, string[]> {
+  ): { inRequestChats: Map<string | null, string[]>; stillWaking: string[] } {
+    const inRun: string[] = [];
+    const stillWaking: string[] = [];
+    const inRequestChats = new Map<string | null, string[]>();
     const named = waitId ? this.#store.get(run.agentId, waitId) : null;
     const candidates = waitId ? (named ? [named] : []) : this.#store.forRoutineRun(run.agentId, run.routineId);
-    const inRun: string[] = [];
-    const inRequestChats = new Map<string | null, string[]>();
     for (const wait of candidates) {
-      if (wait.wakeDeliveryId && this.#isPending(wait.wakeDeliveryId)) continue;
+      if (wait.wakeDeliveryId && this.#isPending(wait.wakeDeliveryId)) {
+        stillWaking.push(wait.id);
+        continue;
+      }
       const requestChat = this.#requestChatOf(wait);
       if (requestChat === undefined || requestChat === runTaskId) inRun.push(wait.id);
       else inRequestChats.set(requestChat, [...(inRequestChats.get(requestChat) ?? []), wait.id]);
     }
     this.markWoken(run.agentId, inRun, deliveryId);
+    return { inRequestChats, stillWaking };
+  }
+
+  openedInTurn(agentId: string, turnId: string): AgentWait[] {
+    const requests = new Set(this.#mailbox.findDeliveriesByTurn(agentId, turnId).map(({ delivery }) => delivery.id));
+    return this.#store.list(agentId).filter((wait) => requests.has(wait.requestMessageId) && wait.wokenAt === null);
+  }
+
+  leftOpenAfterWake(agentId: string): AgentWait[] {
+    return this.#store
+      .list(agentId)
+      .filter((wait) => wait.wakeDeliveryId !== null && !this.#isPending(wait.wakeDeliveryId));
+  }
+
+  forEndedRun(
+    run: RoutineRun,
+    runDeliveryId: string,
+    runWaits: RunWaits,
+    target: EndedRunTarget | null,
+  ): Map<string | null, string[]> {
+    const inRequestChats = new Map<string | null, string[]>();
+    for (const wait of this.#store.list(run.agentId)) {
+      if ((target && target.waitId !== wait.id) || runWaits.woken.includes(wait.id)) continue;
+      if (!runWaits.missed.includes(wait.id) && !this.#awaitedRun(wait, run, runDeliveryId)) continue;
+      if (wait.createdAt > run.updatedAt && !target?.openedAfterRun) continue;
+      if (wait.wakeDeliveryId && this.#isPending(wait.wakeDeliveryId)) continue;
+      const requestChat = this.#requestChatOf(wait);
+      if (requestChat === undefined) continue;
+      inRequestChats.set(requestChat, [...(inRequestChats.get(requestChat) ?? []), wait.id]);
+    }
     return inRequestChats;
   }
 
@@ -209,9 +249,7 @@ export class AgentWaits {
             nearLimit: `You are close to the limit of open waits. Call openbot.${LIST_WAITS_TOOL} and close the waits whose request is done.`,
           }
         : {}),
-      wakes: wait.routineId
-        ? `The next run of routine ${wait.routineId} wakes this wait, or a script event that names it.`
-        : "The next run of any of your routines wakes this wait, or a script event that names it.",
+      wakes: this.#wakesText(wait),
       scriptEvent: `A local script names the wait with "waitId": "${wait.id}" next to "payload" in the body of its routine run request.`,
       next: "Say in one short sentence what you wait for, then end your turn. The run that wakes the wait repeats the request and your note in the chat where you opened the wait. When the request is done, close the wait with openbot.close_wait before you write your final answer.",
     });
@@ -264,6 +302,20 @@ export class AgentWaits {
   #sideThreadOf(wait: AgentWait): string | null {
     const taskId = this.#mailbox.taskIdForDelivery(wait.requestMessageId);
     return taskId !== null && this.#hooks.isSideThread(wait.agentId, taskId) ? taskId : null;
+  }
+
+  #wakesText(wait: AgentWait): string {
+    const routine = wait.routineId ? `routine ${wait.routineId}` : "any of your routines";
+    const next = `The next run of ${routine} wakes this wait, or a script event that names it.`;
+    if (this.#requestChatOf(wait) === undefined) return next;
+    return `A run of ${routine} that is active now wakes this wait when it ends, unless a script started that run. ${next}`;
+  }
+
+  #awaitedRun(wait: AgentWait, run: RoutineRun, runDeliveryId: string): boolean {
+    if (run.source === "script" || (wait.routineId !== null && wait.routineId !== run.routineId)) return false;
+    if (wait.createdAt < run.createdAt || wait.requestMessageId === runDeliveryId) return false;
+    const sender = wait.wakeDeliveryId ? this.#mailbox.getDelivery(wait.wakeDeliveryId)?.delivery.sender : undefined;
+    return sender?.kind !== "routine" || sender.runId !== run.id;
   }
 
   #isPending(deliveryId: string): boolean {

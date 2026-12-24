@@ -6,6 +6,7 @@ import {
   CHANNEL_TASK_RETRY_CAPABILITY,
 } from "@openbot/contracts/ipc";
 import { CHANNEL_BROWSER_CAPABILITY } from "@openbot/contracts/team-protocol/channel-browser-v1";
+import { CHANNEL_COMPACT_START_CAPABILITY } from "@openbot/contracts/team-protocol/channel-compact-start-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
@@ -21,6 +22,7 @@ import { createContext, onSettled, type ParentProps, untrack, useContext } from 
 import { noteAgentRequest } from "../../agent-requests";
 import { useAuth } from "../account/account-context";
 import { useAgents } from "../agents/agents-context";
+import { cancelChatLinkRequest } from "../chat-links/chat-link-requests";
 import { useDirectMessages } from "../conversation/direct-messages-context";
 import { saveRemoteFrameChannels } from "../servers/remote-workspace-frame";
 import { serverRoleCanAdminister } from "../servers/server-capabilities";
@@ -107,6 +109,8 @@ export function ChannelsProvider(props: ParentProps) {
       activeServer()?.kind === "local" || activeServerSupportsCapability(CHANNEL_PICTURE_CAPABILITY),
     contextActionsSupported: () =>
       activeServer() !== undefined && activeServerSupportsCapability(CHAT_HISTORY_CAPABILITY),
+    compactStartConfirmed: () =>
+      activeServer()?.kind === "local" || activeServerSupportsCapability(CHANNEL_COMPACT_START_CAPABILITY),
     foldersMode: () => {
       const server = activeServer();
       if (server?.kind === "local") return "local";
@@ -122,6 +126,7 @@ export function ChannelsProvider(props: ParentProps) {
       clearDirectSelection();
       windowPage.showAgents();
     },
+    onUserOpen: cancelChatLinkRequest,
     canMarkRead: () => document.hasFocus() && !windowPage.conversationCovered(),
     onList: (channels) => {
       const server = remoteServer();

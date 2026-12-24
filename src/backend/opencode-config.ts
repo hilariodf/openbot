@@ -305,11 +305,16 @@ function nativeProviderEntries(
   );
 }
 
+interface OpenCodePluginAddresses {
+  readonly goKey?: string | null;
+  readonly nulText?: string | null;
+}
+
 function mergeOpenCodeConfig(
   base: OpenCodeConfigBase,
   providers: readonly CustomProviderConfig[],
   apiKey: string | null,
-  goKeyPlugin: string | null,
+  plugins: OpenCodePluginAddresses,
 ): OpenCodeConfig {
   const customEntries = customProviderEntries(providers);
   const entries = {
@@ -318,12 +323,13 @@ function mergeOpenCodeConfig(
   };
   const sendsGoKey = apiKey !== null && customEntries?.[OPENCODE_GO_PROVIDER] === undefined;
   const native = nativeProviderEntries(providers);
+  const loaded = [sendsGoKey ? plugins.goKey : null, plugins.nulText].filter((address) => address != null);
   return {
     ...base,
     agent: OPENCODE_TITLE_OFF,
     ...(Object.keys(entries).length > 0 ? { provider: entries } : {}),
     ...(native ? { providers: native } : {}),
-    ...(sendsGoKey && goKeyPlugin ? { plugins: [goKeyPlugin] } : {}),
+    ...(loaded.length > 0 ? { plugins: loaded } : {}),
   };
 }
 
@@ -335,9 +341,9 @@ export function openCodeConfigEnv(
   base: OpenCodeConfigBase,
   source: CustomProviderSource,
   apiKey: string | null,
-  goKeyPlugin: string | null = null,
+  plugins: OpenCodePluginAddresses = {},
 ): Record<string, string> {
-  return { [OPENCODE_CONFIG_ENV]: JSON.stringify(mergeOpenCodeConfig(base, source(), apiKey, goKeyPlugin)) };
+  return { [OPENCODE_CONFIG_ENV]: JSON.stringify(mergeOpenCodeConfig(base, source(), apiKey, plugins)) };
 }
 
 const OPENCODE_PROVIDER_NAMES: Readonly<Record<string, string>> = {

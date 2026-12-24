@@ -1,7 +1,13 @@
 import { customAgentIdOfModel } from "@openbot/contracts/agent-providers";
 import { developmentStartingModel } from "@openbot/contracts/development-defaults";
-import type { AgentModelId, AgentModelOption, AgentProviderStatus, CreateAgentInput } from "@openbot/contracts/ipc";
-import { defaultProviderModel, PICKER_PROVIDERS } from "@openbot/contracts/ipc";
+import type {
+  AgentModelId,
+  AgentModelOption,
+  AgentProviderStatus,
+  AgentReasoningEffort,
+  CreateAgentInput,
+} from "@openbot/contracts/ipc";
+import { defaultProviderModel, firstChatModel, PICKER_PROVIDERS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import type { AgentProvider } from "../agent-client";
 import { DEFAULT_AGENT_PROVIDER } from "../agent-store";
@@ -12,6 +18,7 @@ import { providerLabel } from "./thread-items";
 export interface ProviderPreference {
   provider: AgentProvider;
   model: AgentModelId | null;
+  effort?: AgentReasoningEffort | undefined;
 }
 
 export interface ModelChoice {
@@ -27,8 +34,17 @@ export function startingModel(
   const listed = (id: AgentModelId) => models.find((model) => model.provider === provider && model.id === id);
   const chosen = preference.model !== null && provider === preference.provider ? listed(preference.model) : null;
   return (
-    chosen ?? listed(defaultProviderModel(provider)) ?? models.find((model) => model.provider === provider) ?? null
+    chosen ??
+    listed(defaultProviderModel(provider)) ??
+    firstChatModel(models.filter((model) => model.provider === provider)) ??
+    null
   );
+}
+
+export function startingEffort({ provider, model }: ModelChoice, preference: ProviderPreference): AgentReasoningEffort {
+  const { effort } = preference;
+  const chosen = provider === preference.provider && model.id === preference.model;
+  return chosen && effort && model.supportedReasoningEfforts.includes(effort) ? effort : model.defaultReasoningEffort;
 }
 
 const LIGHT_MODELS: Partial<Record<AgentProvider, readonly AgentModelId[]>> = {
@@ -97,9 +113,8 @@ export function creationModel(
   const offered = models.filter(startable);
   const model =
     offered.find((candidate) => candidate.provider === provider && candidate.id === defaultProviderModel(provider)) ??
-    offered.find((candidate) => candidate.provider === provider) ??
-    models.find((candidate) => candidate.provider === provider) ??
-    null;
+    firstChatModel(offered.filter((candidate) => candidate.provider === provider)) ??
+    firstChatModel(models.filter((candidate) => candidate.provider === provider));
   if (!model) throw new Error(sourceText("error.provider.noModelNamed", { provider: providerLabel(provider) }));
   return { provider, model };
 }

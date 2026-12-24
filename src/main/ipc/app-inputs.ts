@@ -8,6 +8,7 @@ import type {
   AgentDockPresentation,
   AgentMemoryLimitPreference,
   AgentProviderId,
+  AgentSkillLimitPreference,
   AppBehaviorPreferenceChange,
   AppFontFamily,
   AvatarColor,
@@ -73,6 +74,7 @@ import {
   isAgentMemoryLimit,
   isAgentModel,
   isAgentProvider,
+  isAgentSkillLimit,
   isAppAppearance,
   isAppFontFamily,
   isAppInterfaceSize,
@@ -92,6 +94,7 @@ import {
   isDynamicIslandPresentation,
   isDynamicIslandPublishWake,
   isMemoryReviewInterval,
+  isReasoningEffort,
   isRemoteNetworkRoute,
   isSkillCategory,
   LIBRARY_SKILL_DELETE_LIMIT,
@@ -123,7 +126,10 @@ export function parseSetup(input: unknown): SaveSetupInput {
   if (!isAgentProvider(provider)) throw new Error("Unknown provider.");
   const model = input.preferredModel;
   if (model !== null && !isAgentModel(model)) throw new Error("Unknown model.");
-  return { preferredProvider: provider, preferredModel: model };
+  const effort = input.preferredReasoningEffort;
+  if (effort === undefined) return { preferredProvider: provider, preferredModel: model };
+  if (model === null || !isReasoningEffort(effort)) throw new Error("Unknown reasoning effort.");
+  return { preferredProvider: provider, preferredModel: model, preferredReasoningEffort: effort };
 }
 
 export function parseProviderId(input: unknown): AgentProviderId {
@@ -181,6 +187,11 @@ export function parseAgentDefaults(input: unknown): AgentDefaults {
 
 export function parseAgentMemoryLimitPreference(input: unknown): AgentMemoryLimitPreference {
   if (!isDynamicRecord(input) || !isAgentMemoryLimit(input.limit)) throw new Error("Agent memory limit is required.");
+  return { limit: input.limit };
+}
+
+export function parseAgentSkillLimitPreference(input: unknown): AgentSkillLimitPreference {
+  if (!isDynamicRecord(input) || !isAgentSkillLimit(input.limit)) throw new Error("Agent skill limit is required.");
   return { limit: input.limit };
 }
 

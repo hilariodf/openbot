@@ -415,6 +415,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "הפעלה מחדש",
   "settings.notch.idle.title": "הצגת האי במצב סרק",
   "settings.notch.idle.description": "הצגת הלוגו של OpenBot וברכה כשאין סטטוס פעיל.",
+  "settings.notch.idle.descriptionNotch":
+    "הצגת הלוגו של OpenBot וברכה כשאין סטטוס פעיל. בתצוגה עם חריץ, הזזת המצביע אל החריץ מציגה אותם.",
   "settings.notch.displays.title": "הצגה בתצוגות נוספות",
   "settings.notch.displays.description": "הצגת Dynamic Island בתצוגות חיצוניות מחוברות.",
   "settings.notch.haptics.title": "משוב haptic",
@@ -962,6 +964,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "לחץ על המקשים",
   "settings.voice.talkKey.refused": "הוסף עוד מקש",
   "settings.voice.talkKey.reset": "איפוס",
+  "settings.voice.talkKey.typesNote":
+    "המקש הזה מקליד טקסט. הוא לא מתחיל דיבור כשהסמן נמצא בתיבת טקסט. הוסף עוד מקש, כמו Ctrl, או אפס אותו.",
+  "settings.voice.talkKey.pressesNote":
+    "המקש הזה מקליד טקסט ולוחץ על כפתורים. הוא לא מתחיל דיבור כשהסמן נמצא בתיבת טקסט או על כפתור. הוסף עוד מקש, כמו Ctrl, או אפס אותו.",
   "settings.tab.keyboard.title": "מקלדת",
   "settings.tab.keyboard.description": "שנו את קיצורי המקלדת במכשיר הזה.",
   "settings.tab.readAloud.title": "הקראה",

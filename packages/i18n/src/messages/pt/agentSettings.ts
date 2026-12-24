@@ -87,7 +87,12 @@ export const messages = {
     "Quando {model} atinge o limite de uso antes de {name} começar a escrever, {name} pergunta qual modelo você quer usar.",
   "agentSettings.backupModels.introAutomatic":
     "Quando {model} atinge o limite de uso ou de gastos, {name} troca para o primeiro modelo disponível na ordem. {name} também pode trocar quando {model} falha por um erro do provedor.",
+  "agentSettings.backupModels.introLowUsage":
+    "Quando {model} tem {percent} ou menos de um limite de uso restante, {name} começa a próxima mensagem no primeiro modelo disponível na ordem. Ele volta para {model} depois da renovação. {name} também pode trocar quando {model} falha por um erro do provedor.",
   "agentSettings.backupModels.ask": "Perguntar antes de trocar",
+  "agentSettings.backupModels.switchAt": "Trocar com",
+  "agentSettings.backupModels.switchAtLimit": "No limite",
+  "agentSettings.backupModels.switchAtPercent": "{percent} restante",
   "agentSettings.backupModels.order": "Ordem",
   "agentSettings.backupModels.listLabel": "Modelos de reserva, em ordem",
   "agentSettings.backupModels.position": "Modelo de reserva {position}",
@@ -251,7 +256,7 @@ export const messages = {
   "agentSettings.runtime.workspaceNote":
     "Somente o espaço de trabalho limita as gravações ao espaço de trabalho deste agente, à pasta compartilhada e às pastas temporárias. A leitura e a rede continuam disponíveis.",
   "agentSettings.runtime.workspaceEnforcedCommand":
-    "Um comando que precise gravar fora desses locais pede sua aprovação.",
+    "Um comando que precise gravar fora desses locais, ou usar a GPU em um Mac, pede sua aprovação. Se você aprovar, só esse comando roda fora da sandbox.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "A edição de um arquivo fora desses locais pede sua aprovação. Um comando não pode gravar fora desses locais.",
   "agentSettings.runtime.workspaceUnlimited":

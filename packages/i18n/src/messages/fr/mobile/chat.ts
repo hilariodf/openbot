@@ -350,7 +350,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "Poser une question annexe",
   "mobile.chat.sideQuestion.send": "Envoyer la question annexe",
   "mobile.chat.sideQuestion.emptyTitle": "Question sur ce chat",
-  "mobile.chat.sideQuestion.emptyBody": "{name} lit ce chat pour répondre. Rien d’ici n’est ajouté au chat.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} lit ce chat pour répondre. Rien d’ici n’est ajouté au chat. Ces questions et réponses sont temporaires et OpenBot ne les enregistre pas.",
   "mobile.chat.sideQuestion.error": "L’agent n’a pas répondu. Votre question est de nouveau dans le champ ci-dessous.",
   "mobile.chat.sideQuestion.delete": "Supprimer la question annexe",
   "mobile.chat.sideQuestion.deleteTitle": "Supprimer cette question annexe ?",
@@ -886,6 +887,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Annuler",
   "mobile.chat.appSuggestion.notAllowed": "Seul le propriétaire du serveur ou un administrateur peut connecter {name}.",
   "mobile.chat.appSuggestion.unavailable": "Ce serveur ne peut pas connecter {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} fonctionne uniquement sur un Mac qui exécute OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "Se connecter à {name}",
   "mobile.chat.mcpSignIn.signedIn": "Connecté",
   "mobile.chat.skillSuggestion.saveNamed": "Enregistrer {name} comme compétence",

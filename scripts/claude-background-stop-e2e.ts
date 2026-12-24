@@ -203,7 +203,7 @@ const memory: HostMemory = {
   turnLimit: () => 8,
   reserveTurn: () => () => {},
   subscribe: () => () => {},
-  hostedPlan: false,
+  host: "server",
 };
 
 interface Step {

@@ -80,7 +80,12 @@ export const messages = {
   "agentSettings.backupModels.intro": "當 {model} 在 {name} 開始寫入前達到用量上限時，{name} 會詢問你使用哪個模型。",
   "agentSettings.backupModels.introAutomatic":
     "當 {model} 達到用量上限或消費上限時，{name} 會切換到順序中第一個可用的模型。如果 {model} 因供應商錯誤而失敗，{name} 也可能會切換。",
+  "agentSettings.backupModels.introLowUsage":
+    "當 {model} 的某個用量上限剩餘不超過 {percent} 時，{name} 會用順序中第一個可用的模型開始下一條訊息。重置後會切換回 {model}。如果 {model} 因供應商錯誤而失敗，{name} 也可能會切換。",
   "agentSettings.backupModels.ask": "切換前先詢問",
+  "agentSettings.backupModels.switchAt": "切換時機",
+  "agentSettings.backupModels.switchAtLimit": "達到上限時",
+  "agentSettings.backupModels.switchAtPercent": "剩餘 {percent}",
   "agentSettings.backupModels.order": "先後順序",
   "agentSettings.backupModels.listLabel": "備用模型，按順序排列",
   "agentSettings.backupModels.position": "備用模型 {position}",
@@ -238,7 +243,8 @@ export const messages = {
   "agentSettings.checkIn.failed": "無法更改主動檢視。請重試。",
   "agentSettings.runtime.workspaceNote":
     "「僅限工作區」會將寫入限制在此助手的工作區、共享資料夾和臨時資料夾內。讀取和網路存取仍可使用。",
-  "agentSettings.runtime.workspaceEnforcedCommand": "必須在外部寫入的命令會先詢問你。",
+  "agentSettings.runtime.workspaceEnforcedCommand":
+    "必須在外部寫入，或在 Mac 上需要使用 GPU 的命令會先詢問你。如果你同意，只有該命令會在沙盒外執行。",
   "agentSettings.runtime.workspaceEnforcedClaude": "在外部編輯檔案會先詢問你。命令無法在外部寫入。",
   "agentSettings.runtime.workspaceUnlimited": "Computer Use 和 OpenBot 瀏覽器不受限制；你可以在下方關閉 Computer Use。",
   "agentSettings.computerUse.title": "Computer Use",

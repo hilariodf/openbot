@@ -272,6 +272,8 @@ export const messages = {
   "customProvider.list.apiKeySaved": "API anahtarı kayıtlı",
 
   "customProvider.list.runsOn": "{name} üzerinde çalışır",
+  "customProvider.list.tooManyModels":
+    "Bir uç noktada en fazla {max} model olabilir. Bunu düzenleyin ve ihtiyacınız olmayan modelleri kaldırın.",
   "customProvider.list.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.list.deleteLabel": "{name} sil",
   "customProvider.list.confirmTitle": "{name} silinsin mi?",

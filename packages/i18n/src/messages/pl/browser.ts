@@ -202,6 +202,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "Okno logowania jest zamknięte. Wybierz Gotowe, aby wysłać logowanie, albo otwórz okno ponownie.",
   "browser.signIn.reopen": "Otwórz okno logowania",
+  "browser.signIn.restart": "Zacznij od nowa",
   "browser.signIn.sending": "Wysyłanie na {server}…",
   "browser.signIn.sent": "Wysłano logowanie do {site} na {server}",
   "browser.signIn.notFound":

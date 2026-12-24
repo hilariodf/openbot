@@ -385,6 +385,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Pokaż stronę CRM właścicielom i administratorom, pozwól agentom czytać CRM i synchronizuj Stripe. Po wyłączeniu dane zostają.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Pokaż App Studio wszystkim członkom tego serwera. Mogą tam tworzyć aplikacje na czacie. Po wyłączeniu aplikacje zostają. Członkowie na innych komputerach zobaczą zmianę po ponownym połączeniu.",
+  "server.settings.appStudioLoadFailed": "Nie udało się wczytać ustawienia App Studio tego serwera.",
   "server.settings.backgroundCompaction": "Kompaktowanie w tle",
   "server.settings.backgroundCompactionDescription":
     "Agenci Claude i Pi przygotowują kompaktowanie podczas pracy, więc długi czat na nie nie czeka. Każde przygotowane kompaktowanie to jedno dodatkowe wywołanie modelu.",
@@ -507,6 +511,9 @@ export const messages = {
     other: "Co {count} tury",
   },
   "server.settings.memoryReviewLoadFailed": "Nie udało się wczytać ustawienia przeglądu wspomnień.",
+  "server.settings.skillLimit": "Umiejętności na agenta",
+  "server.settings.skillLimitDescription": "Ile umiejętności może mieć każdy agent na tym serwerze.",
+  "server.settings.skillLimitLoadFailed": "Nie udało się wczytać limitu umiejętności tego serwera.",
   "server.settings.skillLearning": "Uczenie się umiejętności",
   "server.settings.skillLearningDescription":
     "Czy agenci na tym serwerze zapisują to, czego się nauczą, jako umiejętności.",
@@ -838,6 +845,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Przygotowywanie pobierania…",
   "server.update.dialog.downloadRunning": "{progress} · Agenci pracują dalej.",
   "server.update.dialog.downloadDone": "Pobrano.",
+  "server.update.dialog.downloadFailed":
+    "Ostatnie pobieranie nie powiodło się. Jeśli znowu się nie uda, skontaktuj się z administratorem hosta.",
   "server.update.dialog.restartStep": "Uruchom ponownie {name}",
   "server.update.dialog.restartPending": "Członkowie stracą połączenie na około minutę.",
   "server.update.dialog.restartWaiting": "Restart czeka na: {reasons}.",

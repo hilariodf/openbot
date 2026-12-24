@@ -347,7 +347,7 @@ export const messages = {
   "mobile.chat.sideQuestion.send": "サイド質問を送信",
   "mobile.chat.sideQuestion.emptyTitle": "このチャットについて質問",
   "mobile.chat.sideQuestion.emptyBody":
-    "{name} はこのチャットを読んで回答します。ここでのやり取りはチャットに追加されません。",
+    "{name} はこのチャットを読んで回答します。ここでのやり取りはチャットに追加されません。これらの質問と回答は一時的なもので、OpenBot には保存されません。",
   "mobile.chat.sideQuestion.error": "エージェントが応答しませんでした。質問は下の入力欄に戻されました。",
   "mobile.chat.sideQuestion.delete": "サイド質問を削除",
   "mobile.chat.sideQuestion.deleteTitle": "このサイド質問を削除しますか？",
@@ -866,6 +866,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "元に戻す",
   "mobile.chat.appSuggestion.notAllowed": "{name} を接続できるのはサーバーの所有者または管理者だけです。",
   "mobile.chat.appSuggestion.unavailable": "このサーバーは {name} を接続できません。",
+  "mobile.chat.appSuggestion.needsMac": "{name} は OpenBot を実行している Mac でのみ動作します。",
   "mobile.chat.mcpSignIn.signInNamed": "{name} にサインイン",
   "mobile.chat.mcpSignIn.signedIn": "サインイン済み",
   "mobile.chat.skillSuggestion.saveNamed": "{name} をスキルとして保存",

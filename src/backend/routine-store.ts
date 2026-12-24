@@ -197,6 +197,13 @@ export interface RoutineHoldWindow {
   restart?: boolean | undefined;
 }
 
+export interface ClosedPeriod {
+  since: Date;
+  until: Date;
+}
+
+const SKIPPED_WHILE_CLOSED = sourceText("status.agent.routineSkippedNotRunning");
+
 export const ROUTINE_HOLD_RESTART_LIMIT_MS = 30 * 60_000;
 
 export function routineHoldUntilStart(
@@ -1005,19 +1012,19 @@ export class RoutineStore {
     return { ...routine, trigger: { ...trigger, nextRunAt } };
   }
 
-  skipMissed(now = new Date(), held?: RoutineHoldWindow): void {
+  skipMissed(now = new Date(), held?: RoutineHoldWindow, closedPeriod?: ClosedPeriod): void {
     const missesAhead = this.#missesAhead(now);
     this.#undoPausedMissesAhead(missesAhead, now);
     for (const stored of this.#scheduledRoutines(true))
-      this.#skipMissedOf(this.#undoMissAhead(stored, missesAhead.get(stored.trigger.id), now), now, held);
+      this.#skipMissedOf(this.#undoMissAhead(stored, missesAhead.get(stored.trigger.id), now), now, held, closedPeriod);
   }
 
-  #skipMissedOf(routine: OwnedRoutine, now: Date, held?: RoutineHoldWindow): void {
+  #skipMissedOf(routine: OwnedRoutine, now: Date, held?: RoutineHoldWindow, closedPeriod?: ClosedPeriod): void {
     const { missedPolicy, trigger } = routine;
     const due = Date.parse(trigger.nextRunAt);
     if (held && due >= held.since.getTime() && due <= held.until.getTime()) return;
     if (trigger.schedule.kind === "once") {
-      if (due <= now.getTime()) this.#settleMissedOnce(routine, now, missedPolicy);
+      if (due <= now.getTime()) this.#settleMissedOnce(routine, now, missedPolicy, closedPeriod);
       return;
     }
     if (due > now.getTime()) {
@@ -1056,10 +1063,15 @@ export class RoutineStore {
     const count = recorded
       ? missedOccurrences(trigger.schedule, routine.timezone, first, until).count
       : missed.count - (catchUp && !missed.truncated ? 1 : 0);
-    this.#recordMissed(routine, { first, until, count }, next);
+    this.#recordMissed(routine, { first, until, count }, next, closedReason(first, closedPeriod));
   }
 
-  #settleMissedOnce(routine: OwnedRoutine, now: Date, missedPolicy: RoutineMissedPolicy | undefined): void {
+  #settleMissedOnce(
+    routine: OwnedRoutine,
+    now: Date,
+    missedPolicy: RoutineMissedPolicy | undefined,
+    closedPeriod: ClosedPeriod | undefined,
+  ): void {
     const { trigger } = routine;
     if (this.#latestScheduledRun(trigger.id, trigger.nextRunAt, trigger.nextRunAt)) {
       this.completeTrigger(routine.id, trigger.id, now);
@@ -1067,7 +1079,7 @@ export class RoutineStore {
     }
     if (missedPolicy === "run-once") return;
     const at = new Date(trigger.nextRunAt);
-    this.#recordMissed(routine, { first: at, until: at, count: 1 }, null);
+    this.#recordMissed(routine, { first: at, until: at, count: 1 }, null, closedReason(at, closedPeriod));
   }
 
   markPausedByRun(routineId: string, pausedByRun: RoutinePausedByRun): void {
@@ -1720,7 +1732,12 @@ type RunSource = Pick<OwnedRoutine, "id" | "ownerId" | "name" | "instruction">;
 const MISSED_WALK_LIMIT = ROUTINE_MISSED_COUNT_LIMIT + 1;
 const SKIPPED_ROWS_LIMIT = 20;
 const CLOCK_RECHECK_GRACE_MS = 120_000;
-const MISSED_AHEAD = "missed_count IS NOT NULL AND error IS NULL AND COALESCE(missed_until, scheduled_for) > ?";
+const MISSED_AHEAD = `missed_count IS NOT NULL AND (error IS NULL OR error = '${SKIPPED_WHILE_CLOSED}')
+  AND COALESCE(missed_until, scheduled_for) > ?`;
+
+function closedReason(first: Date, closedPeriod: ClosedPeriod | undefined): string | null {
+  return closedPeriod && first > closedPeriod.since && first <= closedPeriod.until ? SKIPPED_WHILE_CLOSED : null;
+}
 
 export interface SkippedRunRows {
   rows: { count: number; error: string | null }[];

@@ -115,6 +115,8 @@ export const messages = {
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.waitBeforeClearContext":
     "Attendi che il turno attivo e la coda finiscano prima di iniziare una nuova chat.",
+  "error.agent.stopBeforeClearContext":
+    "L'agente sta lavorando o ci sono messaggi in attesa nella sua coda. Ferma l'agente e rimuovi i messaggi in attesa, oppure attendi che finisca. Poi inizia una nuova chat.",
   "error.agent.waitBeforeCompactContext":
     "Attendi la fine del turno attivo e della coda prima di compattare il contesto.",
   "error.agent.waitBeforeDeleteHistory":
@@ -138,6 +140,8 @@ export const messages = {
     "L’endpoint usato da questo agente è stato rimosso. Scegli un altro modello per l’agente.",
   "error.agent.turnStalled":
     "{provider} ha smesso di rispondere, quindi OpenBot ha terminato questo turno. Invia di nuovo il messaggio o scegli un altro modello.",
+  "error.agent.endpointUnreachable":
+    "Il computer che esegue questo agente non riesce a connettersi a {provider}, quindi OpenBot ha terminato questo turno. Verifica che {provider} sia in esecuzione e che questo computer possa raggiungerlo, o scegli un altro modello.",
   "error.agent.stepStalled":
     "Il passaggio «{detail}» non è andato avanti per molto tempo, quindi OpenBot ha terminato questo turno. Invia di nuovo il messaggio.",
   "error.agent.promptCancelled":
@@ -214,6 +218,14 @@ export const messages = {
   "error.agent.webSearchSignIn": "La ricerca web richiede l’accesso a Codex con un account ChatGPT.",
   "error.agent.webSearchBusy": "Sono in corso troppe ricerche e domande laterali. Riprova tra poco.",
   "error.agent.webSearchFailed": "La ricerca web non è terminata. Riprova.",
+  "error.agent.webSearchAccount":
+    "Questo account {provider} non può usare la ricerca web. Controlla il suo piano, oppure accedi a {provider} con un altro account.",
+  "error.agent.webSearchRefused":
+    "{provider} ha rifiutato la ricerca web. Potrebbe bloccare questa rete: alcuni servizi bloccano VPN, proxy o alcuni paesi. Anche l’account potrebbe non essere autorizzato a cercare. Disattiva la VPN o usa un’altra rete, poi cerca di nuovo. Se non riesce ancora, controlla l’account {provider}.",
+  "error.agent.webSearchProviderBusy": "{provider} è occupato. Attendi qualche minuto, poi cerca di nuovo.",
+  "error.agent.webSearchOffline":
+    "OpenBot non è riuscito a connettersi a {provider} per la ricerca web. Controlla la connessione a internet, poi cerca di nuovo.",
+  "error.agent.webSearchUnavailable": "{provider} non è riuscito a fare la ricerca web.",
   "error.agent.busyMessageModeLocalOnly":
     "Cosa fanno i messaggi mentre l’agente lavora può essere impostato solo sul computer su cui è in esecuzione l’agente.",
   "error.agent.backupModelsLocalOnly":
@@ -236,6 +248,8 @@ export const messages = {
     "Questo server ha poca memoria. Il tuo messaggio attende in coda e parte quando c’è memoria libera. Un piano più grande dà più memoria al server.",
   "error.agent.lowMemoryServer":
     "Questo server ha poca memoria. Il tuo messaggio resta in coda e parte quando si libera memoria.",
+  "error.agent.lowMemoryComputer":
+    "Questo computer ha poca memoria. Il tuo messaggio resta in coda e parte quando si libera memoria. Chiudi le app che non usi per liberare memoria.",
   "error.agent.workspaceOnlyToolMissing":
     "Solo workspace richiede {tool}, che OpenBot non ha trovato. Installalo, oppure scegli Accesso completo nelle impostazioni dell’agente.",
   "error.agent.codexSandboxUnavailable":

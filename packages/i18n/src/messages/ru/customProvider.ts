@@ -290,6 +290,8 @@ export const messages = {
   "customProvider.list.apiKeySaved": "Ключ API сохранён",
 
   "customProvider.list.runsOn": "Работает через {name}",
+  "customProvider.list.tooManyModels":
+    "Максимальное число моделей в эндпоинте: {max}. Измените этот эндпоинт и удалите ненужные модели.",
   "customProvider.list.editLabel": "Изменить: {name}",
   "customProvider.list.deleteLabel": "Удалить {name}",
   "customProvider.list.confirmTitle": "Удалить {name}?",

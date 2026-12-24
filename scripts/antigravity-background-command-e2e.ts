@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { Effect } from "effect";
+import { MemoryHold } from "../src/backend/agent/memory-hold";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { type AppServerNotification, getRecord, getString, isRecord } from "../src/backend/protocol";
 import { NO_PROVIDER_CREDENTIALS, requireProviderDriver } from "../src/backend/provider-drivers";
+import { DesktopMemory } from "../src/main/desktop-memory";
 import { installFakeAgent, readJsonl, startThread, stopClients } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/antigravity-background-command-e2e");
@@ -40,6 +43,7 @@ interface Report {
   silentWake?: { events: Seen[] };
   answeredInNextTurn?: { events: Seen[]; waitsAfterTurn: boolean };
   ownReply?: { events: Seen[]; prompts: number; waitsAfterReply: boolean };
+  macMemory?: { heldAtWarning: boolean; heldAtCritical: boolean };
   failure?: string;
 }
 
@@ -278,6 +282,51 @@ try {
   const waitsAfterReply = await waits(replying.client, replying.thread);
   assert.equal(waitsAfterReply, false);
   report.ownReply = { events: replyEvents, prompts, waitsAfterReply };
+
+  const lowOnMemory = await open("mac-memory");
+  const memorySeen = record(lowOnMemory.client, lowOnMemory.thread);
+  await startTurn(lowOnMemory.client, lowOnMemory.thread, true);
+  await waitFor(() => completions(memorySeen) === 1, "the chat turn completes while its command runs");
+  let pressure = 2;
+  let quietReleases = 0;
+  const memory = new DesktopMemory({
+    onError: (message) => assert.fail(message),
+    readPressure: Effect.sync(() => pressure),
+  });
+  const hold = new MemoryHold({
+    memory,
+    hooks: {
+      scheduleAll: () => {},
+      retryWaiting: () => {},
+      releaseIdleThreads: () => lowOnMemory.client.releaseIdleThreads?.() ?? Effect.void,
+      releaseQuietBackgroundThreads: () => {
+        quietReleases += 1;
+        return lowOnMemory.client.releaseQuietBackgroundThreads?.() ?? Effect.void;
+      },
+      releaseIdleBrowserTabs: () => Effect.void,
+      emitError: (code) => assert.fail(code),
+    },
+  });
+  const realNow = Date.now;
+  const laterBy = 11 * 60_000;
+  try {
+    hold.start();
+    Date.now = () => realNow() + laterBy;
+    await Effect.runPromise(memory.tick());
+    const heldAtWarning = await waits(lowOnMemory.client, lowOnMemory.thread);
+    assert.equal(quietReleases, 0);
+    assert.equal(heldAtWarning, true, "A macOS memory warning must not stop a command that runs.");
+    pressure = 4;
+    await Effect.runPromise(memory.tick());
+    await waitFor(
+      async () => !(await waits(lowOnMemory.client, lowOnMemory.thread)),
+      "critical memory closes the session that is quiet for 10 minutes",
+    );
+    report.macMemory = { heldAtWarning, heldAtCritical: false };
+  } finally {
+    Date.now = realNow;
+    await Effect.runPromise(hold.dispose());
+  }
 
   report.passed = true;
 } catch (error) {

@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: se omiten {skipped} recuerdos porque están vacíos o superan los {limit} caracteres.",
   "error.import.memoryLimit": "{name}: solo se importan los primeros {limit} recuerdos.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot no pudo restaurar qué recuerdos se usan en cada chat, así que los eligió de nuevo.",
   "error.import.manifestMissing": "La exportación debe contener {manifest}.",
   "error.import.skillFolderMissing": "{name}: la carpeta de habilidades {skill} no tiene SKILL.md.",
   "error.import.avatarSkipped": "{name}: se omite el avatar porque no es un PNG, JPEG o WebP de menos de 512 KB.",
@@ -102,6 +104,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "La importación omitió un flujo de rutina. {reason}",
   "error.import.transferCustomAgentCommand":
     "{name}: los agentes personalizados no se importan porque ejecutan un comando. Revisa el comando «{command}» y vuelve a añadir el agente en Ajustes.",
+  "error.import.transferOlderSkillLimit":
+    "Una versión anterior de OpenBot importa solo las primeras {limit} habilidades de cada agente.",
   "error.import.transferSkillLimit":
     "{name}: solo las primeras {limit} de sus {total} habilidades están en el archivo, porque un agente puede tener {limit} habilidades.",
   "error.import.transferFilesGone":

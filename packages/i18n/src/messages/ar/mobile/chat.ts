@@ -426,7 +426,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "اطرح سؤالًا جانبيًا",
   "mobile.chat.sideQuestion.send": "طرح سؤال جانبي",
   "mobile.chat.sideQuestion.emptyTitle": "اسأل عن هذه الدردشة",
-  "mobile.chat.sideQuestion.emptyBody": "يقرأ {name} هذه الدردشة للإجابة. لا يعود أي شيء هنا إليها.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "يقرأ {name} هذه الدردشة للإجابة. لا يعود أي شيء هنا إليها. هذه الأسئلة والإجابات مؤقتة، ولا يحفظها OpenBot.",
   "mobile.chat.sideQuestion.error": "لم يردّ الوكيل. سؤالك عاد إلى المربع أدناه.",
   "mobile.chat.sideQuestion.delete": "حذف السؤال الجانبي",
   "mobile.chat.sideQuestion.deleteTitle": "حذف هذا السؤال الجانبي؟",
@@ -1045,6 +1046,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "تراجع",
   "mobile.chat.appSuggestion.notAllowed": "يمكن لمالك الخادم أو المسؤول فقط ربط {name}.",
   "mobile.chat.appSuggestion.unavailable": "لا يمكن لهذا الخادم ربط {name}.",
+  "mobile.chat.appSuggestion.needsMac": "يعمل {name} فقط على جهاز Mac يشغّل OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "تسجيل الدخول إلى {name}",
   "mobile.chat.mcpSignIn.signedIn": "تم تسجيل الدخول",
   "mobile.chat.skillSuggestion.saveNamed": "حفظ {name} كمهارة",

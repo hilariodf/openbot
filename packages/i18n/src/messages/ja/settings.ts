@@ -396,6 +396,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "再起動",
   "settings.notch.idle.title": "待機中のアイランドを表示する",
   "settings.notch.idle.description": "表示する状況がないときに OpenBot のロゴとあいさつを表示します。",
+  "settings.notch.idle.descriptionNotch":
+    "表示する状況がないときに OpenBot のロゴとあいさつを表示します。ノッチのあるディスプレイでは、ポインタをノッチに移動すると表示されます。",
   "settings.notch.displays.title": "追加のディスプレイにも表示する",
   "settings.notch.displays.description": "接続された外部ディスプレイにも Dynamic Island を表示します。",
   "settings.notch.haptics.title": "触覚フィードバック",
@@ -948,6 +950,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "割り当てるキーを押してください",
   "settings.voice.talkKey.refused": "キーをもう 1 つ追加してください",
   "settings.voice.talkKey.reset": "元に戻す",
+  "settings.voice.talkKey.typesNote":
+    "このキーは文字を入力します。カーソルがテキストボックスにあるときは、話し始めません。Ctrl などのキーをもう 1 つ追加するか、元に戻してください。",
+  "settings.voice.talkKey.pressesNote":
+    "このキーは文字を入力し、ボタンを押します。カーソルがテキストボックスやボタンにあるときは、話し始めません。Ctrl などのキーをもう 1 つ追加するか、元に戻してください。",
   "settings.tab.keyboard.title": "キーボード",
   "settings.tab.keyboard.description": "このデバイスのキーボードショートカットを変更します。",
   "settings.tab.readAloud.title": "読み上げ",

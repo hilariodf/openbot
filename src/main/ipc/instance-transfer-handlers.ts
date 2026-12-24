@@ -7,6 +7,7 @@ import {
   decodeRemoteInstanceTransferResult,
   decodeRemoteInstanceTransferSummary,
   type ExportInstanceInput,
+  FIXED_AGENT_SKILL_LIMIT,
   type InstanceExportResult,
   type InstanceTransferCopyStep,
   type InstanceTransferPreview,
@@ -19,6 +20,7 @@ import {
   resolveRemoteInstanceTransferResult,
 } from "@openbot/contracts/ipc";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { AGENT_SKILL_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-skill-limit-v1";
 import { INSTANCE_TRANSFER_CHUNKS_CAPABILITY } from "@openbot/contracts/team-protocol/instance-transfer-chunks-v1";
 import {
   INSTANCE_TRANSFER_FULL_COPY_CAPABILITY,
@@ -275,9 +277,12 @@ export function instanceTransferIpcHandlers({
     try {
       const path = join(directory, "agents.zip");
       const sharedSkills = sourceText("error.import.transferSharedSkillsSkipped");
+      const olderSkillLimit = sourceText("error.import.transferOlderSkillLimit", { limit: FIXED_AGENT_SKILL_LIMIT });
+      const takesAllSkills =
+        serverId === LOCAL_SERVER_ID || remoteServers.supportsCapability(serverId, AGENT_SKILL_LIMIT_CAPABILITY);
       const exportWarnings = (
         await exportTo(fromServerId, agentIds, includeFiles, path, reportStep("downloading"))
-      ).filter((text) => text !== sharedSkills);
+      ).filter((text) => text !== sharedSkills && !(takesAllSkills && text === olderSkillLimit));
       await runCauseEffect(instanceTransfer.keepCopiedSettings(path));
       reportStep(serverId === LOCAL_SERVER_ID ? "installing" : "uploading")(0, 0);
       const preview = await stageAt(serverId, path, reportStep("uploading"));

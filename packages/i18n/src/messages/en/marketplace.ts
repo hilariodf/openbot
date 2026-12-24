@@ -101,6 +101,8 @@ export const messages = defineMessages("marketplace", {
   "marketplace.app.reconnect": "Reconnect",
   "marketplace.app.connectNamed": "Connect {name}",
   "marketplace.app.reconnectNamed": "Reconnect {name}",
+  "marketplace.app.addAgent": "Add agent",
+  "marketplace.app.addAgentNamed": "Add agent for {name}",
   "marketplace.app.connected": "Connected",
   "marketplace.app.attention": "Needs attention",
   "marketplace.app.partialTitle": "{name} is not complete",
@@ -481,7 +483,8 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.obsidian.prompt.recall": "What do my notes say about the decisions on this project?",
   "marketplace.plugin.obsidian.prompt.save": "Save this decision as a new note in my vault.",
   "marketplace.plugin.obsidian.prompt.log": "Add a summary of today's work to my Work log note.",
-  "marketplace.plugin.obsidian.hint.apiKey": "In Obsidian, open Settings > Local REST API and copy the API key.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'In Obsidian, open Settings > Community plugins > Browse, then install and enable "Local REST API with MCP" by Adam Coddington. Copy the API key from the plugin\'s settings.',
   "marketplace.plugin.resend.tagline": "Transactional email",
   "marketplace.plugin.resend.description":
     "Resend lets agents send transactional email and check delivery through one API. An API key from the Resend dashboard is passed to the local server as one environment variable.",

@@ -27,7 +27,7 @@ export interface AcpSubagentToolCall {
   content: unknown;
 }
 
-function contentText(content: unknown): string {
+export function contentText(content: unknown): string {
   if (!Array.isArray(content)) return "";
   return content
     .map((part) => (isRecord(part) && isRecord(part.content) && isString(part.content.text) ? part.content.text : ""))

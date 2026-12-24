@@ -59,6 +59,9 @@ export const messages = {
   "skill.local.add": "Tambahkan keahlian",
   "skill.local.loading": "Memuat keahlian lokal…",
   "skill.local.empty": "Belum ada keahlian lokal.",
+  "skill.local.deleteDescription":
+    "Keahlian ini akan dihapus dari pustaka keahlian dan dari setiap agen yang memilikinya, beserta perubahan lokalnya. Tindakan ini tidak dapat diurungkan.",
+  "skill.local.deleteFailed": "Gagal menghapus keahlian. Coba lagi.",
   "skill.preview.label": "Pratinjau {name}",
   "skill.preview.creator": "Oleh {name}",
   "skill.preview.examplePrompt": "Bantu saya menggunakan keahlian ini.",

@@ -59,6 +59,7 @@ import {
   createTurnErrorBanners,
   isCompactionRefusal,
   isRetryNotice,
+  mcpFailureFixableInMarketplace,
   providerErrorTitle,
   readableAgentError,
   remoteAgentError,
@@ -111,6 +112,7 @@ export function AgentEventBridge() {
   const { applyAgentStatus, refreshAgentProviders } = useProviders();
   const {
     agentList,
+    studioProjects,
     setModelOptions,
     explicitlyOpenedAgentChatId,
     applyStoredAgents,
@@ -150,6 +152,7 @@ export function AgentEventBridge() {
     setUsageLimitedModels,
     setFailedModels,
     setAgentFailedModels,
+    setAgentsWithPoolRoom,
     setWaitedUsageLimits,
     setContextStates,
     setThreadContextStates,
@@ -176,13 +179,17 @@ export function AgentEventBridge() {
     if (agentId === null) return server.notificationLevel;
     return agentNotificationLevel(server.notificationLevel, ownAgentLevels(), agentId);
   };
+  const soundAgents = () => [...agentList(), ...studioProjects()];
   const playAgentEventSound = createAgentEventSounds(
     (agentId) =>
-      soundLevel(agentId) !== "nothing" && agentList().some((agent) => agent.id === agentId && agent.notifications),
+      soundLevel(agentId) !== "nothing" && soundAgents().some((agent) => agent.id === agentId && agent.notifications),
   );
   const errorBanners = createTurnErrorBanners();
   const isMainThread = (agentId: string, threadId: string) =>
     agentList().some((agent) => agent.id === agentId && agent.threadId === threadId);
+  const ownsSuggestion = (agentId: string, threadId: string) =>
+    isMainThread(agentId, threadId) ||
+    studioProjects().some((project) => project.id === agentId && project.threadId === threadId);
   let readRefresh = 0;
   let snapshotReceived = false;
   let promptListRead: "idle" | "reading" | "again" = "idle";
@@ -199,7 +206,7 @@ export function AgentEventBridge() {
     ) {
       flushConversationDeltas();
     }
-    trackPromptSuggestion(event, activeServerId(), isMainThread);
+    trackPromptSuggestion(event, activeServerId(), ownsSuggestion);
     switch (event.type) {
       case "status":
         applyAgentStatus(event.status);
@@ -419,7 +426,7 @@ export function AgentEventBridge() {
         if (event.status === "completed") {
           if (!event.quiet) markReplyCompleted(event.agentId);
           if (soundLevel(event.agentId) === "all" && !platform.secondaryWindow)
-            playCompletionSoundForAgentEvent(event, agentList());
+            playCompletionSoundForAgentEvent(event, soundAgents());
           if (!platform.secondaryWindow && !event.quiet && !event.continues) noteSocialFollowReplyCompleted();
         }
         return;
@@ -518,7 +525,7 @@ export function AgentEventBridge() {
         if (agentId) {
           const key = composerDraftKey({ agentId, serverId: activeServerId() });
           const message = readableAgentError(shownError);
-          errorBanners.noteError(key, event.message, message);
+          errorBanners.noteError(key, event.message, message, event.code);
           setConversationErrors((current) => ({ ...current, [key]: message }));
           const provider = event.provider ? providerDisplayName(event.provider) : null;
           const run =
@@ -557,7 +564,7 @@ export function AgentEventBridge() {
         };
         if (event.code === "mcp_server_not_started") {
           showMcpStartFailureToast(activeServerId(), toastKey, {
-            ...(serverCanManageMcp(activeServer())
+            ...(serverCanManageMcp(activeServer()) && mcpFailureFixableInMarketplace(event.message)
               ? {
                   action: {
                     label: currentText().t("agent.error.openMarketplace"),
@@ -662,6 +669,7 @@ export function AgentEventBridge() {
     setUsageLimitedModels((current) => keepEqualList(current, [...(snapshot.usageLimitedModels ?? [])]));
     setFailedModels((current) => keepEqualList(current, [...(snapshot.failedModels ?? [])]));
     setAgentFailedModels((current) => keepEqualList(current, [...(snapshot.agentFailedModels ?? [])]));
+    setAgentsWithPoolRoom((current) => keepEqualList(current, [...(snapshot.agentsWithPoolRoom ?? [])]));
     setSubagentTurns((current) =>
       keepEqualRecord(
         current,

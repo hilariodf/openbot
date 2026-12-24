@@ -47,6 +47,7 @@ export const messages = {
   "sidebar.topbar.forward": "Vorwärts",
   "sidebar.topbar.forwardTo": "Vorwärts zu {name}",
   "sidebar.empty.noAgents": "Noch keine Agenten",
+  "sidebar.empty.notConnected": "Nicht verbunden",
   "sidebar.empty.firstAgent": "Erstelle deinen ersten Agenten",
   "sidebar.section.layoutUnsupported": "Dieser Server unterstützt keine Änderungen am Layout der Seitenleiste.",
   "sidebar.section.actions": "Ordneraktionen",

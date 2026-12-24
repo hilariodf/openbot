@@ -409,6 +409,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "Herstarten",
   "settings.notch.idle.title": "Toon inactief eiland",
   "settings.notch.idle.description": "Toon het OpenBot-logo en een begroeting wanneer er geen status actief is.",
+  "settings.notch.idle.descriptionNotch":
+    "Toon het OpenBot-logo en een begroeting wanneer er geen status actief is. Op een scherm met een notch beweeg je de aanwijzer naar de notch om ze te zien.",
   "settings.notch.displays.title": "Toon op extra schermen",
   "settings.notch.displays.description": "Toon het Dynamic Island op aangesloten externe schermen.",
   "settings.notch.haptics.title": "Haptische feedback",
@@ -966,6 +968,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Druk de toetsen in",
   "settings.voice.talkKey.refused": "Voeg een extra toets toe",
   "settings.voice.talkKey.reset": "Opnieuw instellen",
+  "settings.voice.talkKey.typesNote":
+    "Deze toets typt tekst. Hij start het praten niet terwijl de cursor in een tekstvak staat. Voeg een extra toets toe, zoals Ctrl, of stel hem opnieuw in.",
+  "settings.voice.talkKey.pressesNote":
+    "Deze toets typt tekst en drukt op knoppen. Hij start het praten niet terwijl de cursor in een tekstvak of op een knop staat. Voeg een extra toets toe, zoals Ctrl, of stel hem opnieuw in.",
   "settings.tab.keyboard.title": "Toetsenbord",
   "settings.tab.keyboard.description": "Wijzig de sneltoetsen op dit apparaat.",
   "settings.tab.readAloud.title": "Voorlezen",

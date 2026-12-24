@@ -258,6 +258,8 @@ export const messages = {
   "customProvider.list.label": "カスタムエンドポイント",
   "customProvider.list.apiKeySaved": "API キー保存済み",
   "customProvider.list.runsOn": "{name} で実行",
+  "customProvider.list.tooManyModels":
+    "1 つのエンドポイントに登録できるモデルは {max} 個までです。このエンドポイントを編集して、不要なモデルを削除してください。",
   "customProvider.list.editLabel": "{name} を編集",
   "customProvider.list.deleteLabel": "{name} を削除",
   "customProvider.list.confirmTitle": "{name} を削除しますか？",

@@ -155,6 +155,16 @@ routine or has this routine. A run with `waitId` wakes only that wait. When no s
 the run starts without a wait. The run's input repeats the request and the agent's note, so the
 agent can continue the request.
 
+A wait that opens after a run started wakes when that run ends, or at once when the run ended earlier
+in the same turn. The chat of the wait gets a message with the end status of the run and its answer.
+This applies to each end: success, failure, an interruption, a stop, or a pause of the routine before
+the run started. When the routine is deleted, the wait stays open. A run wakes a wait only once.
+A run that a local script started does not do this: its event came before the wait. A wait that a
+routine run opened in its own thread does not wake this way: it stays open for the next run.
+
+A run can start or end while an earlier wake of the wait is in progress. When the wait is still open
+after that wake, the run wakes it too, after the run ends.
+
 A side thread can open a wait too, also one that the agent started with `start_task`. The wait continues in the side thread where it
 opened. A run with the `waitId` of a side-thread wait runs in that side thread. Any other run that
 wakes a side-thread wait stays in its usual place, and the side thread gets its own message with

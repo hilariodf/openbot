@@ -371,7 +371,8 @@ export const messages = defineMessages("mobile.chat", {
   "mobile.chat.sideQuestion.placeholder": "Ask a side question",
   "mobile.chat.sideQuestion.send": "Ask side question",
   "mobile.chat.sideQuestion.emptyTitle": "Ask about this chat",
-  "mobile.chat.sideQuestion.emptyBody": "{name} reads this chat to answer. Nothing here goes back into it.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} reads this chat to answer. Nothing here goes back into it. These questions and answers are temporary, and OpenBot does not save them.",
   "mobile.chat.sideQuestion.error": "The agent did not reply. Your question is back in the box below.",
   "mobile.chat.sideQuestion.delete": "Delete side question",
   "mobile.chat.sideQuestion.deleteTitle": "Delete this side question?",
@@ -898,6 +899,7 @@ export const messages = defineMessages("mobile.chat", {
   "mobile.chat.appSuggestion.undo": "Undo",
   "mobile.chat.appSuggestion.notAllowed": "Only the server owner or an admin can connect {name}.",
   "mobile.chat.appSuggestion.unavailable": "This server cannot connect {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} works only on a Mac that runs OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "Sign in to {name}",
   "mobile.chat.mcpSignIn.signedIn": "Signed in",
   "mobile.chat.skillSuggestion.saveNamed": "Save {name} as a skill",

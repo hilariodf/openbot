@@ -51,6 +51,7 @@ export const messages = {
   "sidebar.topbar.forward": "קדימה",
   "sidebar.topbar.forwardTo": "קדימה אל {name}",
   "sidebar.empty.noAgents": "אין סוכנים עדיין",
+  "sidebar.empty.notConnected": "אין חיבור",
   "sidebar.empty.firstAgent": "יצירת הסוכן הראשון",
   "sidebar.section.layoutUnsupported": "השרת הזה אינו תומך בשינוי פריסת סרגל הצד.",
   "sidebar.section.actions": "פעולות בתיקייה",

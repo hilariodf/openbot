@@ -20,4 +20,4 @@ export const SITE_PANEL_PLUGINS: readonly SitePanelPlugin[] = [
   { slug: "obsidian", name: "Obsidian", tagline: "Notes in your vault" },
 ];
 
-export const SITE_PLUGIN_COUNT = 268;
+export const SITE_PLUGIN_COUNT = 269;

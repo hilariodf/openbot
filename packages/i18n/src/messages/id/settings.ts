@@ -401,6 +401,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "Mulai ulang",
   "settings.notch.idle.title": "Tampilkan saat tidak aktif",
   "settings.notch.idle.description": "Tampilkan logo dan sapaan OpenBot saat tidak ada status aktif.",
+  "settings.notch.idle.descriptionNotch":
+    "Tampilkan logo dan sapaan OpenBot saat tidak ada status aktif. Pada layar berponi, arahkan kursor ke poni untuk melihatnya.",
   "settings.notch.displays.title": "Tampilkan di layar tambahan",
   "settings.notch.displays.description": "Tampilkan Dynamic Island di layar eksternal yang terhubung.",
   "settings.notch.haptics.title": "Umpan balik haptik",
@@ -974,6 +976,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Tekan tombol",
   "settings.voice.talkKey.refused": "Tambah satu tombol lagi",
   "settings.voice.talkKey.reset": "Reset",
+  "settings.voice.talkKey.typesNote":
+    "Tombol ini mengetik teks. Tombol ini tidak memulai bicara saat kursor berada di kotak teks. Tambah satu tombol lagi, seperti Ctrl, atau reset tombol ini.",
+  "settings.voice.talkKey.pressesNote":
+    "Tombol ini mengetik teks dan menekan tombol di layar. Tombol ini tidak memulai bicara saat kursor berada di kotak teks atau pada tombol di layar. Tambah satu tombol lagi, seperti Ctrl, atau reset tombol ini.",
   "settings.tab.keyboard.title": "Papan ketik",
   "settings.tab.keyboard.description": "Ubah pintasan papan ketik di perangkat ini.",
   "settings.tab.readAloud.title": "Bacakan",

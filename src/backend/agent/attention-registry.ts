@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { CreditMediaGenerationKind } from "@openbot/contracts/credit-media";
 import type { FeedbackPhone } from "@openbot/contracts/feedback";
 import type { UiBlockHealthRequest } from "@openbot/contracts/health";
@@ -137,8 +138,11 @@ import {
   browserTakeoverResult,
   browserTakeoverWaitingResult,
   type ClearedSecretCode,
+  CONFIRM_CARD_OPEN_NOTE,
+  CONFIRMED_ACTION_OPEN_NOTE,
   type ConfirmedActionOutput,
   closedQuestionTitle,
+  codexAppReconnectText,
   commandText,
   confirmedActionPromptResult,
   DENIAL_NOTE_ID_PREFIX,
@@ -164,11 +168,12 @@ import {
   promptResolution,
   questionPromptText,
   type SavedLoginSkip,
-  SPOKEN_TURN_PROMPT_NOTE,
   savedLoginWaitNote,
   skippedLateAnswerText,
+  spokenTurnPromptNote,
   type TakeoverPageChange,
   teammateAnswerNote,
+  UNANSWERED_QUESTION_NOTE,
   uiBlockPromptResult,
   userMessagePromptResult,
   VAULT_FORM_OPEN_NOTE,
@@ -255,8 +260,32 @@ function staysOpenForMessage(pending: PendingPrompt): boolean {
   return pending.uiBlock?.vault !== undefined;
 }
 
+function staysOpenForNextCard(pending: PendingPrompt): boolean {
+  const block = pending.uiBlock;
+  return (
+    block?.spec.type === "confirm" &&
+    !block.confirmed &&
+    !block.vault &&
+    !block.apiKey &&
+    !block.location &&
+    !block.health
+  );
+}
+
 function leavesEmailUnsent(pending: PendingPrompt): boolean {
   return pending.uiBlock?.confirmed?.sendsEmail === true && !pending.sendTried;
+}
+
+function openCardNote(pending: PendingPrompt): string | undefined {
+  if (staysOpenForMessage(pending)) return VAULT_FORM_OPEN_NOTE;
+  if (pending.uiBlock?.confirmed) return CONFIRMED_ACTION_OPEN_NOTE;
+  return staysOpenForNextCard(pending) ? CONFIRM_CARD_OPEN_NOTE : undefined;
+}
+
+function unansweredNote(pending: PendingPrompt): string | undefined {
+  const asksForDecision =
+    pending.uiBlock?.spec.type === "confirm" || pending.uiBlock?.vault || isPlanApprovalRequest(pending.params);
+  return asksForDecision ? undefined : UNANSWERED_QUESTION_NOTE;
 }
 
 function waitsForPrivilegedAnswer(pending: PendingPrompt): boolean {
@@ -548,6 +577,7 @@ const TAKEOVER_TAB_OF_OTHER_CHAT =
   "This chat cannot use this tab. Open the page in this chat with open, then call this tool with the new tabId.";
 const TAKEOVER_LOGIN_CHECK_LIMIT_MS = 15_000;
 const USER_ANSWER_LIMIT_MS = 10 * 60_000;
+const SAVING_RECHECK_MS = 1_000;
 const RELEASED_TAKEOVER_LIMIT_MS = 60 * 60_000;
 const TAKEOVER_RECOVERY_LIMIT_MS = 30_000;
 const DETACHED_QUESTION_RESTART_HOLD_MS = 24 * 60 * 60_000;
@@ -562,9 +592,15 @@ const VAULT_UNAVAILABLE = "No Vault is available on this computer. Ask the user.
 const ROUTINE_SAVED_LOGIN_NOT_FILLED =
   "This is a routine run, so nobody can answer a password card. When this text says how to correct the call, correct it and call submit_secret again with the loginId. Else stop the sign-in and say in your report that the user must sign in, and why OpenBot did not fill the saved login. Do not call submit_secret without loginId or request_takeover.";
 const NO_LOGIN_FOR_SITE =
-  "No saved login is for the site of this page. A login fits only the site of a website saved in it, with its subdomains, and a sign-in page can be on a different site than the service. When the user says that a login for this account is saved, tell them what to check. In a password manager: add the address of this sign-in page as a website of the login, and keep the login where they share logins with OpenBot; the page of each password manager in Marketplace shows where. In the OpenBot Vault, a login has one website: save a second login for the address of this sign-in page in Server settings > Vault, and let this agent use the login under Agents. Until then, continue as for a site with no saved login.";
+  "No saved login is for the site of this page. A login fits only the site of a website saved in it, with its subdomains, and a sign-in page can be on a different site than the service. When the user says that a login for this account is saved in a source in checked, tell them what to check. In a password manager: add the address of this sign-in page as a website of the login, and keep the login where they share logins with OpenBot; the page of each password manager in Marketplace shows where. In the OpenBot Vault, a login has one website: save a second login for the address of this sign-in page in Server settings > Vault, and let this agent use the login under Agents. When the user did not say that a login is saved, continue as for a site with no saved login.";
 const CONNECT_PASSWORD_MANAGER =
   "When the user keeps this login in 1Password, Bitwarden or Proton Pass, call openbot.suggest_marketplace_app with app onepassword, bitwarden or protonpass, so that the user gets a button to connect it or to fix its connection. Do not read the password with a password manager command or put it in a script.";
+const ONLY_CHECKED_SOURCES =
+  "OpenBot read only the sources in checked. When 1Password, Bitwarden or Proton Pass is not in checked, it is not connected now, and OpenBot did not see the logins in it.";
+const LOGIN_IN_UNCHECKED_MANAGER =
+  "When the user says that a login is saved in one that is not in checked, tell them that it is not connected, and call openbot.suggest_marketplace_app with app onepassword, bitwarden or protonpass, so that the user gets a button to connect it. When the user says that a login is saved or shared, but not where, do not ask them to add or type it: do not call request_vault_item or submit_secret. Tell them which sources OpenBot read. When a password manager is in checked, tell them what to check in it; when none is, ask which password manager has the login. Never offer to take a password in the chat. Then end your turn and wait for the answer. When they then want to add the login to OpenBot, call request_vault_item kind=login, not a menu path; to type the password now, call submit_secret without loginId. When the user did not mention a saved login, do not mention password managers. Do not say that the user connected one before. Do not read the password with a password manager command or put it in a script.";
+const ROUTINE_NO_LOGIN_FOR_SITE =
+  "This is a routine run, so nobody can answer a question or type a password. Stop the sign-in and say in your report that no saved login is for the site of this page, which sources OpenBot read, and that the user must sign in. Say also what lets OpenBot sign in the next time: a login in a source in checked needs the address of this sign-in page as its website, and a password manager that is not in checked must be connected in Marketplace. Do not call submit_secret without loginId or request_takeover. Do not read the password with a password manager command or put it in a script.";
 const SKIPPED_LOGIN_REASONS: Record<SkippedVaultLogin["reason"], string> = {
   reprompt: "Master password re-prompt is on for this login in Bitwarden.",
   matchRule: "The Match detection of its website in Bitwarden is Starts with, Exact or Regular expression.",
@@ -581,6 +617,18 @@ const VAULT_PASSWORD_EXTERNAL_REFUSED =
 const VAULT_PASSWORD_PERSON_ONLY =
   "Only a person's message, in your OpenBot chat or a thread they opened, can save a password or a two-step key. Ask the user to add it in Server settings > Vault.";
 const decodePasswordArgument = Schema.decodeUnknownOption(Schema.Struct({ password: Schema.String }));
+
+function vaultListAnswer(items: ReturnType<VaultItems["listForAgent"]>, hidden: number) {
+  const empty = items.logins.length + items.cards.length + items.contacts.length === 0;
+  if (!empty || hidden === 0) return { available: true, ...items };
+  const count = hidden === 1 ? "1 item that is" : `${hidden} items that are`;
+  return {
+    available: true,
+    ...items,
+    next: `The Vault is connected and has ${count} not shared with this agent. Do not say that the Vault is empty or disconnected. Tell the user that an owner or admin can let this agent use an item: open Server settings > Vault, open the item, and select this agent under Agents.`,
+  };
+}
+
 const VAULT_TWO_STEP_KEY_INVALID =
   "twoStepKey is not an authenticator setup key. Give the base32 key (at least 16 characters) or the otpauth://totp/ link that the site shows with its QR code.";
 const decodeTwoStepKeyArgument = Schema.decodeUnknownOption(Schema.Struct({ twoStepKey: Schema.String }));
@@ -1322,8 +1370,11 @@ export class AttentionRegistry {
     const attentionComplete =
       this.#prompts.size + this.#approvals.size + this.#takeovers.size <= AGENT_RUNTIME_ATTENTION_LIMIT;
     let remainingAttention = AGENT_RUNTIME_ATTENTION_LIMIT;
-    const pendingPrompts = this.pendingPrompts().slice(0, remainingAttention);
-    remainingAttention -= pendingPrompts.length;
+    const prompts = this.pendingPrompts();
+    const leftTurn = (prompt: RuntimeAttention["pendingPrompts"][number]) =>
+      this.#prompts.get(prompt.requestId)?.detached !== undefined;
+    const inTurn = prompts.filter((prompt) => !leftTurn(prompt)).slice(0, remainingAttention);
+    remainingAttention -= inTurn.length;
     const pendingApprovals = [...this.#approvals.values()]
       .slice(0, remainingAttention)
       .map((pending) => compactRuntimeApproval(pending.approval));
@@ -1331,6 +1382,10 @@ export class AttentionRegistry {
     const pendingBrowserTakeovers = [...this.#takeovers.values()]
       .slice(0, remainingAttention)
       .map((pending) => structuredClone(pending.request));
+    remainingAttention -= pendingBrowserTakeovers.length;
+    const newestDetached = prompts.filter(leftTurn).reverse().slice(0, remainingAttention);
+    const reported = new Set([...inTurn, ...newestDetached]);
+    const pendingPrompts = prompts.filter((prompt) => reported.has(prompt));
     return { attentionComplete, pendingPrompts, pendingApprovals, pendingBrowserTakeovers };
   }
 
@@ -2644,8 +2699,11 @@ export class AttentionRegistry {
     const agentId = params.ownerAgentId;
     if (this.#vaultItems && !this.#vaultItems.ready())
       return browserTakeoverError(`${vaultClosedText(this.#vaultItems.status())} Or use request_takeover.`);
+    const vault = this.#vaultItems;
     const listed = yield* Effect.result(
-      attentionStep(() => (agentId ? (this.#vaultItems?.listForAgent(agentId) ?? null) : null)),
+      attentionStep(() =>
+        agentId && vault ? { items: vault.listForAgent(agentId), hidden: vault.hiddenFromAgent(agentId) } : null,
+      ),
     );
     if (Result.isFailure(listed)) {
       logger.warn("Unable to list the Vault items", { error: toLogValue(listed.failure.cause) });
@@ -2660,7 +2718,7 @@ export class AttentionRegistry {
             contacts: [],
             next: "No Vault is available. Ask the user, or use request_takeover.",
           }
-        : { available: true, ...listed.success };
+        : vaultListAnswer(listed.success.items, listed.success.hidden);
     const result: DynamicToolResult = {
       success: true,
       contentItems: [{ type: "inputText", text: JSON.stringify(answer) }],
@@ -3115,6 +3173,8 @@ export class AttentionRegistry {
     }
     const logins = Result.isFailure(listed) ? (listed.failure.logins ?? []) : (listed.success?.logins ?? null);
     const skipped = (Result.isFailure(listed) ? listed.failure.skipped : listed.success?.skipped) ?? [];
+    const checked = Result.isSuccess(listed) && skipped.length === 0 ? listed.success?.checked : undefined;
+    const routineRun = this.#routines.runsTurn(params.turnId);
     const vaultItems = this.#vaultItems;
     const closedVault = vaultItems && !vaultItems.ready() ? vaultClosedText(vaultItems.status()) : null;
     const answer = unreadable
@@ -3132,7 +3192,12 @@ export class AttentionRegistry {
           }
         : logins.length === 0
           ? // A login matches only pages of its own site, and a sign-in can be on another site (#10502).
-            { connected: true, logins, next: `${NO_LOGIN_FOR_SITE} ${CONNECT_PASSWORD_MANAGER}` }
+            {
+              connected: true,
+              logins,
+              checked,
+              next: `${ONLY_CHECKED_SOURCES} ${routineRun ? ROUTINE_NO_LOGIN_FOR_SITE : `${LOGIN_IN_UNCHECKED_MANAGER} ${NO_LOGIN_FOR_SITE}`}`,
+            }
           : { connected: true, logins };
     const explained =
       skipped.length === 0
@@ -3141,7 +3206,7 @@ export class AttentionRegistry {
             ...answer,
             skipped: skipped.map(({ title, reason }) => ({ title, reason: SKIPPED_LOGIN_REASONS[reason] })),
             ...(logins?.length === 0 && !unreadable
-              ? { next: this.#routines.runsTurn(params.turnId) ? ROUTINE_SKIPPED_LOGINS_NEXT : SKIPPED_LOGINS_NEXT }
+              ? { next: routineRun ? ROUTINE_SKIPPED_LOGINS_NEXT : SKIPPED_LOGINS_NEXT }
               : {}),
           };
     const shown =
@@ -3269,7 +3334,7 @@ export class AttentionRegistry {
     }
 
     const messageId = this.#persistQuestionPrompt(agentId, publicThreadId, turnId, id, questions, uiBlock);
-    this.#expireDetachedInChat(agentId, publicThreadId, turnId);
+    this.#expireDetachedInChat(agentId, publicThreadId, turnId, block.spec);
     let autoAnswerTimer: PendingPrompt["autoAnswer"];
     if (auto && autoAnswer) {
       const timer = setTimeout(() => this.#answerAutomatically(request.id), autoAnswer.afterMs);
@@ -3288,7 +3353,7 @@ export class AttentionRegistry {
       ...(autoAnswerTimer ? { autoAnswer: autoAnswerTimer } : {}),
       ...(request.subagent ? { subagent: true as const } : {}),
     };
-    if (block.vault || ((block.apiKey || plainBlock(block, auto, questions)) && providerStopsCall(request)))
+    if (block.vault || plainBlock(block, auto, questions) || (block.apiKey && providerStopsCall(request)))
       this.#scheduleDetach(request, pending);
     this.#publishPrompt(pending);
   }
@@ -3443,6 +3508,8 @@ export class AttentionRegistry {
         request.id,
         mcpToolCallConsent(params) ? MCP_TOOL_CONSENT_UNANSWERABLE : { action: "cancel", content: null, _meta: null },
       );
+      const reconnect = codexAppReconnectText(params);
+      if (reconnect) this.#emitError("mcp_safety_handoff", reconnect, agentId);
       return;
     }
 
@@ -3540,7 +3607,7 @@ export class AttentionRegistry {
         !keptForVault &&
         spoken &&
         staysOpenForSpeech(pending) &&
-        this.#detachForLateAnswer(requestId, pending, SPOKEN_TURN_PROMPT_NOTE);
+        this.#detachForLateAnswer(requestId, pending, spokenTurnPromptNote(staysOpenForNextCard(pending)));
       if (keptForOwner) pending.heldForOwner = true;
       else if (keptForVault) pending.keptAfterMessage = true;
       else if (!keptForSpeech) this.#closeForUserMessage(requestId, pending);
@@ -3606,12 +3673,13 @@ export class AttentionRegistry {
     return true;
   }
 
-  #expireDetachedInChat(agentId: string, publicThreadId: string, turnId: string): void {
+  #expireDetachedInChat(agentId: string, publicThreadId: string, turnId: string, next?: UiBlockSpec): void {
     const routineQuestion = this.#routines.runsTurn(turnId);
     let changed = false;
     for (const [requestId, pending] of this.#prompts) {
       if (!pending.detached || pending.saving || pending.heldForOwner) continue;
       if (pending.agentId !== agentId || pending.publicThreadId !== publicThreadId) continue;
+      if (staysOpenForNextCard(pending) && !isDeepStrictEqual(pending.uiBlock?.spec, next)) continue;
       if (routineQuestion && !this.#routines.runsTurn(pending.turnId)) continue;
       this.#expirePrompt(requestId, pending);
       this.#noteClosedPrompt(pending);
@@ -3744,10 +3812,16 @@ export class AttentionRegistry {
     const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId);
     if (!target) return;
     const deadlines = [request.detachAfterMs, request.answerBeforeMs].filter((ms) => ms !== undefined);
-    pending.detach = {
-      target,
-      timer: setTimeout(() => this.#detachPrompt(request.id, pending), Math.min(this.#userAnswerLimitMs, ...deadlines)),
+    const providerLimitMs = Math.min(...deadlines);
+    const note = providerLimitMs < this.#userAnswerLimitMs ? undefined : unansweredNote(pending);
+    const detach: NonNullable<PendingPrompt["detach"]> = { target };
+    const leaveTurn = () => {
+      if (pending.saving && providerLimitMs > this.#userAnswerLimitMs)
+        detach.timer = setTimeout(leaveTurn, SAVING_RECHECK_MS);
+      else this.#detachPrompt(request.id, pending, target, note);
     };
+    detach.timer = setTimeout(leaveTurn, Math.min(this.#userAnswerLimitMs, providerLimitMs));
+    pending.detach = detach;
   }
 
   #limitQuestion(request: AppServerRequest, pending: PendingPrompt): void {
@@ -3780,11 +3854,7 @@ export class AttentionRegistry {
           pending.id,
           pending.uiBlock?.apiKey
             ? apiKeyWaitingResult(pending.uiBlock.blockId)
-            : detachedPromptResult(
-                pending.responseKind,
-                note ?? (staysOpenForMessage(pending) ? VAULT_FORM_OPEN_NOTE : undefined),
-                pending.uiBlock?.note,
-              ),
+            : detachedPromptResult(pending.responseKind, note ?? openCardNote(pending), pending.uiBlock?.note),
         );
       } catch (error) {
         logger.warn("Unable to answer a detached prompt", { error: toLogValue(error) });
@@ -3987,6 +4057,11 @@ export class AttentionRegistry {
         namedCard("field-kind"),
       );
     }
+    if (!loginId && pending.secret.newPassword)
+      return skip(
+        "new-password",
+        "this form sets a new password. Give loginId only when the task is to set that saved password.",
+      );
     const fits = (login: VaultLogin) => kind === "password" || login.hasOneTimePassword;
     const found = yield* Effect.result(
       Effect.gen(function* () {

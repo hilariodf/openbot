@@ -22,6 +22,10 @@ export const messages = {
   "error.team.activeInviteLimit": "Een host kan maximaal {limit} actieve uitnodigingen hebben.",
   "error.team.inviteInvalid": "De uitnodiging is ongeldig of verlopen.",
   "error.team.inviteEmailMismatch": "Deze uitnodiging hoort bij een ander e-mailadres.",
+  "error.team.inviteEmailRateLimited": {
+    one: "OpenBot kan nu geen e-mail meer versturen. Wacht {count} minuut en verstuur de uitnodiging dan opnieuw.",
+    other: "OpenBot kan nu geen e-mail meer versturen. Wacht {count} minuten en verstuur de uitnodiging dan opnieuw.",
+  },
   "error.team.memberDisabled": "Dit teamlid is uitgeschakeld.",
   "error.team.memberLimit": "Een host kan maximaal {limit} leden hebben.",
   "error.team.accountNotMember": "Dit OpenBot-account is geen lid van het team.",
@@ -163,6 +167,7 @@ export const messages = {
   "error.team.hostKeyRotationUnsupported": "Deze verbinding ondersteunt het wijzigen van de serversleutel niet.",
   "error.team.localServersUnsupported": "Deze verbinding ondersteunt geen servers op deze computer.",
   "error.team.routineResultsUnsupported": "Deze verbinding ondersteunt geen bestemmingen voor routines.",
+  "error.team.agentSkillLimitUnsupported": "Deze verbinding ondersteunt de vaardighedenlimiet van agents niet.",
   "error.team.agentMemoryLimitUnsupported": "Deze verbinding ondersteunt de geheugenlimiet van agents niet.",
   "error.team.retentionUnsupported": "Deze verbinding ondersteunt de instellingen voor het bewaren van gegevens niet.",
   "error.team.agentMemoryArchiveUnsupported": "Deze server kan geen herinneringen archiveren. Werk de server bij.",
@@ -180,6 +185,7 @@ export const messages = {
     "Deze verbinding ondersteunt de compressiegrootte voor deze provider niet.",
   "error.team.cacheExpiryCompactionUnsupported":
     "Deze verbinding ondersteunt comprimeren voordat de cache verloopt niet.",
+  "error.team.appStudioUnsupported": "Deze verbinding ondersteunt de App Studio-instelling niet.",
   "error.team.backgroundCompactionUnsupported": "Deze verbinding ondersteunt comprimeren op de achtergrond niet.",
   "error.team.promptSuggestionsUnsupported": "Deze verbinding ondersteunt geen suggesties voor het volgende bericht.",
   "error.team.mediaApprovalCreditsUnsupported": "Deze verbinding ondersteunt de creditgoedkeuringsgrens niet.",

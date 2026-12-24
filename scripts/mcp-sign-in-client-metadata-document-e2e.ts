@@ -84,7 +84,7 @@ interface TestConnectionCase {
 
 const report: {
   passed: boolean;
-  cases: (Case | PortChangeCase | TestConnectionCase | UnsignedCase)[];
+  cases: (Case | HostMetadataCase | PortChangeCase | TestConnectionCase | UnsignedCase | UnusableAnswerCase)[];
   failures: string[];
 } = {
   passed: false,
@@ -110,6 +110,7 @@ async function fakeServer(
   refused: Refusal = false,
   document = true,
   publicTools = false,
+  signInServer: { issuer: string; hostMetadata: unknown; hostStatus: number } | null = null,
 ): Promise<FakeServer> {
   const state: Omit<FakeServer, "url" | "close"> = {
     pageClientIds: [],
@@ -130,7 +131,11 @@ async function fakeServer(
       if (state.offline) return json(response, 503, { error: "unavailable" });
       if (!state.offersSignIn && path !== "/mcp") return json(response, 404, { error: "not found" });
       if (request.method === "GET" && path === "/.well-known/oauth-protected-resource/mcp")
-        return json(response, 200, { resource: `${base}/mcp`, authorization_servers: [base] });
+        return json(response, 200, { resource: `${base}/mcp`, authorization_servers: [signInServer?.issuer ?? base] });
+      if (signInServer && path !== "/mcp")
+        return path === "/.well-known/oauth-authorization-server"
+          ? json(response, signInServer.hostStatus, signInServer.hostMetadata)
+          : json(response, 404, { error: "not found" });
       if (request.method === "GET" && path === "/.well-known/oauth-authorization-server")
         return json(response, 200, {
           issuer: base,
@@ -276,12 +281,16 @@ function oauthOn(
   return oauth;
 }
 
-function probe(oauth: McpOAuth, url: string): Promise<{ toolCount: number; error: string | null }> {
+function probe(
+  oauth: McpOAuth,
+  url: string,
+  headers: McpServerConfig["headers"] = [],
+): Promise<{ toolCount: number; error: string | null }> {
   const authority = {
     accessToken: (resource: string) => oauth.accessToken(resource),
     signIn: (resource: string) => oauth.signIn(resource),
   };
-  return runCauseEffect(testMcpServer(httpConfig(url), 10_000, undefined, authority, "here"));
+  return runCauseEffect(testMcpServer({ ...httpConfig(url), headers }, 10_000, undefined, authority, "here"));
 }
 
 async function runCase(
@@ -482,6 +491,297 @@ async function runTestConnection(
     await rm(root, { recursive: true, force: true });
     await server.close();
   }
+}
+
+interface HostMetadataCase {
+  name: string;
+  offer: string;
+  attempt: { toolCount: number; error: string | null };
+  pages: string[];
+  issuerRequests: string[];
+  otherRequests: string[];
+  renewed: boolean | null;
+  failures: string[];
+}
+
+interface RecordingServer {
+  origin: string;
+  requests: string[];
+  revoked: Promise<void>;
+  close: () => Promise<void>;
+}
+
+const RENEWED_TOKEN = "e2e-renewed-token";
+const ISSUER_PATHS = { page: "/oauth/authorize", token: "/api/token", revoke: "/api/revoke" };
+
+async function recordingServer(registers: boolean): Promise<RecordingServer> {
+  const requests: string[] = [];
+  const revoked = Promise.withResolvers<void>();
+  const server = createServer((request, response) => {
+    void (async () => {
+      const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      const text = await body(request);
+      const isToken = path === ISSUER_PATHS.token || path === "/token";
+      if (request.method !== "POST") return json(response, 404, { error: "not found" });
+      if (path === "/register") {
+        requests.push("register");
+        if (!registers) return json(response, 404, { error: "not found" });
+        const asked = z.object({ redirect_uris: z.array(z.string()) }).parse(JSON.parse(text));
+        return json(response, 201, {
+          client_id: REGISTERED_CLIENT,
+          token_endpoint_auth_method: "none",
+          redirect_uris: asked.redirect_uris,
+        });
+      }
+      const form = new URLSearchParams(text);
+      requests.push(
+        [path, form.get("grant_type") ?? form.get("token_type_hint"), form.get("client_secret")]
+          .filter((part) => part !== null)
+          .join(" "),
+      );
+      if (path === ISSUER_PATHS.revoke) {
+        json(response, 200, {});
+        if (form.get("token_type_hint") === "access_token") revoked.resolve();
+        return;
+      }
+      if (!isToken) return json(response, 404, { error: "not found" });
+      return json(response, 200, {
+        access_token: form.get("grant_type") === "refresh_token" ? RENEWED_TOKEN : ACCESS_TOKEN,
+        refresh_token: "e2e-refresh-token",
+        token_type: "Bearer",
+        expires_in: 3600,
+      });
+    })().catch((error: unknown) => {
+      response.writeHead(500).end(String(error));
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  assert.ok(address !== null && typeof address === "object", "the server listens on a TCP port");
+  return {
+    origin: `http://127.0.0.1:${address.port}`,
+    requests,
+    revoked: revoked.promise,
+    close: () => new Promise<void>((done) => server.close(() => done())),
+  };
+}
+
+interface HostMetadataChange {
+  issuer?: string;
+  authorization_endpoint?: string;
+  token_endpoint?: string;
+  revocation_endpoint?: string;
+  registration_endpoint?: string;
+}
+
+interface HostMetadataSetup {
+  signInApp?: boolean;
+  registers?: boolean;
+  hostStatus?: number;
+  metadata?: (issuer: string, other: string) => HostMetadataChange;
+}
+
+async function runHostMetadata(name: string, setup: HostMetadataSetup): Promise<HostMetadataCase> {
+  const issuer = await recordingServer(setup.registers ?? false);
+  const other = await recordingServer(false);
+  const server = await fakeServer(false, false, false, false, {
+    issuer: issuer.origin,
+    hostStatus: setup.hostStatus ?? 200,
+    hostMetadata: {
+      issuer: issuer.origin,
+      authorization_endpoint: `${issuer.origin}${ISSUER_PATHS.page}`,
+      token_endpoint: `${issuer.origin}${ISSUER_PATHS.token}`,
+      revocation_endpoint: `${issuer.origin}${ISSUER_PATHS.revoke}`,
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_methods_supported: ["client_secret_post"],
+      code_challenge_methods_supported: ["S256"],
+      ...setup.metadata?.(issuer.origin, other.origin),
+    },
+  });
+  const records = new Map<string, McpOAuthRecord>();
+  const pages: string[] = [];
+  const oauth: McpOAuth = new McpOAuth({
+    storage: mapStorage(records),
+    openExternal: async (page) => {
+      const url = new URL(page);
+      pages.push(`${url.origin === issuer.origin ? "issuer" : url.origin}${url.pathname}`);
+      const state = url.searchParams.get("state");
+      assert.ok(state, "the page has a state");
+      setTimeout(() => {
+        if (setup.signInApp && url.pathname !== ISSUER_PATHS.page) oauth.cancelSignIn(server.url);
+        else oauth.receiveAuthorizationCode(state, ACCEPTED_GRANT);
+      }, 50);
+    },
+    redirectUrl: REDIRECT_URL,
+    signInTimeoutMs: 10_000,
+  });
+  try {
+    if (setup.signInApp)
+      await runCauseEffect(
+        oauth.saveSignInApp(server.url, { clientId: "e2e-app", clientSecret: "e2e-app-secret", scope: "" }),
+      );
+    const offer = await runCauseEffect(oauth.signInOffer(server.url));
+    const attempt = await probe(oauth, server.url);
+    let renewed: boolean | null = null;
+    if (attempt.error === null) {
+      renewed = (await runCauseEffect(oauth.refreshAccessToken(server.url, ACCESS_TOKEN))) === RENEWED_TOKEN;
+      await runCauseEffect(oauth.signOut(server.url));
+      if (setup.signInApp) await Promise.race([issuer.revoked, other.revoked]);
+    }
+    await runCauseEffect(oauth.close());
+    return {
+      name,
+      offer,
+      attempt,
+      pages,
+      issuerRequests: [...issuer.requests],
+      otherRequests: [...other.requests],
+      renewed,
+      failures: [],
+    };
+  } finally {
+    await runCauseEffect(oauth.close());
+    await server.close();
+    await issuer.close();
+    await other.close();
+  }
+}
+
+async function checkHostMetadata(): Promise<HostMetadataCase[]> {
+  const appNeeded = await runHostMetadata("host-metadata-no-sign-in-app", {});
+  check(
+    appNeeded,
+    appNeeded.attempt.error === sourceText("error.backend.mcpSignInAppNeeded"),
+    `the sign-in said: ${appNeeded.attempt.error}`,
+  );
+  check(appNeeded, appNeeded.offer === "refused", `the offer was ${appNeeded.offer}`);
+  check(appNeeded, appNeeded.issuerRequests.length === 0, `the issuer got ${appNeeded.issuerRequests.join()}`);
+
+  const app = await runHostMetadata("host-metadata-saved-sign-in-app", { signInApp: true });
+  check(app, app.attempt.error === null && app.attempt.toolCount === 1, `the sign-in said: ${app.attempt.error}`);
+  check(app, app.pages.join() === `issuer${ISSUER_PATHS.page}`, `the pages were ${app.pages.join()}`);
+  const expected = [
+    `${ISSUER_PATHS.token} authorization_code e2e-app-secret`,
+    `${ISSUER_PATHS.token} refresh_token e2e-app-secret`,
+    `${ISSUER_PATHS.revoke} refresh_token e2e-app-secret`,
+    `${ISSUER_PATHS.revoke} access_token e2e-app-secret`,
+  ];
+  check(app, app.issuerRequests.join() === expected.join(), `the issuer got ${app.issuerRequests.join()}`);
+  check(app, app.renewed === true, "the token was not renewed");
+
+  const ignored: HostMetadataCase[] = [];
+  for (const [name, metadata] of [
+    ["host-metadata-other-issuer", (_issuer: string, other: string) => ({ issuer: other })],
+    [
+      "host-metadata-other-token-address",
+      (_issuer: string, other: string) => ({ token_endpoint: `${other}${ISSUER_PATHS.token}` }),
+    ],
+    [
+      "host-metadata-other-sign-in-page",
+      (_issuer: string, other: string) => ({ authorization_endpoint: `${other}${ISSUER_PATHS.page}` }),
+    ],
+    [
+      "host-metadata-other-revocation-address",
+      (_issuer: string, other: string) => ({ revocation_endpoint: `${other}${ISSUER_PATHS.revoke}` }),
+    ],
+    [
+      "host-metadata-other-registration-address",
+      (_issuer: string, other: string) => ({ registration_endpoint: `${other}/register` }),
+    ],
+  ] as const) {
+    const entry = await runHostMetadata(name, { signInApp: true, metadata });
+    check(entry, entry.pages.join() === "issuer/authorize", `the pages were ${entry.pages.join()}`);
+    check(entry, entry.otherRequests.length === 0, `another server got ${entry.otherRequests.join()}`);
+    ignored.push(entry);
+  }
+
+  const registered: HostMetadataCase[] = [];
+  for (const [name, hostStatus] of [
+    ["host-metadata-missing-default-registration", 404],
+    ["host-metadata-unavailable-default-registration", 503],
+  ] as const) {
+    const entry = await runHostMetadata(name, { registers: true, hostStatus });
+    check(entry, entry.attempt.error === null, `the sign-in said: ${entry.attempt.error}`);
+    check(entry, entry.issuerRequests[0] === "register", `the issuer first got ${entry.issuerRequests[0]}`);
+    check(entry, entry.pages.join() === "issuer/authorize", `the pages were ${entry.pages.join()}`);
+    check(entry, entry.renewed === true, "the token was not renewed");
+    registered.push(entry);
+  }
+  return [appNeeded, app, ...ignored, ...registered];
+}
+
+interface UnusableAnswerCase {
+  name: string;
+  error: string | null;
+  pagesOpened: number;
+  requests: string[];
+  failures: string[];
+}
+
+async function runUnusableAnswer(
+  name: string,
+  initialize: { status: number; answer: unknown },
+  expected: string,
+  headers: McpServerConfig["headers"] = [],
+): Promise<UnusableAnswerCase> {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    const path = request.url ?? "/";
+    requests.push(`${request.method} ${path}`);
+    if (path === "/.well-known/oauth-authorization-server")
+      return json(response, 200, {
+        authorization_endpoint: "/auth/authorize",
+        token_endpoint: "/auth/token",
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        client_id_metadata_document_supported: true,
+      });
+    if (path === "/mcp" && request.method === "POST") return json(response, initialize.status, initialize.answer);
+    return json(response, 404, { message: "No URL available" });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  assert.ok(address !== null && typeof address === "object", "the server listens on a TCP port");
+  let pagesOpened = 0;
+  const oauth = new McpOAuth({
+    storage: mapStorage(new Map()),
+    openExternal: async () => void pagesOpened++,
+    redirectUrl: REDIRECT_URL,
+    signInTimeoutMs: 2_000,
+  });
+  try {
+    const { error } = await probe(oauth, `http://127.0.0.1:${address.port}/mcp`, headers);
+    const entry: UnusableAnswerCase = { name, error, pagesOpened, requests, failures: [] };
+    check(entry, error === expected, `the sign-in said: ${error}`);
+    check(entry, pagesOpened === 0, `the sign-in opened ${pagesOpened} pages`);
+    return entry;
+  } finally {
+    await runCauseEffect(oauth.close());
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+}
+
+async function checkUnusableAnswers(): Promise<UnusableAnswerCase[]> {
+  const unauthorized = { status: 401, answer: { error: "unauthorized" } };
+  return [
+    await runUnusableAnswer(
+      "metadata-no-issuer-relative-addresses",
+      unauthorized,
+      sourceText("error.backend.mcpSignInMetadataInvalid"),
+    ),
+    await runUnusableAnswer(
+      "metadata-no-issuer-refused-key",
+      unauthorized,
+      sourceText("error.backend.mcpServerKeyNotAccepted"),
+      [{ key: "Authorization", value: "Bearer e2e-refused-key" }],
+    ),
+    await runUnusableAnswer(
+      "initialize-unreadable",
+      { status: 200, answer: { jsonrpc: "2.0", id: 0, result: { unexpected: true } } },
+      sourceText("error.backend.mcpServerIncompatible"),
+    ),
+  ];
 }
 
 function checkTestConnection(entry: TestConnectionCase, expected: { here: string; host: string; status: string }) {
@@ -749,6 +1049,10 @@ async function main(): Promise<void> {
     report.cases.push(document);
 
     report.cases.push(await runUnsigned());
+
+    report.cases.push(...(await checkHostMetadata()));
+
+    report.cases.push(...(await checkUnusableAnswers()));
 
     const port = await runPortChange();
     for (const [index, attempt] of port.attempts.entries())

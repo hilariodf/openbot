@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Kullanım sınırına ulaşıldı. {model} modeline geçildi.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Çalışma başladıktan sonra kullanım sınırına ulaşıldı. Çalışma, yedek modeller sırasındaki ilk kullanılabilir model olan {model} ile sürdü.",
+  "status.agent.modelSwitchedForLowUsage":
+    "{previous} için en fazla %{percent} kullanım kaldı. {model} modeline geçildi.",
+  "status.agent.modelReturnedWithoutBackup": "Hazır yedek model yok. {model} modeline geri dönüldü.",
   "status.agent.modelReturnedAfterLimit": "Kullanım sınırı bitti. {model} modeline geri dönüldü.",
   "status.agent.modelTriedAfterLimit":
     "Yeniden denemek için {model} modeline geri dönüldü. Sağlayıcı, kullanım sınırının bitip bitmediğini göstermedi.",
@@ -31,6 +34,7 @@ export const messages = {
     "Atlandı: son çalıştırma, OpenBot'u çalıştıran bilgisayarda boş kapasite bekliyor",
   "status.agent.routineSkippedRunWaitsProvider": "Atlandı: son çalıştırma, sağlayıcının başlamasını bekliyor",
   "status.agent.routineSkippedUsageLimit": "Atlandı: kullanım sınırına ulaşıldı",
+  "status.agent.routineSkippedNotRunning": "Atlandı: OpenBot çalışmıyordu",
   "status.agent.modelSwitchedForError": "Sağlayıcı hatası. {model} modeline geçildi.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} turu yanıt vermeden bitirdi. {model} modeline geçildi.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -140,6 +144,13 @@ export const messages = {
     "Web'de arama yapamadım. Çalışan çok fazla arama var. Bir dakika sonra yeniden isteyin.",
   "status.agent.meetSearchFailed":
     "Web araması tamamlanmadı. Yeniden isteyin. Yine başarısız olursa Sunucunun ayarları → Model sağlayıcıları bölümünde ChatGPT'yi kontrol edin.",
+  "status.agent.meetStepCamera": "Avatar kamerası hazırlanıyor.",
+  "status.agent.meetStepOpen": "Toplantı açılıyor.",
+  "status.agent.meetStepName": "Konuk adı {guest} giriliyor.",
+  "status.agent.meetStepRequest": "{guest} olarak Google Meet erişimi isteniyor.",
+  "status.agent.meetNotStarted": "Google Meet görüşmesi başlamadı. Birkaç dakika sonra tekrar deneyin.",
+  "status.agent.meetStoppedAt": "Google Meet şu adımda durdu: {detail}",
+  "status.agent.meetStoppedWaiting": "{guest} katılmayı beklerken Google Meet durdu.",
   "status.agent.browserOpening": "Web sayfası açılıyor…",
   "status.agent.browserReading": "Web sayfası okunuyor…",
   "status.agent.browserClicking": "Web sayfasında tıklanıyor…",

@@ -293,10 +293,41 @@ function mcpSignInPage(params: unknown): { url: string; address: string } | null
   };
 }
 
+function mcpSignInPageOptions(): AgentPromptQuestion["options"] {
+  return [
+    { label: MCP_SIGN_IN_PAGE_DONE, description: sourceText("status.agent.mcpSignInPageDoneDetail") },
+    { label: MCP_SIGN_IN_PAGE_DECLINE, description: sourceText("status.agent.mcpSignInPageDeclineDetail") },
+  ];
+}
+
+function codexAppName(params: unknown): string | null {
+  const authFailure = getRecord(getRecord(getRecord(params, "_meta"), "_codex_apps"), "connector_auth_failure");
+  return getString(authFailure, "connector_name")?.trim() || null;
+}
+
+const MARKDOWN_SYNTAX = /[\\`*_~\]<$@]|&(?=#?\w+;)|:(?=\/\/)|(?<=www)\.|^[-+#>=]|(?<=^\d+)[.)]/giu;
+
+function markdownLiteral(text: string): string {
+  return text.replace(MARKDOWN_SYNTAX, "\\$&");
+}
+
+function codexAppSignInPageQuestion(params: unknown, page: { url: string }): AgentPromptQuestion | null {
+  const app = codexAppName(params);
+  if (!app || new URL(page.url).hostname !== CHATGPT_HOST) return null;
+  return {
+    id: MCP_ELICITATION_DECISION_QUESTION_ID,
+    header: app.slice(0, INPUT_LIMITS.promptHeader),
+    question: sourceText("status.agent.mcpAppSignInPage", { name: markdownLiteral(app), url: page.url }),
+    isSecret: false,
+    options: mcpSignInPageOptions(),
+  };
+}
+
 function mcpSignInPageQuestion(params: unknown, serverName: string | null): AgentPromptQuestion | null {
   const page = mcpSignInPage(params);
   const name = serverName?.trim();
-  if (!page || !name || name === CODEX_APPS_MCP_SERVER_NAME) return null;
+  if (!page || !name) return null;
+  if (name === CODEX_APPS_MCP_SERVER_NAME) return codexAppSignInPageQuestion(params, page);
   const subject = name === COMPUTER_USE_MCP_SERVER_NAME ? "Computer Use" : name;
   const message = getString(params, "message")?.trim();
   return {
@@ -305,10 +336,7 @@ function mcpSignInPageQuestion(params: unknown, serverName: string | null): Agen
     question: sourceText("status.agent.mcpSignInPage", { name: subject, ...page }),
     ...(message ? { detail: message.slice(0, INPUT_LIMITS.promptQuestion) } : {}),
     isSecret: false,
-    options: [
-      { label: MCP_SIGN_IN_PAGE_DONE, description: sourceText("status.agent.mcpSignInPageDoneDetail") },
-      { label: MCP_SIGN_IN_PAGE_DECLINE, description: sourceText("status.agent.mcpSignInPageDeclineDetail") },
-    ],
+    options: mcpSignInPageOptions(),
   };
 }
 
@@ -337,16 +365,20 @@ export function mcpElicitationQuestions(params: unknown): AgentPromptQuestion[] 
 }
 
 const CODEX_APPS_MCP_SERVER_NAME = "codex_apps";
+const CHATGPT_HOST = "chatgpt.com";
+
+export function codexAppReconnectText(params: unknown): string | null {
+  const app = codexAppName(params);
+  return elicitationServerName(params) === CODEX_APPS_MCP_SERVER_NAME && getString(params, "mode") === "url" && app
+    ? sourceText("error.backend.mcpAppReconnect", { name: app })
+    : null;
+}
 
 export function declinedMcpElicitationText(params: unknown): string {
   const serverName = elicitationServerName(params);
   const signIn = getString(params, "mode") === "url";
   if (serverName === CODEX_APPS_MCP_SERVER_NAME) {
-    const authFailure = getRecord(getRecord(getRecord(params, "_meta"), "_codex_apps"), "connector_auth_failure");
-    const app = getString(authFailure, "connector_name")?.trim();
-    return signIn && app
-      ? sourceText("error.backend.mcpAppReconnect", { name: app })
-      : sourceText("error.backend.mcpRequestDeclined");
+    return codexAppReconnectText(params) ?? sourceText("error.backend.mcpRequestDeclined");
   }
   if (!serverName) return sourceText("error.backend.mcpRequestDeclined");
   return sourceText(signIn ? "error.backend.mcpServerSignInPage" : "error.backend.mcpServerRequestDeclined", {
@@ -591,8 +623,16 @@ export function dynamicPromptResult(
   };
 }
 
-const DETACHED_PROMPT_NOTE =
-  "The user has not answered yet. The question stays open in the chat until the user answers it, writes a new message, or OpenBot restarts, and an answer arrives as the user's next message, which quotes the question. If it closes with no answer, OpenBot tells you. Do not ask it again while it is open. End your turn unless other work does not need the answer.";
+const OPEN_QUESTION_NOTE =
+  "The question stays open in the chat until the user answers it, writes a new message, or OpenBot restarts, and an answer arrives as the user's next message, which quotes the question. If it closes with no answer, OpenBot tells you. Do not ask it again while it is open.";
+
+const DETACHED_PROMPT_NOTE = `The user has not answered yet. ${OPEN_QUESTION_NOTE} End your turn unless other work does not need the answer.`;
+
+export const UNANSWERED_QUESTION_NOTE = `The user did not answer in time and can be away for hours, so do not wait and do not end your turn with the same question. If a wrong choice is easy to undo, choose the best option now, and do the work in this turn. Your final reply must say that you had no answer and what you assumed. This also applies when the user told you to ask first. Do not assume an approval, a payment, a deletion, a message to a person, access, a secret, or a fact that only the user knows: skip that step, do the work that does not need it, and tell the user what still waits. ${OPEN_QUESTION_NOTE} If a later answer is different from what you assumed, change the work to match it.`;
+
+export const CONFIRM_CARD_OPEN_NOTE = `The user has not answered yet. ${OPEN_QUESTION_NOTE} The card also stays open when you show another card in this chat, so if you show a changed version of it, act on only one of the two answers. No answer is not an approval: do not do the action. Finish the work that does not need it, tell the user what still waits, then end your turn.`;
+
+export const CONFIRMED_ACTION_OPEN_NOTE = `The user has not answered yet. ${OPEN_QUESTION_NOTE} A new card or question in this chat also closes this card. No answer is not an approval: do not do the action. OpenBot does the action itself when the user chooses its button, and the answer arrives after the action is done, so do not do it or ask for it again. Finish the work that does not need it, tell the user what still waits, then end your turn.`;
 
 export const OWNER_DECISION_PROMPT_NOTE =
   "A member who cannot choose this card's owner-only action wrote a new message, so the card left this turn. It stays open in the chat until the server owner or an admin answers it or writes a new message, or OpenBot restarts, and an answer arrives as a later message, which quotes the question. If it closes with no answer, OpenBot tells you. Do not ask it again while it is open, and do not ask the member to choose its owner-only action. Follow the new message now.";
@@ -600,8 +640,10 @@ export const OWNER_DECISION_PROMPT_NOTE =
 export const VAULT_FORM_OPEN_NOTE =
   "The user has not saved the form yet. It stays open in the chat, also after a new message from the user, until the user saves or skips it, you show a new card or question in this chat, or OpenBot restarts. A save arrives as a later message from the user, which quotes the form title. Do not call request_vault_item for it again while it is open. Follow the user's new message if there is one. Otherwise end your turn unless other work does not need the form.";
 
-export const SPOKEN_TURN_PROMPT_NOTE =
-  "The user spoke in a voice call, so the card left this turn. It stays open in the chat until the user answers it, writes a new message, you show a new card or question in this chat, or OpenBot restarts, and an answer arrives as a later message, which quotes the question. If it closes with no answer, OpenBot tells you. Do not ask it again while it is open. Follow the spoken message now.";
+export function spokenTurnPromptNote(staysOpenForNextCard: boolean): string {
+  const nextCard = staysOpenForNextCard ? "" : "you show a new card or question in this chat, ";
+  return `The user spoke in a voice call, so the card left this turn. It stays open in the chat until the user answers it, writes a new message, ${nextCard}or OpenBot restarts, and an answer arrives as a later message, which quotes the question. If it closes with no answer, OpenBot tells you. Do not ask it again while it is open. Follow the spoken message now.`;
+}
 
 const CLOSED_QUESTION_TITLE_LIMIT = 200;
 

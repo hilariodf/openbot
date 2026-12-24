@@ -315,6 +315,21 @@ try {
       return results;
     });
 
+    await step("a workflow output with a file over the limit sends its text and names the file (#16983)", async () => {
+      const before = { tickets: tickets.length, texts: texts.length };
+      const answer = await runCauseEffect(
+        threads.deliver(connection, CHAT, "The video of today", [
+          { name: "sent.mp4", path: join(files, "sent.mp4"), mimeType: "video/mp4" },
+          { name: "big.mp4", path: join(files, "big.mp4"), mimeType: "video/mp4" },
+        ]),
+      );
+      assert.ok("posted" in answer, JSON.stringify(answer));
+      assert.deepEqual(answer.skippedFiles, ["big.mp4"]);
+      assert.equal(texts.length - before.texts, 1, "The text was not posted once.");
+      assert.deepEqual(tickets.slice(before.tickets), ["sent.mp4"]);
+      return answer;
+    });
+
     await step("a post where every file is sent has no skipped files", async () => {
       const sent = await post(threads, connection, ["sent.mp4"], "One more");
       assert.ok(sent.success, JSON.stringify(sent.result));

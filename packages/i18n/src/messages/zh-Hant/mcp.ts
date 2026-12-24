@@ -10,7 +10,7 @@ export const messages = {
   "mcp.connect.getKey": "取得一個金鑰",
   "mcp.connect.useKey": "改用 API 金鑰",
   "mcp.connect.useSignIn": "改為登入",
-  "mcp.connect.keyDescription": "貼上你的 {name} 帳號中的憑據。OpenBot 會用它連線，並將其儲存在{host}。",
+  "mcp.connect.keyDescription": "貼上 {name} 的憑據。OpenBot 會用它連線，並將其儲存在{host}。",
   "mcp.connect.thisComputer": "本機",
   "mcp.connect.noCredentialDescription": "{name} 不需要憑據。OpenBot 會連線一次，以檢視它提供哪些工具。",
   "mcp.connect.connect": "接入",
@@ -45,7 +45,7 @@ export const messages = {
   "mcp.status.noAnswer": "無應答",
   "mcp.status.didNotStart": "未能啟動",
   "mcp.status.unreachable": "無法訪問",
-  "mcp.server.providerLimitNote": "僅限 Claude 和 Codex：帶工作目錄的伺服器不會提供給其他供應商。",
+  "mcp.server.providerLimitNote": "部分供應商無法在工作目錄中啟動此伺服器，因此不會獲得它。",
   "mcp.server.runtimeDownloading": "正在下載啟動 STDIO 伺服器所用的執行環境。下載完成前，伺服器可能無法啟動。",
   "mcp.server.runtimeDownloadingProgress":
     "正在下載啟動 STDIO 伺服器所用的執行環境（{percent}%）。下載完成前，伺服器可能無法啟動。",
@@ -82,7 +82,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "刪除第 {position} 個傳遞變數",
   "mcp.panel.workingDirectory": "工作資料夾",
   "mcp.panel.workingDirectoryDescription":
-    "Claude 和 Codex 智慧體以及連線測試會在此目錄啟動伺服器。留空則把此伺服器提供給所有供應商：其他供應商無法設定目錄，所以會跳過指定了目錄的伺服器。",
+    "智慧體和連線測試會在此目錄啟動伺服器。留空則把此伺服器提供給所有供應商：部分供應商無法設定目錄，所以會跳過指定了目錄的伺服器。",
   "mcp.panel.endpointTitle": "接入點",
   "mcp.panel.endpointDescription": "所有供應商都能使用 HTTP 型別的 MCP 伺服器。",
   "mcp.panel.serverUrl": "伺服器網址",
@@ -104,6 +104,11 @@ export const messages = {
   "mcp.panel.useAddress": "使用此地址",
   "mcp.panel.signInTo": "登入到 {name}",
   "mcp.panel.noSignInNeeded": "{name} 無需登入，可以直接使用。",
+  "mcp.panel.signInAppNeeded": "登入伺服器無法將 OpenBot 註冊為應用。要登入，請在「登入用應用」部分新增登入應用。",
+  "mcp.panel.signInAppNeededTools": {
+    other:
+      "伺服器有響應，共有 {count} 個工具。登入伺服器無法將 OpenBot 註冊為應用。要登入，請在「登入用應用」部分新增登入應用。",
+  },
   "mcp.panel.signInWaiting": {
     other: "請在瀏覽器中完成登入。{count} 分鐘後 OpenBot 將停止等待。",
   },

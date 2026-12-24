@@ -238,6 +238,9 @@ export const messages = {
   "mobile.workflow.run.hideOutput": "출력 숨기기",
   "mobile.workflow.run.answerYes": "답: 예",
   "mobile.workflow.run.answerNo": "답: 아니요",
+  "mobile.workflow.run.startWaitRetry": "{provider}이(가) 시작되지 않았어요. OpenBot이 {time}에 다시 시도해요.",
+  "mobile.workflow.run.startWaitNotReady":
+    "{provider}이(가) 준비되지 않았어요. 이 단계는 {provider}이(가) 준비되면 시작돼요. 확인하려면 OpenBot을 실행하는 컴퓨터에서 제공자를 여세요.",
   "mobile.workflow.run.inputShortened": "입력이 너무 길었습니다. 이 단계는 입력의 일부만 받았습니다.",
   "mobile.workflow.run.approve": "승인",
   "mobile.workflow.run.decline": "거절",

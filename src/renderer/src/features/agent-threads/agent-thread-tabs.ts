@@ -3,7 +3,7 @@ import { isAgentTaskListed } from "@openbot/team-client/agent-tasks";
 import { TOAST_DURATION, toast } from "@openbot/ui";
 import { DRAFT_THREAD_ID, MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { currentText } from "@openbot/ui/text";
-import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, onCleanup, untrack } from "solid-js";
 import { createScopeGuard } from "../../scope-lifetime";
 import type { AgentTasks } from "../agent-tasks/agent-tasks-state";
 import {
@@ -41,6 +41,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
   const seen = new Set<string>();
   const viewedArchives = new Map<string, string>();
   const [messageFocus, setMessageFocus] = createSignal<ThreadMessageFocus | null>(null);
+  const [held, setHeld] = createSignal<HeldThread | null>(null);
   const sessionStart = new Date().toISOString();
 
   const storedTabs = (agentId: string): AgentThreadTabs => tabsByServer()[serverId()]?.[agentId] ?? NO_TABS;
@@ -153,6 +154,17 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     if (entry.closedAt) viewedArchives.set(entry.id, entry.closedAt);
     open(agentId, id);
     return true;
+  }
+
+  async function openLinked(agentId: string, id: string): Promise<void> {
+    await Promise.resolve();
+    if (!scopeIsCurrent()) return;
+    if (!tasks.available()) {
+      toast.error(currentText().t("conversation.threads.error.read"));
+      return;
+    }
+    flush();
+    await openArchived(agentId, id, () => activeAgentId() === agentId);
   }
 
   function startNew(agentId: string): void {
@@ -514,6 +526,14 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     await restore(agentId, id);
   }
 
+  function hold(agentId: string, taskId: string): () => void {
+    const beside = { agentId, taskId };
+    setHeld(beside);
+    return () => {
+      setHeld((current) => (current === beside ? null : current));
+    };
+  }
+
   function forgetAgent(agentId: string): void {
     forgetPendingThreadDeletes(serverId(), agentId);
     writeThreadsSeenThrough(serverId(), agentId, null);
@@ -524,10 +544,28 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
   createEffect(
     () => {
       const agentId = activeAgentId();
-      return agentId ? [activeId(agentId), ...sideIds(agentId)].join("\n") : "";
+      const beside = held()?.taskId;
+      return [...(agentId ? [activeId(agentId), ...sideIds(agentId)] : []), ...(beside ? [beside] : [])].join("\n");
     },
     (key) => tasks.showConversations(key ? key.split("\n") : []),
   );
+
+  const unlisted = createMemo(() => {
+    const beside = held();
+    return beside && !tasks.snapshot(beside.agentId) ? beside : null;
+  });
+  const unread = createMemo(() => {
+    const beside = held();
+    if (!beside || tasks.conversation(beside.taskId)) return null;
+    const deleted = tasks.snapshot(beside.agentId) !== undefined && !task(beside.agentId, beside.taskId);
+    return deleted ? null : beside;
+  });
+  createEffect(unlisted, (beside) => {
+    if (beside) void tasks.loadTasks(beside.agentId);
+  });
+  createEffect(unread, (beside) => {
+    if (beside) tasks.openTask(beside.agentId, beside.taskId);
+  });
 
   let reading: ReadonlySet<string> = new Set();
   createEffect(
@@ -620,6 +658,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     hidden,
     open,
     openArchived,
+    openLinked,
     startNew,
     close,
     closeOthers,
@@ -641,8 +680,14 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     branch,
     openAt,
     messageFocus,
+    hold,
     forgetAgent,
   };
+}
+
+interface HeldThread {
+  agentId: string;
+  taskId: string;
 }
 
 export interface ThreadMessageFocus {

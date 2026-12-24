@@ -192,6 +192,7 @@ export const messages = {
   "browser.signIn.windowOpen": "請在開啟的視窗中登入，並完成所有步驟，例如驗證碼。然後選擇「完成」。",
   "browser.signIn.windowClosed": "登入視窗已關閉。選擇「完成」傳送登入狀態，或重新開啟該視窗。",
   "browser.signIn.reopen": "調出登入視窗",
+  "browser.signIn.restart": "重新開始",
   "browser.signIn.sending": "傳送到 {server} 中…",
   "browser.signIn.sent": "已將 {site} 的登入狀態傳送到 {server}",
   "browser.signIn.notFound": "OpenBot 未找到 {site} 的登入狀態。請在視窗中登入，然後選擇「完成」。",

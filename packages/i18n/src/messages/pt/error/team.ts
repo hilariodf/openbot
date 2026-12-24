@@ -23,6 +23,10 @@ export const messages = {
   "error.team.activeInviteLimit": "Um anfitrião pode ter até {limit} convites ativos.",
   "error.team.inviteInvalid": "O convite não é válido ou já expirou.",
   "error.team.inviteEmailMismatch": "Este convite foi emitido para outro e-mail.",
+  "error.team.inviteEmailRateLimited": {
+    one: "O OpenBot não pode enviar mais e-mails agora. Aguarde {count} minuto e envie o convite novamente.",
+    other: "O OpenBot não pode enviar mais e-mails agora. Aguarde {count} minutos e envie o convite novamente.",
+  },
   "error.team.memberDisabled": "Este membro da equipe está inativo.",
   "error.team.memberLimit": "Um anfitrião pode ter até {limit} membros.",
   "error.team.accountNotMember": "Esta conta do OpenBot não faz parte da equipe.",
@@ -164,6 +168,7 @@ export const messages = {
   "error.team.hostKeyRotationUnsupported": "Esta conexão não oferece suporte à alteração da chave do servidor.",
   "error.team.localServersUnsupported": "Esta conexão não oferece suporte a servidores neste computador.",
   "error.team.routineResultsUnsupported": "Esta conexão não oferece suporte a destinos de rotinas.",
+  "error.team.agentSkillLimitUnsupported": "Esta conexão não oferece suporte ao limite de habilidades dos agentes.",
   "error.team.agentMemoryLimitUnsupported": "Esta conexão não oferece suporte ao limite de memórias dos agentes.",
   "error.team.retentionUnsupported": "Esta conexão não oferece suporte às configurações de retenção de dados.",
   "error.team.agentMemoryArchiveUnsupported": "Este servidor não pode arquivar memórias. Atualize o servidor.",
@@ -180,6 +185,7 @@ export const messages = {
     "Esta conexão não oferece suporte ao tamanho de compactação deste provedor.",
   "error.team.cacheExpiryCompactionUnsupported":
     "Esta conexão não oferece suporte à compactação antes de o cache expirar.",
+  "error.team.appStudioUnsupported": "Esta conexão não oferece suporte à configuração do App Studio.",
   "error.team.backgroundCompactionUnsupported": "Esta conexão não oferece suporte à compactação em segundo plano.",
   "error.team.promptSuggestionsUnsupported": "Esta conexão não oferece suporte a sugestões da próxima mensagem.",
   "error.team.mediaApprovalCreditsUnsupported": "Esta conexão não oferece suporte ao limite de aprovação de créditos.",

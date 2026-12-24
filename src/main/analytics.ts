@@ -137,6 +137,7 @@ const SESSION_STARTS = [
   "resumed",
   "routine-session",
   "configuration-change",
+  "held-session",
   "missing-session",
   "retired-session",
   "provider-switch",

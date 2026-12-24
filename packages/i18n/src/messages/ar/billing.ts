@@ -351,6 +351,9 @@ export const messages = {
   "billing.details.businessMissing": "أدخل اسم الشركة والعنوان.",
   "billing.details.countryMissing": "اختر بلد الفوترة.",
   "billing.details.saveFailed": "تعذّر حفظ بيانات الفوترة",
+  "billing.countryPrompt.title": "قبل الدفع",
+  "billing.countryPrompt.description":
+    "اختر بلد الفوترة. يحتاج OpenBot إليه لحساب ضريبة القيمة المضافة على هذه الدفعة.",
   "billing.credits.noTarget": "لا توجد نتيجة باسم «{query}»",
   "billing.credits.yours": "الحساب الشخصي",
   "billing.credits.role.owner": "المالك",

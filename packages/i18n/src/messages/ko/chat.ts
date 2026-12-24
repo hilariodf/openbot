@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "링크 복사",
+  "chat.link.copyApp": "앱 링크 복사",
+  "chat.link.copied": "링크를 복사했습니다",
+  "chat.link.copyFailed": "링크를 복사할 수 없습니다.",
+  "chat.link.noServer": "이 채팅의 OpenBot 서버 멤버가 아닙니다.",
+  "chat.link.noAgent": "OpenBot이 이 에이전트를 찾을 수 없습니다. 삭제되었거나 볼 수 없는 에이전트입니다.",
+  "chat.link.openFailed": "채팅을 열 수 없습니다.",
   "chat.activity.workingOnIt": "작업 중…",
   "chat.activity.thinking": "생각을 정리하는 중…",
   "chat.activity.connectingDots": "단서를 연결하는 중…",
@@ -206,6 +213,7 @@ export const messages = {
     "Windows와 Linux에서는 이 에이전트의 백업 모델이 '워크스페이스만'에서 작동하지 않아요. 사용하려면 에이전트 설정에서 권한을 '전체 접근'으로 바꾸거나, Claude 또는 ChatGPT 백업 모델을 추가하세요.",
   "chat.marker.marketplaceSuggestion": "마켓플레이스 앱을 추천함",
   "chat.marker.settingLink": "설정을 표시함",
+  "chat.marker.usageReading": "사용량을 확인함",
   "chat.marker.dashboardPage": "대시보드 페이지를 표시함",
   "chat.marker.customWidgetCreated": "홈 화면 위젯 {name}을(를) 만들었습니다. 휴대폰에서 OpenBot을 열어 추가하세요.",
   "chat.marker.customWidgetUpdated": "홈 화면 위젯 {name}을(를) 변경했습니다. 휴대폰에 변경 사항이 표시됩니다.",

@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "Copiar enlace",
+  "chat.link.copyApp": "Copiar enlace de la app",
+  "chat.link.copied": "Enlace copiado",
+  "chat.link.copyFailed": "No se pudo copiar el enlace.",
+  "chat.link.noServer": "No eres miembro del servidor de OpenBot de este chat.",
+  "chat.link.noAgent": "OpenBot no encuentra este agente. Se eliminó o no puedes verlo.",
+  "chat.link.openFailed": "No se pudo abrir el chat.",
   "chat.activity.workingOnIt": "Trabajando en ello…",
   "chat.activity.thinking": "Pensándolo…",
   "chat.activity.connectingDots": "Relacionando ideas…",
@@ -211,6 +218,7 @@ export const messages = {
     "Los modelos de respaldo de este agente no funcionan con Solo espacio de trabajo en Windows y Linux. Para usarlos, cambia Acceso a Acceso completo en los ajustes del agente, o añade un modelo de respaldo de Claude o ChatGPT.",
   "chat.marker.marketplaceSuggestion": "Aplicación de Marketplace sugerida",
   "chat.marker.settingLink": "Ajuste mostrado",
+  "chat.marker.usageReading": "Uso consultado",
   "chat.marker.dashboardPage": "Mostró una página del Panel",
   "chat.marker.customWidgetCreated":
     "Se creó el widget de pantalla de inicio {name}. Abre OpenBot en tu teléfono para añadirlo.",

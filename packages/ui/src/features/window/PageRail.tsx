@@ -262,8 +262,10 @@ export type PageRailPage =
   | "schedule"
   | "usage"
   | "library"
+  | "game-studio"
   | "providers"
   | "crm"
+  | "tables"
   | "email"
   | "marketplace"
   | "credits"
@@ -276,8 +278,10 @@ export const PAGE_RAIL_PINNABLE_PAGES = [
   "schedule",
   "usage",
   "library",
+  "game-studio",
   "providers",
   "crm",
+  "tables",
   "email",
 ] as const satisfies readonly PageRailPage[];
 export type PageRailPinnablePage = (typeof PAGE_RAIL_PINNABLE_PAGES)[number];
@@ -308,9 +312,11 @@ export interface PageRailProps {
   onPreloadUsage?: (() => void) | undefined;
   onLibrary?: ((button: HTMLElement) => void) | undefined;
   onPreloadLibrary?: (() => void) | undefined;
+  onGameStudio?: ((button: HTMLElement) => void) | undefined;
   onProviders?: ((button: HTMLElement) => void) | undefined;
   onCrm?: ((button: HTMLElement) => void) | undefined;
   onCrmConnectors?: ((button: HTMLElement) => void) | undefined;
+  onTables?: ((button: HTMLElement) => void) | undefined;
   onEmail?: ((button: HTMLElement) => void) | undefined;
   onEmailWindow?: (() => void) | undefined;
   emailNotice?: boolean | undefined;
@@ -577,6 +583,10 @@ export function PageRail(props: PageRailProps) {
     if (onLibrary) {
       list.push({ id: "library", label: t("app.rail.library"), open: onLibrary, preload: props.onPreloadLibrary });
     }
+    const onGameStudio = props.onGameStudio;
+    if (onGameStudio) {
+      list.push({ id: "game-studio", label: t("app.rail.gameStudio"), open: onGameStudio });
+    }
     const onProviders = props.onProviders;
     if (onProviders) {
       list.push({ id: "providers", label: t("app.rail.providers"), open: onProviders });
@@ -591,6 +601,8 @@ export function PageRail(props: PageRailProps) {
         menu: onConnectors && [{ label: t("crm.connectors.title"), icon: Plug, open: onConnectors }],
       });
     }
+    const onTables = props.onTables;
+    if (onTables) list.push({ id: "tables", label: t("sharedTable.title"), open: onTables });
     const onEmail = props.onEmail;
     if (onEmail) {
       const onEmailWindow = props.onEmailWindow;

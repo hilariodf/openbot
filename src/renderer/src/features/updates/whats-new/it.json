@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": [
+      "Aggiorna alla versione 0.96.0 il server a cui ti sei unito per usare le nuove funzioni del server e le correzioni."
+    ],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Crea la tua app o il tuo gioco in App Studio. Descrivi quello che vuoi, provalo subito e condividilo con un link. App Studio è sperimentale.",
+          "Imposta un limite per pagamento e uno al giorno su una carta salvata in Impostazioni server › Vault. Gli agenti pagano poi sui siti approvati senza chiedere, entro questi limiti.",
+          "Lascia che Proattività controlli il tuo calendario. Collega Google Calendar o Outlook Calendar in App, poi attiva “Controlla le riunioni in calendario” in Impostazioni › Proattività › Fonti.",
+          "Scegli quali agenti possono usare GitHub. Apri Marketplace › App › GitHub › Agenti.",
+          "Elimina automaticamente i dati vecchi. Attiva “Pulizia automatica” in Impostazioni server › Spazio di archiviazione. È disattivata finché non la attivi.",
+          "Termina una conversazione vocale con la voce. Di' “arrivederci” o “riattacca”."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Una carta salvata senza limite ora chiede conferma prima di ogni pagamento. Prima, gli agenti potevano riusarla su un sito approvato senza chiedere.",
+          "Quando elimini un agente, OpenBot elimina anche la cronologia della chat che Claude, Pi e OpenCode conservano per lui.",
+          "OpenBot si avvia più in fretta e ha una nuova animazione di avvio. Puoi disattivare l'animazione in Impostazioni › Aspetto.",
+          "Le schede in una chat hanno un solo design. Una scheda a cui hai risposto diventa una riga breve con la tua risposta.",
+          "Gli agenti possono caricare sui siti del browser file più grandi di 100 MB, come un video lungo."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Su un Mac con poca memoria, i nuovi messaggi per gli agenti ora attendono in coda. Prima, gli agenti potevano usare tutta la memoria fino a bloccare il Mac.",
+          "Un'esecuzione di routine non si perde più quando il database di OpenBot è occupato.",
+          "Una chat di OpenCode non fallisce più a ogni messaggio dopo che il provider del modello ne rifiuta uno.",
+          "Un provider personalizzato danneggiato non nasconde più tutti gli altri provider personalizzati.",
+          "Quando selezioni “Rifiuta” su una scheda di approvazione, l'agente non riparte più da solo.",
+          "Puoi caricare i tuoi file su un sito nel browser di un server.",
+          "Un codice di accesso via e-mail ora vale 60 minuti. Prima scadeva dopo 10 minuti."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

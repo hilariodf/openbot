@@ -341,7 +341,7 @@ export const messages = {
   "mobile.chat.sideQuestion.send": "곁다리 질문 보내기",
   "mobile.chat.sideQuestion.emptyTitle": "이 채팅에 대해 물어보세요",
   "mobile.chat.sideQuestion.emptyBody":
-    "{name}이(가) 이 채팅을 읽고 답해요. 여기서 나눈 내용은 채팅에 반영되지 않아요.",
+    "{name}이(가) 이 채팅을 읽고 답해요. 여기서 나눈 내용은 채팅에 반영되지 않아요. 이 질문과 답변은 임시로만 표시되고 OpenBot에 저장되지 않아요.",
   "mobile.chat.sideQuestion.error": "에이전트가 답하지 않았어요. 질문을 아래 입력란에 되돌려 놓았어요.",
   "mobile.chat.sideQuestion.delete": "곁다리 질문 삭제",
   "mobile.chat.sideQuestion.deleteTitle": "이 곁다리 질문을 삭제할까요?",
@@ -852,6 +852,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "실행 취소",
   "mobile.chat.appSuggestion.notAllowed": "서버 소유자나 관리자만 {name}을(를) 연결할 수 있습니다.",
   "mobile.chat.appSuggestion.unavailable": "이 서버는 {name}을(를) 연결할 수 없습니다.",
+  "mobile.chat.appSuggestion.needsMac": "{name}은(는) OpenBot을 실행하는 Mac에서만 작동합니다.",
   "mobile.chat.mcpSignIn.signInNamed": "{name}에 로그인",
   "mobile.chat.mcpSignIn.signedIn": "로그인됨",
   "mobile.chat.skillSuggestion.saveNamed": "{name}을(를) 스킬로 저장",

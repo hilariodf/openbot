@@ -1,4 +1,5 @@
 import { Effect, Semaphore } from "effect";
+import type { ModelAccountUsage } from "./account-usage";
 
 const USAGE_READ_INTERVAL_MS = 4 * 60_000;
 const USAGE_RETRY_MS = 5 * 60_000;
@@ -103,5 +104,35 @@ export class UsageReadGate {
     this.#readAt = 0;
     this.#observedAt = 0;
     this.#nextReadAt = 0;
+  }
+}
+
+export class PacedUsageReads {
+  readonly #reads = new Map<string, { gate: UsageReadGate; usage: ModelAccountUsage }>();
+
+  run<E, R>(key: string, read: Effect.Effect<ModelAccountUsage, E, R>): Effect.Effect<ModelAccountUsage, E, R> {
+    return Effect.suspend(() => {
+      const paced = this.#reads.get(key) ?? { gate: new UsageReadGate(), usage: { limits: [] } };
+      this.#reads.set(key, paced);
+      return paced.gate.run({
+        read: read.pipe(
+          Effect.tap((usage) =>
+            Effect.sync(() => {
+              paced.usage = usage;
+            }),
+          ),
+          Effect.tapError(() =>
+            Effect.sync(() => {
+              paced.usage = { limits: [] };
+            }),
+          ),
+        ),
+        kept: () => structuredClone(paced.usage),
+      });
+    });
+  }
+
+  forget(prefix: string): void {
+    for (const key of [...this.#reads.keys()]) if (key.startsWith(prefix)) this.#reads.delete(key);
   }
 }

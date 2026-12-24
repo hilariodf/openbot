@@ -17,6 +17,8 @@ export const messages = {
     "{name}: “{routine}” rutininin adı, metni veya zamanlaması geçersiz olduğu için atlandı.",
   "error.import.memoriesSkipped": "{name}: {skipped} anı boş veya {limit} karakterden uzun olduğu için atlandı.",
   "error.import.memoryLimit": "{name}: yalnızca ilk {limit} anı içe aktarılır.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot her sohbette kullanılan anıları geri yükleyemedi, bu yüzden onları yeniden seçti.",
   "error.import.manifestMissing": "Dışa aktarım {manifest} içermeli.",
   "error.import.skillFolderMissing": "{name}: {skill} beceri klasörü SKILL.md içermiyor.",
   "error.import.avatarSkipped": "{name}: avatar, 512 KB altında bir PNG, JPEG veya WebP olmadığı için atlandı.",
@@ -98,6 +100,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "İçe aktarma bir rutin akışını dışarıda bıraktı. {reason}",
   "error.import.transferCustomAgentCommand":
     '{name}: özel ajanlar bir komut çalıştırdıkları için içe aktarılmaz. "{command}" komutunu kontrol edin ve ajanı Ayarlar\'da yeniden ekleyin.',
+  "error.import.transferOlderSkillLimit":
+    "Daha eski bir OpenBot sürümü her ajanın yalnızca ilk {limit} becerisini içe aktarır.",
   "error.import.transferSkillLimit":
     "{name}: bir ajan en fazla {limit} beceriye sahip olabildiği için {total} becerisinden yalnızca ilk {limit} tanesi dosyada.",
   "error.import.transferFilesGone": "Dışa aktarma sürerken {number} dosya silindi, bu yüzden dosyada değiller.",

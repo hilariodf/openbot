@@ -130,6 +130,10 @@ export function userErrorMessage(error: unknown, fallback: string, locale: Trans
   return redactText(localizeSourceText(message, locale));
 }
 
+export function isBrowserPageKeptOpen(error: unknown): boolean {
+  return matchingSourceKeys(normalizeMessage(error)).includes("error.backend.browserPageKeptOpen");
+}
+
 export function userErrorKeepsDetails(error: unknown): boolean {
   return classifyUserError(error) === "cut-off";
 }

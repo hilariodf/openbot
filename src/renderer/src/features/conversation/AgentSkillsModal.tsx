@@ -4,7 +4,6 @@ import {
   isKnownAgentProvider,
   MANAGED_SKILL_FOLDERS,
 } from "@openbot/contracts/agent-providers";
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type { FilePreview, InstalledSkill, MarketplaceSkillDetail } from "@openbot/contracts/ipc";
 import { assignedSkillCount, isFolderSkill, isSkillEnabled, userAssignedSkills } from "@openbot/contracts/ipc";
 import type { AppTranslate } from "@openbot/i18n";
@@ -29,7 +28,13 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { SkillPreview } from "../../components/SkillPreview";
-import { type AgentSkillCalls, agentSkillCalls, type SkillCatalogCalls, skillsPort } from "../../skills-port";
+import {
+  type AgentSkillCalls,
+  agentSkillCalls,
+  readSkillLimit,
+  type SkillCatalogCalls,
+  skillsPort,
+} from "../../skills-port";
 import { LocalSkillsLibrary } from "./LocalSkillsLibrary";
 
 export type AgentSkillsMode = "mutable" | "host" | "readonly" | "hidden";
@@ -69,6 +74,7 @@ const SKILL_ROW_STEP = 200;
 export function AgentSkillsModal(props: AgentSkillsModalProps) {
   const { t, errorMessage, sourceText } = useText();
   const [skills, setSkills] = createSignal<InstalledSkill[]>([]);
+  const [skillLimit, setSkillLimit] = createSignal<number | null>(null);
   const [catalog, setCatalog] = createSignal<Record<string, { description: string; iconUrl: string | null }>>({});
   const [localSkillCount, setLocalSkillCount] = createSignal(0);
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
@@ -94,7 +100,11 @@ export function AgentSkillsModal(props: AgentSkillsModalProps) {
   const calls = () => props.calls ?? agentSkillCalls(skillsMode() === "host" ? props.serverId : undefined);
   const catalogCalls = () => (props.catalog === undefined ? skillsPort().skills : props.catalog);
   const assignmentCount = createMemo(() => assignedSkillCount(skills()));
-  const atCap = createMemo(() => assignmentCount() >= INPUT_LIMITS.agentSkills);
+  const reachedLimit = createMemo(() => {
+    const limit = skillLimit();
+    return limit !== null && assignmentCount() >= limit ? limit : null;
+  });
+  const atCap = () => reachedLimit() !== null;
   const canAdd = createMemo(() => mutable() && !atCap() && props.onAddFromMarketplace !== undefined && !loading());
   const problemText = (skill: InstalledSkill) => (skill.problem === undefined ? undefined : sourceText(skill.problem));
   const selectedSkill = createMemo(() => {
@@ -122,13 +132,14 @@ export function AgentSkillsModal(props: AgentSkillsModalProps) {
     }
     setError(null);
     try {
-      const next = userAssignedSkills(
+      const [installed, limit] =
         skillsMode() === "readonly"
-          ? await skillsPort().agent.listInstalledSkills(agentId)
-          : await calls().listInstalled(agentId),
-      );
+          ? [await skillsPort().agent.listInstalledSkills(agentId), null]
+          : await Promise.all([calls().listInstalled(agentId), readSkillLimit(calls())]);
+      const next = userAssignedSkills(installed);
       if (request !== listRequest || agentId !== props.agentId || !props.open) return;
       setSkills(next);
+      setSkillLimit(limit);
       props.onCountChange(next.length);
       const targetId = props.selectionRequest?.skillId;
       if (showLoading && targetId) {
@@ -481,10 +492,12 @@ export function AgentSkillsModal(props: AgentSkillsModalProps) {
                           />
                         }
                       >
-                        <Show when={mutable() && atCap()}>
-                          <p class="agent-memory-limit" role="status">
-                            {t("skill.limitReached", { limit: INPUT_LIMITS.agentSkills })}
-                          </p>
+                        <Show when={mutable() ? reachedLimit() : null}>
+                          {(limit) => (
+                            <p class="agent-memory-limit" role="status">
+                              {t("skill.limitReached", { limit: limit() })}
+                            </p>
+                          )}
                         </Show>
                         <Show when={skillsMode() === "readonly"}>
                           <p class="agent-memory-limit" role="status">

@@ -207,6 +207,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Не удалось сохранить изменения. Попробуйте ещё раз.",
   "mobile.agent.record.testFailed": "Не удалось начать пробный запуск.",
   "mobile.agent.record.memory": "Запись памяти",
+  "mobile.agent.record.memoryTooLong":
+    "Сократите запись памяти до {limit} символов или разделите её на несколько записей. Более длинная запись не сохраняется.",
   "mobile.agent.record.deleteMemoryTitle": "Удалить эту запись памяти?",
   "mobile.agent.record.deleteMemoryBody": "Эта запись памяти будет удалена.",
   "mobile.agent.record.deleteMemory": "Удалить запись памяти",
@@ -392,6 +394,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Предельный",
   "mobile.agent.runtime.effort.ultra": "Ультра",
   "mobile.agent.runtime.effort.persistent": "Непрерывный",
+  "mobile.agent.runtime.effortFixed": "{effort}, задаёт {provider}",
   "mobile.agent.runtime.loadingModels": "Загружаем модели…",
   "mobile.agent.runtime.noModels": "Для этого провайдера моделей нет.",
   "mobile.agent.runtime.searchModels": "Поиск моделей",
@@ -447,7 +450,12 @@ export const messages = {
     "Если {model} достигнет лимита использования до того, как {name} начнёт писать, {name} спросит вас, какую модель использовать.",
   "mobile.agent.backupModels.introAutomatic":
     "Если {model} достигнет лимита использования или расходов, {name} переключится на первую доступную модель по порядку. {name} также может переключиться, если {model} завершится с ошибкой провайдера.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Если у {model} останется не более {percent} лимита использования, {name} начнёт следующее сообщение на первой доступной модели по порядку. После обновления лимита {name} вернётся к {model}. {name} также может переключиться, если {model} завершится с ошибкой провайдера.",
   "mobile.agent.backupModels.ask": "Спрашивать перед переключением",
+  "mobile.agent.backupModels.switchAt": "Переключать",
+  "mobile.agent.backupModels.switchAtLimit": "При лимите",
+  "mobile.agent.backupModels.switchAtPercent": "Осталось {percent}",
   "mobile.agent.backupModels.order": "Порядок",
   "mobile.agent.backupModels.empty": "Порядок не задан. {name} предлагает каждую доступную модель.",
   "mobile.agent.backupModels.add": "Добавить резервную модель",

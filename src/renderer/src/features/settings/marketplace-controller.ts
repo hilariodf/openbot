@@ -1,5 +1,4 @@
 import { X_AGENT_LISTING_ID, X_EXTENSION_URL } from "@openbot/contracts/browser-extension-x";
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AddedAgent,
   ClientAgentSummary,
@@ -82,7 +81,7 @@ import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { writeClipboardText } from "../../clipboard";
-import type { AgentSkillCalls } from "../../skills-port";
+import { type AgentSkillCalls, readSkillLimit } from "../../skills-port";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
 import type { McpServerSignIn, McpServerTools } from "../servers/mcp-server-tools";
 import { mcpSignInRecord } from "../servers/mcp-servers";
@@ -395,6 +394,13 @@ export function createMarketplaceController(
     read: Record<string, SkillRead>;
     installed: Record<string, InstalledSkill[]>;
   }>({ read: {}, installed: {} });
+  const [skillLimit, setSkillLimit] = createSignal<number | null>(null);
+  let limitReads = 0;
+  async function readLimit() {
+    const read = ++limitReads;
+    const limit = await readSkillLimit(skillCalls());
+    if (read === limitReads) setSkillLimit(limit);
+  }
   const skillReads = new Map<string, number>();
   const storedSkill = (agentId: string, skillId: string) =>
     skills.installed[agentId]?.find((skill) => skill.skillId === skillId);
@@ -493,6 +499,7 @@ export function createMarketplaceController(
         const state = skills.read[agent.id] ?? "idle";
         if (state === "idle" || state === "failed") void readInstalled(agent.id);
       }
+      void readLimit();
     });
     void readLibrary();
   }
@@ -510,6 +517,8 @@ export function createMarketplaceController(
         });
         libraryReads += 1;
         setLibrary(undefined);
+        limitReads += 1;
+        setSkillLimit(null);
       }
       if (!open || !current.onChanged) return;
       return current.onChanged((agentId) => {
@@ -610,9 +619,10 @@ export function createMarketplaceController(
       if (restores.includes(agentId) || storedSkill(agentId, skill.id)) continue;
       const list = skills.installed[agentId] ?? [];
       const replaces = list.some((item) => isOtherGithubCommit(skill.id, item.skillId));
-      if (!replaces && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= INPUT_LIMITS.agentSkills) {
+      const limit = skillLimit();
+      if (!replaces && limit !== null && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= limit) {
         failed.push(nameOf(agentId));
-        reasons.add(t("skill.marketplace.limitReason", { limit: INPUT_LIMITS.agentSkills }));
+        reasons.add(t("skill.marketplace.limitReason", { limit }));
       } else installs.push(agentId);
     }
     const removes: Omit<ChangeRemoval, "removal">[] = [];
@@ -1958,6 +1968,7 @@ export function createMarketplaceController(
     skillRead: (agentId) => skills.read[agentId] ?? "idle",
     installedSkill,
     installedSkills,
+    skillLimit,
     skillBusy,
     changeSkill,
     setSkillEnabled,

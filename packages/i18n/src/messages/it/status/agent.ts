@@ -19,6 +19,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Limite di utilizzo raggiunto. Passato a {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Limite di utilizzo raggiunto dopo l’inizio del lavoro. Il lavoro è continuato su {model}, il primo modello disponibile nell’ordine dei modelli di riserva.",
+  "status.agent.modelSwitchedForLowUsage": "A {previous} resta il {percent}% di utilizzo o meno. Passato a {model}.",
+  "status.agent.modelReturnedWithoutBackup": "Nessun modello di riserva è pronto. Tornato a {model}.",
   "status.agent.modelReturnedAfterLimit": "Limite di utilizzo terminato. Tornato a {model}.",
   "status.agent.modelTriedAfterLimit":
     "Tornato a {model} per riprovare. Il provider non indica se il limite di utilizzo è terminato.",
@@ -33,6 +35,7 @@ export const messages = {
     "Saltata: l'ultima esecuzione attende capacità libera sul computer che esegue OpenBot",
   "status.agent.routineSkippedRunWaitsProvider": "Saltata: l'ultima esecuzione attende l'avvio del provider",
   "status.agent.routineSkippedUsageLimit": "Saltata: limite di utilizzo raggiunto",
+  "status.agent.routineSkippedNotRunning": "Saltata: OpenBot non era in esecuzione",
   "status.agent.modelSwitchedForError": "Errore del provider. Passato a {model}.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} ha terminato il turno senza risposta. Passato a {model}.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -147,6 +150,13 @@ export const messages = {
     "Non ho potuto cercare sul web. Sono in corso troppe ricerche. Chiedimelo di nuovo tra un minuto.",
   "status.agent.meetSearchFailed":
     "La ricerca web non è terminata. Chiedimelo di nuovo. Se non riesce ancora, controlla ChatGPT in Impostazioni server → Provider.",
+  "status.agent.meetStepCamera": "Preparazione della fotocamera dell’avatar.",
+  "status.agent.meetStepOpen": "Apertura della riunione.",
+  "status.agent.meetStepName": "Inserimento del nome ospite {guest}.",
+  "status.agent.meetStepRequest": "Richiesta di accesso a Google Meet come {guest}.",
+  "status.agent.meetNotStarted": "La chiamata Google Meet non è iniziata. Riprova tra qualche minuto.",
+  "status.agent.meetStoppedAt": "Google Meet si è interrotto in questo passaggio: {detail}",
+  "status.agent.meetStoppedWaiting": "Google Meet si è interrotto mentre {guest} aspettava di partecipare.",
   "status.agent.browserOpening": "Apertura di una pagina web…",
   "status.agent.browserReading": "Lettura della pagina web…",
   "status.agent.browserClicking": "Clic sulla pagina web…",

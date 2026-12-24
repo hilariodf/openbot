@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": [
+      "Yeni sunucu özelliklerini ve düzeltmelerini kullanmak için katıldığınız sunucuyu 0.96.0 sürümüne güncelleyin."
+    ],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "App Studio’da kendi uygulamanızı veya oyununuzu yapın. Ne istediğinizi söyleyin, hemen oynayın ve bir bağlantıyla paylaşın. App Studio deneysel aşamadadır.",
+          "Sunucunun ayarları › Vault bölümünde kayıtlı bir karta ödeme başına ve günlük limit belirleyin. Ajanlar, bu limitlere kadar, onaylı sitelerde sormadan ödeme yapar.",
+          "Proaktiflik’in takviminizi denetlemesine izin verin. Uygulama listesi ekranında Google Calendar veya Outlook Calendar’ı bağlayın, sonra Ayarlar › Proaktiflik › Kaynaklar bölümünde “Takvimdeki toplantıları denetle” seçeneğini açın.",
+          "Hangi ajanların GitHub’ı kullanabileceğini seçin. Pazar yeri › Uygulama listesi › GitHub › Ajanlar bölümünü açın.",
+          "Eski verileri otomatik olarak temizleyin. Sunucunun ayarları › Depolama alanı bölümünde “Otomatik temizlik” seçeneğini açın. Siz açana kadar kapalıdır.",
+          "Sesli konuşmayı sesinizle bitirin. Şunu deyin: “hoşça kal” veya “telefonu kapat”."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Limiti olmayan kayıtlı bir kart artık her ödemeden önce size sorar. Önceden, ajanlar onaylı bir sitede bu kartı sormadan yeniden kullanabiliyordu.",
+          "Bir ajanı sildiğinizde OpenBot, Claude, Pi ve OpenCode’un o ajan için tuttuğu sohbet geçmişini de siler.",
+          "OpenBot daha hızlı açılır ve yeni bir açılış animasyonu vardır. Animasyonu Ayarlar › Görünüm bölümünden kapatabilirsiniz.",
+          "Sohbetteki kartların tek bir tasarımı var. Yanıtlanmış bir kart, yanıtınızla birlikte tek kısa bir satır olur.",
+          "Ajanlar tarayıcıdaki web sitelerine 100 MB’dan büyük dosyalar yükleyebilir, örneğin uzun bir video."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Belleği az kalan bir Mac’te, ajanlara gönderilen yeni mesajlar artık kuyrukta bekler. Önceden, ajanlar Mac donana kadar tüm belleği kullanabiliyordu.",
+          "OpenBot veritabanı meşgul olduğunda bir rutin çalıştırma artık kaybolmaz.",
+          "Model sağlayıcısı bir mesajı reddettikten sonra OpenCode sohbeti artık her mesajda başarısız olmaz.",
+          "Bozuk bir özel sağlayıcı artık diğer tüm özel sağlayıcılarınızı gizlemez.",
+          "Onay kartında “Geri çevir” seçeneğini seçtiğinizde ajan kendi kendine yeniden başlamaz.",
+          "Bir sunucunun tarayıcısında bir web sitesine kendi dosyalarınızı yükleyebilirsiniz.",
+          "E-postayla gelen oturum açma kodu artık 60 dakika geçerli. Önceden 10 dakika sonra geçersiz oluyordu."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

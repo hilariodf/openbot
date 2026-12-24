@@ -73,6 +73,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Layanan akun menerima host yang berbeda.",
   "error.remote.inviteIdentityChanged": "Identitas host undangan berubah saat undangan diterima.",
   "error.remote.localServerRemove": "Server lokal tidak dapat dihapus.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot tidak dapat memindahkan file server ini ke tempat sampah. Tutup program yang memakai file ini, atau mulai ulang komputer, lalu coba lagi.",
   "error.remote.desktopSetupHostUpdate": "Perbarui OpenBot di host untuk memeriksa penyiapan desktop jarak jauh.",
   "error.remote.desktopTestHostUpdate": "Perbarui OpenBot di host untuk menguji penyiapan desktop jarak jauh.",
   "error.remote.viewerProxyUnavailable": "Proksi lokal untuk penampil jarak jauh tidak tersedia.",

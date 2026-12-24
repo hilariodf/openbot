@@ -23,6 +23,11 @@ export const messages = {
   "error.team.activeInviteLimit": "Un host può avere al massimo {limit} inviti attivi.",
   "error.team.inviteInvalid": "L’invito non è valido o è scaduto.",
   "error.team.inviteEmailMismatch": "Questo invito è associato a un altro indirizzo email.",
+  "error.team.inviteEmailRateLimited": {
+    one: "OpenBot non può inviare altre email in questo momento. Attendi {count} minuto, poi invia di nuovo l’invito.",
+    other:
+      "OpenBot non può inviare altre email in questo momento. Attendi {count} minuti, poi invia di nuovo l’invito.",
+  },
   "error.team.memberDisabled": "Questo membro del team è stato disattivato.",
   "error.team.memberLimit": "Un host può avere al massimo {limit} membri.",
   "error.team.accountNotMember": "Questo account OpenBot non fa parte del team.",
@@ -175,6 +180,7 @@ export const messages = {
   "error.team.hostKeyRotationUnsupported": "Questa connessione non supporta il cambio della chiave del server.",
   "error.team.localServersUnsupported": "Questa connessione non supporta i server su questo computer.",
   "error.team.routineResultsUnsupported": "Questa connessione non supporta le destinazioni delle routine.",
+  "error.team.agentSkillLimitUnsupported": "Questa connessione non supporta il limite di skill degli agenti.",
   "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
   "error.team.retentionUnsupported": "Questa connessione non supporta le impostazioni di conservazione dei dati.",
   "error.team.agentMemoryArchiveUnsupported": "Questo server non può archiviare le memorie. Aggiorna il server.",
@@ -193,6 +199,7 @@ export const messages = {
     "Questa connessione non supporta la dimensione di compattazione per questo provider.",
   "error.team.cacheExpiryCompactionUnsupported":
     "Questa connessione non supporta la compattazione prima della scadenza della cache.",
+  "error.team.appStudioUnsupported": "Questa connessione non supporta l'impostazione App Studio.",
   "error.team.backgroundCompactionUnsupported": "Questa connessione non supporta la compattazione in background.",
   "error.team.promptSuggestionsUnsupported": "Questa connessione non supporta i suggerimenti del messaggio successivo.",
   "error.team.mediaApprovalCreditsUnsupported":

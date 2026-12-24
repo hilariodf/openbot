@@ -57,6 +57,7 @@ export interface InstanceTransferViewProps {
   screen: InstanceTransferScreen;
   onScreenChange: (screen: InstanceTransferScreen) => void;
   summary: InstanceTransferSummary | null;
+  restoredExportOptions?: InstanceExportOptions | null | undefined;
   exportPhase: InstanceExportPhase;
   exportFileName: string | null;
   exportWarnings: string[];
@@ -157,11 +158,28 @@ type ExportPart = "settings" | "history" | "channels" | "files" | "preferences";
 
 const TEMPLATE_PARTS: ReadonlySet<ExportPart> = new Set(["settings"]);
 
+function exportedParts(options: InstanceExportOptions): ReadonlySet<ExportPart> {
+  return new Set<ExportPart>([
+    ...(options.includeSettings ? (["settings"] as const) : []),
+    ...(options.includeHistory ? (["history"] as const) : []),
+    ...(options.includeChannelMessages ? (["channels"] as const) : []),
+    ...(options.includeFiles ? (["files"] as const) : []),
+    ...(options.includeServerPreferences ? (["preferences"] as const) : []),
+  ]);
+}
+
+function agentsLeftOut(options: InstanceExportOptions, summary: InstanceTransferSummary | null): ReadonlySet<string> {
+  const exported = new Set(options.agentIds);
+  return new Set((summary?.agents ?? []).map((agent) => agent.id).filter((id) => !exported.has(id)));
+}
+
 function ExportScreen(props: InstanceTransferViewProps) {
   const { t, format } = useText();
-  const [excluded, setExcluded] = createSignal<ReadonlySet<string>>(new Set());
+  const restored = untrack(() => props.restoredExportOptions);
+  const leftOut = untrack(() => (restored ? agentsLeftOut(restored, props.summary) : new Set<string>()));
+  const [excluded, setExcluded] = createSignal<ReadonlySet<string>>(leftOut);
   const [choosing, setChoosing] = createSignal(false);
-  const [parts, setParts] = createSignal<ReadonlySet<ExportPart>>(TEMPLATE_PARTS);
+  const [parts, setParts] = createSignal<ReadonlySet<ExportPart>>(restored ? exportedParts(restored) : TEMPLATE_PARTS);
   const agents = () => props.summary?.agents ?? [];
   const selected = createMemo(() => agents().filter((agent) => !excluded().has(agent.id)));
   const busy = () => props.exportPhase === "exporting";

@@ -146,8 +146,19 @@ function isDuplicateToolResult(message: string): boolean {
   return /\bDuplicate function_call_output\b/i.test(message);
 }
 
-export function isCodexRefusedCompaction(provider: AgentProvider, message: string): boolean {
-  return provider === "codex" && /^Error running remote compact task: unexpected status 403\b/u.test(message);
+export function isCodexCompactionError(provider: AgentProvider, message: string): boolean {
+  return provider === "codex" && message.startsWith("Error running remote compact task:");
+}
+
+export function isCodexRefusedCompaction(
+  provider: AgentProvider,
+  message: string,
+  codexErrorInfo: string | null,
+): boolean {
+  return (
+    isCodexCompactionError(provider, message) &&
+    (codexErrorInfo === "cyberPolicy" || /^[^:]+: unexpected status 403\b/u.test(message))
+  );
 }
 
 function isCodexUnstoredItem(provider: AgentProvider, message: string): boolean {
@@ -336,8 +347,6 @@ export function refusedSessionFailure(
   if (isCodexUnmatchedToolOutput(provider, message)) return sourceText("error.provider.codexHistoryStepIncomplete");
   if (isCodexBareBadRequest(provider, message))
     return sourceText("error.provider.codexRequestRefused", { provider: providerLabel(provider) });
-  if (isCodexRefusedCompaction(provider, message))
-    return sourceText("error.provider.codexCompactionRefused", { provider: providerLabel(provider) });
   if (isCodexRefusedAudio(provider, message)) return sourceText("error.provider.codexAudioRefused");
   if (isCodexUnreadableAudio(provider, message)) return sourceText("error.provider.codexAudioUnreadable");
   if (isImageTooSmallDiagnostic(message))
@@ -381,8 +390,18 @@ export function refusedSessionFailure(
   return null;
 }
 
+export function refusesUnreadableFile(provider: AgentProvider | undefined, refusedFailure: string | null): boolean {
+  if (provider !== "antigravity") return false;
+  const values = { provider: providerLabel(provider) };
+  return (
+    refusedFailure === sourceText("error.provider.mediaUnreadable", values) ||
+    refusedFailure === sourceText("error.provider.imageUnreadable", values)
+  );
+}
+
 export function continuesInNewSession(provider: AgentProvider, refusedFailure: string | null): boolean {
   return (
+    refusesUnreadableFile(provider, refusedFailure) ||
     refusedFailure === sourceText("error.provider.antigravitySessionRejected") ||
     (runsOnPiClient(provider) &&
       refusedFailure === sourceText("error.provider.requestTooLarge", { provider: providerLabel(provider) }))

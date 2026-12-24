@@ -429,6 +429,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "Reiniciar",
   "settings.notch.idle.title": "Mostrar la isla inactiva",
   "settings.notch.idle.description": "Mostrar el logotipo de OpenBot y el saludo cuando no hay un estado activo.",
+  "settings.notch.idle.descriptionNotch":
+    "Mostrar el logotipo de OpenBot y el saludo cuando no hay un estado activo. En una pantalla con muesca, lleva el puntero a la muesca para verlos.",
   "settings.notch.displays.title": "Mostrar en pantallas adicionales",
   "settings.notch.displays.description": "Mostrar Dynamic Island en las pantallas externas conectadas.",
   "settings.notch.haptics.title": "Respuesta háptica",
@@ -997,6 +999,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Pulsa la combinación",
   "settings.voice.talkKey.refused": "Añade una tecla más",
   "settings.voice.talkKey.reset": "Restablecer",
+  "settings.voice.talkKey.typesNote":
+    "Esta tecla escribe texto. No empieza a hablar mientras el cursor está en un cuadro de texto. Añade otra tecla, como Ctrl, o restablécela.",
+  "settings.voice.talkKey.pressesNote":
+    "Esta tecla escribe texto y pulsa botones. No empieza a hablar mientras el cursor está en un cuadro de texto o en un botón. Añade otra tecla, como Ctrl, o restablécela.",
   "settings.tab.keyboard.title": "Teclado",
   "settings.tab.keyboard.description": "Cambia los atajos de teclado en este dispositivo.",
   "settings.tab.readAloud.title": "Leer en voz alta",

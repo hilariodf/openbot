@@ -61,6 +61,7 @@ export const messages = {
   "sidebar.topbar.forward": "تقدّم",
   "sidebar.topbar.forwardTo": "التقدّم إلى {name}",
   "sidebar.empty.noAgents": "لا وكلاء بعد",
+  "sidebar.empty.notConnected": "غير متصل",
   "sidebar.empty.firstAgent": "أنشئ وكيلك الأول",
   "sidebar.section.layoutUnsupported": "لا يدعم هذا الخادم تغيير تخطيط الشريط الجانبي.",
   "sidebar.section.actions": "إجراءات المجلد",

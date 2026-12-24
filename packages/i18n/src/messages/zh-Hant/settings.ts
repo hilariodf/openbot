@@ -375,6 +375,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "重新啟動",
   "settings.notch.idle.title": "顯示空閒狀態的靈動島",
   "settings.notch.idle.description": "沒有活動狀態時，顯示 OpenBot 徽標和問候語。",
+  "settings.notch.idle.descriptionNotch":
+    "沒有活動狀態時，顯示 OpenBot 徽標和問候語。在有劉海的顯示器上，將指標移到劉海即可看到。",
   "settings.notch.displays.title": "在其他螢幕上也顯示",
   "settings.notch.displays.description": "在連線的外部顯示器上也顯示靈動島。",
   "settings.notch.haptics.title": "觸感回饋",
@@ -897,6 +899,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "請按下想設定的按鍵",
   "settings.voice.talkKey.refused": "再加一個按鍵",
   "settings.voice.talkKey.reset": "還原",
+  "settings.voice.talkKey.typesNote":
+    "該按鍵會輸入文字。游標在文字框中時，它不會開始說話。再加一個按鍵（例如 Ctrl），或將其還原。",
+  "settings.voice.talkKey.pressesNote":
+    "該按鍵會輸入文字並按下按鈕。游標在文字框中或按鈕上時，它不會開始說話。再加一個按鍵（例如 Ctrl），或將其還原。",
   "settings.tab.keyboard.title": "鍵盤",
   "settings.tab.keyboard.description": "更改此裝置上的鍵盤快速鍵。",
   "settings.tab.readAloud.title": "語音朗讀",

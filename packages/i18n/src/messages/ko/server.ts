@@ -374,6 +374,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "소유자와 관리자에게 CRM 페이지를 보여 주고, 에이전트가 CRM을 읽게 하며, Stripe를 동기화합니다. 끄더라도 데이터는 남습니다.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "이 서버의 모든 멤버에게 App Studio를 보여 줍니다. 채팅으로 앱을 만들 수 있습니다. 끄더라도 앱은 남습니다. 다른 컴퓨터의 멤버는 다시 연결할 때 변경 사항을 봅니다.",
+  "server.settings.appStudioLoadFailed": "이 서버의 App Studio 설정을 불러오지 못했어요.",
   "server.settings.backgroundCompaction": "백그라운드 압축",
   "server.settings.backgroundCompactionDescription":
     "Claude와 Pi 에이전트는 작업하는 동안 압축을 준비해서 긴 채팅이 압축을 기다리지 않아요. 준비한 압축마다 모델 호출이 한 번 더 발생해요.",
@@ -484,6 +488,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "끄기",
   "server.settings.memoryReviewTurns": { other: "{count}턴마다" },
   "server.settings.memoryReviewLoadFailed": "메모리 검토 설정을 불러올 수 없었어요.",
+  "server.settings.skillLimit": "에이전트당 스킬 수",
+  "server.settings.skillLimitDescription": "이 서버의 각 에이전트가 가질 수 있는 스킬 수예요.",
+  "server.settings.skillLimitLoadFailed": "이 서버의 스킬 한도를 불러오지 못했어요.",
   "server.settings.skillLearning": "스킬 학습",
   "server.settings.skillLearningDescription": "이 서버의 에이전트가 배운 내용을 스킬로 저장할지 여부입니다.",
   "server.settings.skillLearningAutomatic": "자동",
@@ -799,6 +806,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "다운로드 준비 중…",
   "server.update.dialog.downloadRunning": "{progress} · 에이전트는 계속 작업해요.",
   "server.update.dialog.downloadDone": "다운로드 완료.",
+  "server.update.dialog.downloadFailed": "마지막 다운로드에 실패했어요. 또 실패하면 호스트 관리자에게 문의하세요.",
   "server.update.dialog.restartStep": "{name} 다시 시작",
   "server.update.dialog.restartPending": "멤버의 연결이 약 1분간 끊어져요.",
   "server.update.dialog.restartWaiting": "{reasons}이(가) 끝나기를 기다리는 중이에요.",

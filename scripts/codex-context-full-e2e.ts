@@ -23,6 +23,8 @@ const CONTEXT_FULL_TEXT =
 
 const REFUSED_COMPACTION_TEXT =
   'Error running remote compact task: unexpected status 403 Forbidden: {"detail":"Forbidden"}, url: https://chatgpt.com/backend-api/codex/responses, cf-ray: test-ray';
+const BLOCKED_COMPACTION_TEXT =
+  "Error running remote compact task: This content was flagged for possible cybersecurity risk.";
 const REFUSED_REQUEST_TEXT = REFUSED_COMPACTION_TEXT.replace("Error running remote compact task: ", "");
 
 process.env.HOME = home;
@@ -50,6 +52,8 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
 const full = ${JSON.stringify(CONTEXT_FULL_TEXT)};
 const refusedCompaction = ${JSON.stringify(REFUSED_COMPACTION_TEXT)};
 const refusedRequest = ${JSON.stringify(REFUSED_REQUEST_TEXT)};
+const blockedCompaction = ${JSON.stringify(BLOCKED_COMPACTION_TEXT)};
+const compactionError = (safety) => safety ? { message: blockedCompaction, codexErrorInfo: safety, additionalDetails: null } : { message: refusedCompaction, additionalDetails: null };
 let buffer = "";
 let threads = 0;
 let turns = 0;
@@ -79,15 +83,16 @@ const answer = (message) => {
       write({ id: message.id, result: {} });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       setTimeout(() => {
-        const error = { message: refusedCompaction, additionalDetails: null };
-        if (control().compactionRefused) write({ method: "error", params: { threadId: params.threadId, turnId, error, willRetry: false } });
-        write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed" } } });
+        const { compactionRefused = false, safety = null, onlyCompleted = false } = control();
+        const error = compactionError(safety);
+        if (compactionRefused && !onlyCompleted) write({ method: "error", params: { threadId: params.threadId, turnId, error, willRetry: false } });
+        write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed", ...(compactionRefused ? { error } : {}) } } });
       }, 50);
       return;
     }
     case "turn/start": {
       const turnId = "turn-" + (++turns);
-      const { fullThreads = [], everyThreadFull = false, otherError = false, refusedThreads = [], everyThreadRefused = false, requestRefused = false, workFirst = false, noteFirst = false, usedTokens = 0 } = control();
+      const { fullThreads = [], everyThreadFull = false, otherError = false, refusedThreads = [], everyThreadRefused = false, requestRefused = false, workFirst = false, noteFirst = false, usedTokens = 0, safety = null, onlyCompleted = false } = control();
       const overflow = everyThreadFull || fullThreads.includes(params.threadId);
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
@@ -105,8 +110,8 @@ const answer = (message) => {
             write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
           }
           if (refusal === refusedCompaction) write({ method: "item/started", params: { threadId: params.threadId, turnId, item: { type: "contextCompaction", id: "compaction-" + turnId } } });
-          const error = { message: refusal, additionalDetails: null };
-          write({ method: "error", params: { threadId: params.threadId, turnId, error, willRetry: false } });
+          const error = refusal === refusedCompaction ? compactionError(safety) : { message: refusal, additionalDetails: null };
+          if (!onlyCompleted) write({ method: "error", params: { threadId: params.threadId, turnId, error, willRetry: false } });
           write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed", error } } });
           return;
         }
@@ -172,6 +177,7 @@ interface CaseReport {
 
 const events: { code: string; agentId?: string; message: string }[] = [];
 interface RefusedCompactionReport {
+  name: string;
   shownErrors: string[][];
   deliveryStatuses: string[];
   sessions: Array<string | null>;
@@ -179,10 +185,10 @@ interface RefusedCompactionReport {
 
 const report: {
   cases: CaseReport[];
-  refusedCompaction?: RefusedCompactionReport;
+  refusedCompactions: RefusedCompactionReport[];
   passed: boolean;
   error?: string;
-} = { cases: [], passed: false };
+} = { cases: [], refusedCompactions: [], passed: false };
 
 function protocol(): ProtocolEntry[] {
   try {
@@ -243,6 +249,8 @@ interface SecondMessageControl {
   workFirst?: boolean;
   noteFirst?: boolean;
   requestRefused?: boolean;
+  safety?: string;
+  onlyCompleted?: boolean;
   everyThreadFull?: boolean;
   fullThreads?: string[];
 }
@@ -275,6 +283,14 @@ function secondMessageControl(control: string, firstSession: string): SecondMess
       return { refusedThreads: [firstSession], workFirst: true };
     case "refused after a note":
       return { refusedThreads: [firstSession], noteFirst: true };
+    case "blocked":
+      return { refusedThreads: [firstSession], safety: "cyberPolicy" };
+    case "blocked every":
+      return { everyThreadRefused: true, safety: "cyberPolicy" };
+    case "blocked after work":
+      return { refusedThreads: [firstSession], workFirst: true, safety: "cyberPolicy" };
+    case "blocked at the end":
+      return { refusedThreads: [firstSession], onlyCompleted: true, safety: "cyberPolicy" };
     case "request refused":
       return { requestRefused: true };
     default:
@@ -305,6 +321,10 @@ try {
       retried: false,
       text: refused,
     },
+    { name: "a blocked compaction", control: "blocked", status: "completed", retried: true, text: refused },
+    { name: "a second block", control: "blocked every", status: "failed", retried: true, text: refused },
+    { name: "a block after work", control: "blocked after work", status: "failed", retried: false, text: refused },
+    { name: "a block at the end", control: "blocked at the end", status: "completed", retried: true, text: refused },
     { name: "a refused request", control: "request refused", status: "failed", retried: false, text: refused },
   ] as const;
 
@@ -369,14 +389,14 @@ try {
         !JSON.stringify(result).includes("Start a new thread"),
         `${entry.name}: the Codex text reached the user`,
       );
-      assert.ok(!JSON.stringify(result).includes("403"), `${entry.name}: the raw refusal reached the user`);
+      assert.ok(!/403|flagged/.test(JSON.stringify(result)), `${entry.name}: the raw refusal reached the user`);
       if (entry.status === "failed")
         assert.equal(result.deliveryError, entry.text.failed, `${entry.name}: the failure text`);
     } else {
       assert.equal(result.turnStarts.length, 1, `${entry.name}: OpenBot sent the message again`);
       assert.deepEqual(result.warnings, [], `${entry.name}: a restart notice showed`);
       assert.ok(!JSON.stringify(result).includes(fullText), `${entry.name}: the chat-full text showed`);
-      const showsRefusal = entry.control.startsWith("refused after");
+      const showsRefusal = /^(?:refused|blocked) after/.test(entry.control);
       assert.equal(result.deliveryError === refusedText, showsRefusal, `${entry.name}: the refusal text`);
       const session = store.activeProviderSession(agent.id)?.externalSessionId ?? null;
       assert.equal(session !== firstSession, showsRefusal, `${entry.name}: the session after the failure`);
@@ -384,50 +404,77 @@ try {
     result.passed = true;
   }
 
-  await writeFile(controlPath, JSON.stringify({ compactionRefused: true, usedTokens: 90_000 }));
-  const eventsBefore = events.length;
-  const agent = await runCauseEffect(
-    agents.createAgent({
-      name: "Refused compaction",
-      description: "Checks a chat that ChatGPT refuses to compact.",
-      avatarSeed: "refused-compaction",
-      avatarHue: null,
-      initialMessage: "First message.",
-    }),
-  );
-  const notices = () =>
-    events
-      .slice(eventsBefore)
-      .filter((event) => event.agentId === agent.id)
-      .map((event) => event.message);
-  const refusedCompaction: RefusedCompactionReport = { shownErrors: [], deliveryStatuses: [], sessions: [] };
-  report.refusedCompaction = refusedCompaction;
-  const snapshot = async (count: number) => {
-    await waitFor(`notice ${count} of a refused compaction`, () => notices().length >= count);
-    refusedCompaction.shownErrors.push(notices());
-    refusedCompaction.sessions.push(store.activeProviderSession(agent.id)?.externalSessionId ?? null);
-  };
-  await snapshot(1);
-  await writeFile(controlPath, JSON.stringify({ compactionRefused: true, usedTokens: 97_000 }));
-  for (const text of ["Second message.", "Third message."]) {
-    const receipt = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }));
-    const deliveryId = receipt.deliveries[0]?.id;
-    assert.ok(deliveryId, `${text} no delivery`);
-    refusedCompaction.deliveryStatuses.push(
-      await waitFor(`the end of: ${text}`, () => settled(mailbox.getDelivery(deliveryId)?.delivery.status)),
-    );
-    await snapshot(2);
-  }
   const compactionRefusedText = sourceText("error.backend.contextCompactionRefused", { provider: "ChatGPT" });
   const stoppedText = sourceText("error.backend.contextCompactionRefusedStopped", { provider: "ChatGPT" });
-  assert.deepEqual(refusedCompaction.shownErrors[0], [compactionRefusedText], "the first refusal shows one notice");
-  assert.deepEqual(
-    refusedCompaction.shownErrors.at(-1),
-    [compactionRefusedText, stoppedText],
-    "the second refusal shows one notice",
-  );
-  assert.deepEqual(refusedCompaction.deliveryStatuses, ["completed", "completed"], "the messages after a refusal");
-  assert.equal(new Set(refusedCompaction.sessions).size, 1, "a refused compaction replaced the session");
+  const chatStoppedText = sourceText("error.provider.codexChatStopped", {
+    provider: "ChatGPT",
+    reason: BLOCKED_COMPACTION_TEXT,
+  });
+  const refusals = [
+    { name: "a refusal", control: {}, first: compactionRefusedText, second: stoppedText },
+    { name: "a safety block", control: { safety: "cyberPolicy" }, first: compactionRefusedText, second: stoppedText },
+    {
+      name: "a safety block at the end",
+      control: { safety: "cyberPolicy", onlyCompleted: true },
+      first: compactionRefusedText,
+      second: stoppedText,
+    },
+    {
+      name: "a stopped chat",
+      control: { safety: "misalignmentPolicyViolation" },
+      first: chatStoppedText,
+      second: chatStoppedText,
+    },
+  ];
+  for (const [index, refusal] of refusals.entries()) {
+    await writeFile(controlPath, JSON.stringify({ ...refusal.control, compactionRefused: true, usedTokens: 90_000 }));
+    const eventsBefore = events.length;
+    const agent = await runCauseEffect(
+      agents.createAgent({
+        name: `Refused compaction ${index + 1}`,
+        description: "Checks a chat that ChatGPT refuses to compact.",
+        avatarSeed: `refused-compaction-${index}`,
+        avatarHue: null,
+        initialMessage: "First message.",
+      }),
+    );
+    const notices = () =>
+      events
+        .slice(eventsBefore)
+        .filter((event) => event.agentId === agent.id)
+        .map((event) => event.message);
+    const refusedCompaction: RefusedCompactionReport = {
+      name: refusal.name,
+      shownErrors: [],
+      deliveryStatuses: [],
+      sessions: [],
+    };
+    report.refusedCompactions.push(refusedCompaction);
+    const snapshot = async (count: number) => {
+      await waitFor(`notice ${count} of a refused compaction`, () => notices().length >= count);
+      refusedCompaction.shownErrors.push(notices());
+      refusedCompaction.sessions.push(store.activeProviderSession(agent.id)?.externalSessionId ?? null);
+    };
+    await snapshot(1);
+    await writeFile(controlPath, JSON.stringify({ ...refusal.control, compactionRefused: true, usedTokens: 97_000 }));
+    for (const text of ["Second message.", "Third message."]) {
+      const receipt = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }));
+      const deliveryId = receipt.deliveries[0]?.id;
+      assert.ok(deliveryId, `${text} no delivery`);
+      refusedCompaction.deliveryStatuses.push(
+        await waitFor(`the end of: ${text}`, () => settled(mailbox.getDelivery(deliveryId)?.delivery.status)),
+      );
+      await snapshot(2);
+    }
+    assert.deepEqual(refusedCompaction.shownErrors[0], [refusal.first], `${refusal.name}: the first notice`);
+    assert.deepEqual(
+      refusedCompaction.shownErrors.at(-1),
+      [refusal.first, refusal.second],
+      `${refusal.name}: the second notice`,
+    );
+    assert.deepEqual(refusedCompaction.deliveryStatuses, ["completed", "completed"], `${refusal.name}: the messages`);
+    assert.equal(new Set(refusedCompaction.sessions).size, 1, `${refusal.name}: the session changed`);
+  }
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

@@ -306,7 +306,7 @@ export const messages = {
   "mobile.chat.sideQuestion.send": "Zijvraag stellen",
   "mobile.chat.sideQuestion.emptyTitle": "Vraag iets over deze chat",
   "mobile.chat.sideQuestion.emptyBody":
-    "{name} leest deze chat om te antwoorden. Niets hiervan gaat terug naar de chat.",
+    "{name} leest deze chat om te antwoorden. Niets hiervan gaat terug naar de chat. Deze vragen en antwoorden zijn tijdelijk en OpenBot bewaart ze niet.",
   "mobile.chat.sideQuestion.error": "De agent heeft niet geantwoord. Je vraag staat weer in het vak hieronder.",
   "mobile.chat.sideQuestion.delete": "Zijvraag verwijderen",
   "mobile.chat.sideQuestion.deleteTitle": "Deze zijvraag verwijderen?",
@@ -850,6 +850,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Ongedaan maken",
   "mobile.chat.appSuggestion.notAllowed": "Alleen de servereigenaar of een beheerder kan {name} verbinden.",
   "mobile.chat.appSuggestion.unavailable": "Deze server kan {name} niet verbinden.",
+  "mobile.chat.appSuggestion.needsMac": "{name} werkt alleen op een Mac waarop OpenBot draait.",
   "mobile.chat.mcpSignIn.signInNamed": "Inloggen bij {name}",
   "mobile.chat.mcpSignIn.signedIn": "Ingelogd",
   "mobile.chat.skillSuggestion.saveNamed": "{name} als vaardigheid opslaan",

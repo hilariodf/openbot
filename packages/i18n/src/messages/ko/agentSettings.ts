@@ -82,7 +82,12 @@ export const messages = {
     "{name}이(가) 글을 쓰기 시작하기 전에 {model}의 사용 한도에 도달하면, 어떤 모델을 사용할지 {name}이(가) 물어봐요.",
   "agentSettings.backupModels.introAutomatic":
     "{model}의 사용 한도나 지출 한도에 도달하면 {name}이(가) 순서상 사용 가능한 첫 번째 모델로 전환해요. {model}이(가) 제공자 오류로 실패해도 전환할 수 있어요.",
+  "agentSettings.backupModels.introLowUsage":
+    "{model}의 사용 한도가 {percent} 이하로 남으면 {name}이(가) 다음 메시지를 순서상 사용 가능한 첫 번째 모델로 시작해요. 한도가 재설정되면 {model}(으)로 돌아가요. {model}이(가) 제공자 오류로 실패해도 전환할 수 있어요.",
   "agentSettings.backupModels.ask": "전환 전에 묻기",
+  "agentSettings.backupModels.switchAt": "전환 시점",
+  "agentSettings.backupModels.switchAtLimit": "한도 도달 시",
+  "agentSettings.backupModels.switchAtPercent": "{percent} 남음",
   "agentSettings.backupModels.order": "순서",
   "agentSettings.backupModels.listLabel": "백업 모델 (순서대로)",
   "agentSettings.backupModels.position": "백업 모델 {position}",
@@ -229,7 +234,8 @@ export const messages = {
   "agentSettings.checkIn.failed": "정기 확인을 변경할 수 없습니다. 다시 시도하세요.",
   "agentSettings.runtime.workspaceNote":
     "워크스페이스만 선택하면 쓰기가 이 에이전트의 워크스페이스, 공유 폴더, 임시 폴더로 제한돼요. 읽기와 네트워크는 계속 사용할 수 있어요.",
-  "agentSettings.runtime.workspaceEnforcedCommand": "밖에 써야 하는 명령은 먼저 물어봐요.",
+  "agentSettings.runtime.workspaceEnforcedCommand":
+    "밖에 써야 하거나 Mac에서 GPU가 필요한 명령은 먼저 물어봐요. 허용하면 그 명령 하나만 샌드박스 밖에서 실행돼요.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "밖에 있는 파일을 편집할 때는 먼저 물어봐요. 명령은 밖에 쓸 수 없어요.",
   "agentSettings.runtime.workspaceUnlimited":

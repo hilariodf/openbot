@@ -79,6 +79,9 @@ export const messages = {
   "workflow.node.result.title": "ผลลัพธ์",
   "workflow.node.result.copy": "คัดลอกผลลัพธ์",
   "workflow.node.result.empty": "ไม่มีเอาต์พุต",
+  "workflow.node.startWait.retry": "{provider} ไม่เริ่มทำงาน OpenBot จะลองอีกครั้งเวลา {time}",
+  "workflow.node.startWait.notReady":
+    "{provider} ยังไม่พร้อม ขั้นตอนนี้จะเริ่มเมื่อ {provider} พร้อม หากต้องการตรวจสอบ ให้เปิด “ผู้ให้บริการ” บนคอมพิวเตอร์ที่รัน OpenBot",
   "workflow.node.result.inputShortened": "ข้อมูลนำเข้ายาวเกินไป ขั้นตอนนี้ได้รับไม่ครบ",
   "workflow.node.result.yes": "ใช่",
   "workflow.node.result.no": "ไม่",

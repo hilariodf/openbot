@@ -73,6 +73,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Hesap hizmeti farklı bir ana makineyi kabul etti.",
   "error.remote.inviteIdentityChanged": "Davet kabul edilirken davetin ana makine kimliği değişti.",
   "error.remote.localServerRemove": "Yerel sunucuyu kaldıramazsınız.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot bu sunucunun dosyalarını çöp kutusuna taşıyamıyor. Bu dosyaları kullanan programları kapatın veya bilgisayarı yeniden başlatın, sonra tekrar deneyin.",
   "error.remote.desktopSetupHostUpdate":
     "Uzak masaüstü kurulumunu kontrol etmek için ana makinede OpenBot'u güncelleyin.",
   "error.remote.desktopTestHostUpdate": "Uzak masaüstü kurulumunu test etmek için ana makinede OpenBot'u güncelleyin.",

@@ -9,7 +9,13 @@ import {
   type VoiceServerRoutes,
   type VoiceServerSettings,
 } from "@openbot/contracts/ipc";
-import { fitVoiceServerRoutes, shortVoiceServerModel, voiceServerModelChoices } from "@openbot/contracts/voice-server";
+import {
+  fitVoiceServerRoutes,
+  shortVoiceServerModel,
+  voiceServerModelChoices,
+  voiceServerSpeechChoice,
+  voiceServerVoiceChoices,
+} from "@openbot/contracts/voice-server";
 import type { AppTextKey } from "@openbot/i18n";
 import {
   Button,
@@ -192,6 +198,8 @@ interface RoutesProps {
 function RouteLines(props: RoutesProps) {
   const { t } = useText();
   const keep = (value: string) => value;
+  const chooseSpeechModel = (routes: VoiceServerRoutes, model: string | null) =>
+    Object.assign(routes, voiceServerSpeechChoice(props.models, model, routes.voice));
   return (
     <ItemGroup class="settings-modal-card">
       <For each={ROUTES}>
@@ -208,7 +216,7 @@ function RouteLines(props: RoutesProps) {
             props.setRoutes((routes) => {
               if (speech) {
                 routes.speech = next;
-                routes.speechModel ??= models()[0] ?? null;
+                chooseSpeechModel(routes, routes.speechModel ?? models()[0] ?? null);
               } else {
                 routes.dictation = next;
                 routes.transcriptionModel ??= models()[0] ?? null;
@@ -216,7 +224,7 @@ function RouteLines(props: RoutesProps) {
             });
           const setModel = (next: string) =>
             props.setRoutes((routes) => {
-              if (speech) routes.speechModel = next;
+              if (speech) chooseSpeechModel(routes, next);
               else routes.transcriptionModel = next;
             });
           return (
@@ -245,7 +253,7 @@ function RouteLines(props: RoutesProps) {
                   <div class="voice-server-voice">
                     <OptionSelect
                       label={t("settings.voice.server.route.voice")}
-                      options={props.models.voices}
+                      options={voiceServerVoiceChoices(props.models, props.routes.speechModel)}
                       value={props.routes.voice}
                       disabled={props.disabled}
                       mount={props.mount}

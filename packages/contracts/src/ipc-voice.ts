@@ -805,6 +805,8 @@ export interface GeminiLiveStop {
   sessionId: string;
 }
 
+export const GEMINI_LIVE_ANSWERED_MARK = "[answered in another call]";
+
 export type GeminiLiveEvent =
   | { type: "answer"; sessionId: string; callId: string; success: boolean; text: string }
   | { type: "ended"; sessionId: string; error: string | null };

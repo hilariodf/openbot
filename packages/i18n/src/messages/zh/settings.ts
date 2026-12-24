@@ -374,6 +374,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "重新启动",
   "settings.notch.idle.title": "显示空闲状态的灵动岛",
   "settings.notch.idle.description": "没有活动状态时，显示 OpenBot 徽标和问候语。",
+  "settings.notch.idle.descriptionNotch":
+    "没有活动状态时，显示 OpenBot 徽标和问候语。在有刘海的显示器上，将指针移到刘海即可看到。",
   "settings.notch.displays.title": "在其他屏幕上也显示",
   "settings.notch.displays.description": "在连接的外部显示器上也显示灵动岛。",
   "settings.notch.haptics.title": "触感反馈",
@@ -896,6 +898,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "请按下想设置的按键",
   "settings.voice.talkKey.refused": "再加一个按键",
   "settings.voice.talkKey.reset": "还原",
+  "settings.voice.talkKey.typesNote":
+    "该按键会输入文字。光标在文本框中时，它不会开始说话。再加一个按键（例如 Ctrl），或将其还原。",
+  "settings.voice.talkKey.pressesNote":
+    "该按键会输入文字并按下按钮。光标在文本框中或按钮上时，它不会开始说话。再加一个按键（例如 Ctrl），或将其还原。",
   "settings.tab.keyboard.title": "键盘",
   "settings.tab.keyboard.description": "更改此设备上的键盘快捷键。",
   "settings.tab.readAloud.title": "语音朗读",

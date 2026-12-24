@@ -344,7 +344,7 @@ export const messages = {
   "mobile.chat.sideQuestion.send": "Yan soruyu gönder",
   "mobile.chat.sideQuestion.emptyTitle": "Bu sohbet hakkında sor",
   "mobile.chat.sideQuestion.emptyBody":
-    "{name} yanıt vermek için bu sohbeti okur. Buradaki hiçbir şey sohbete eklenmez.",
+    "{name} yanıt vermek için bu sohbeti okur. Buradaki hiçbir şey sohbete eklenmez. Bu sorular ve yanıtlar geçicidir ve OpenBot bunları kaydetmez.",
   "mobile.chat.sideQuestion.error": "Ajan yanıt vermedi. Sorduğun soru aşağıdaki kutuya geri kondu.",
   "mobile.chat.sideQuestion.delete": "Yan soruyu sil",
   "mobile.chat.sideQuestion.deleteTitle": "Bu yan soru silinsin mi?",
@@ -869,6 +869,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Geri al",
   "mobile.chat.appSuggestion.notAllowed": "{name} uygulamasını yalnızca sunucu sahibi veya bir yönetici bağlayabilir.",
   "mobile.chat.appSuggestion.unavailable": "Bu sunucu {name} uygulamasını bağlayamaz.",
+  "mobile.chat.appSuggestion.needsMac": "{name} yalnızca OpenBot çalıştıran bir Mac'te çalışır.",
   "mobile.chat.mcpSignIn.signInNamed": "{name} için oturum aç",
   "mobile.chat.mcpSignIn.signedIn": "Oturum açıldı",
   "mobile.chat.skillSuggestion.saveNamed": "{name} becerisini kaydet",

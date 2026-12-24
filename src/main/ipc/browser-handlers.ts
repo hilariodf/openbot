@@ -461,6 +461,14 @@ export function browserIpcHandlers({
           },
         }),
       ),
+      restartLocalSignIn: payloadHandler(stringPayload("tabId"), (tabId) =>
+        routeToServer(remoteServers.activeServerId, {
+          local: () => {
+            throw new Error(sourceText("error.backend.browserSignInUnsupported"));
+          },
+          remote: (serverId) => runCauseEffect(localSignIn.restart({ serverId, tabId })),
+        }),
+      ),
       finishLocalSignIn: payloadHandler(parseLocalSignInFinish, async ({ send }) => {
         const target = localSignIn.target();
         if (!send || !target) {

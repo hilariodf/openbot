@@ -27,12 +27,14 @@ async function callMcp({ url, headers = [] }: McpServers[number], method: string
 
 async function connectMcpServers(sessionId: string, servers: McpServers = []): Promise<void> {
   sessionServers.set(sessionId, servers);
-  for (const server of servers)
+  for (const server of servers) {
     await callMcp(server, "initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
       clientInfo: { name: "relay", version: "1.0.0" },
     });
+    await callMcp(server, "tools/list", {});
+  }
 }
 
 async function askTeammates(sessionId: string, requests: readonly (readonly [string, string])[]): Promise<void> {
@@ -53,12 +55,51 @@ function whenReleased(run: () => void): void {
 const FILE_PARTS = 4;
 const readers = new Map<string, { kind: string; part: number }>();
 
+const STEP_LIST_TEXTS: Readonly<Record<string, string>> = {
+  CLOSEDSTEPS: "All steps are done.",
+  CLOSEDWORKEDSTEPS: "I will mark it as done.",
+  WORKEDSTEPS: "I marked OPS-12 as done.",
+  RESULTSTEPS: "The plan was updated on 3 May.",
+};
+let stepLists = 0;
+
+function updateSteps(peer: AcpPeer, sessionId: string, status: "in_progress" | "done"): void {
+  stepLists += 1;
+  const toolCallId = `steps-${stepLists}`;
+  peer.update(sessionId, {
+    sessionUpdate: "tool_call",
+    toolCallId,
+    title: "Run update_steps",
+    kind: "other",
+    status: "in_progress",
+    rawInput: { steps: [{ title: "Read the notes", status }] },
+  });
+  peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
+}
+
 function readNotes(peer: AcpPeer, sessionId: string, text: string): string | null {
   const [, asked] = /READ (\w+)/u.exec(text) ?? [];
   const reader = readers.get(sessionId) ?? (asked ? { kind: asked, part: 0 } : undefined);
   if (!reader || !(asked || text.includes("Automatic continuation"))) return null;
   reader.part = asked ? 1 : reader.part + 1;
   readers.set(sessionId, reader);
+  if (reader.kind.endsWith("STEPS")) {
+    updateSteps(peer, sessionId, "in_progress");
+    if (reader.kind === "OPENSTEPS" && asked) return "The user wants the notes. Now I will check part 2 of the file.";
+    if (reader.kind.startsWith("CLOSED") && asked) return "The notes say hello.";
+    if ((reader.kind === "WORKEDSTEPS" || reader.kind === "RESULTSTEPS") && asked) return "Part 1 is ready.";
+    if (reader.kind.includes("WORKED"))
+      peer.update(sessionId, {
+        sessionUpdate: "tool_call",
+        toolCallId: `edit-${text.length}`,
+        title: "Edit list",
+        kind: "edit",
+        status: "completed",
+      });
+    peer.say(sessionId, STEP_LIST_TEXTS[reader.kind] ?? "The notes say hello.");
+    updateSteps(peer, sessionId, "done");
+    return "";
+  }
   const last = reader.part > FILE_PARTS;
   if (last && reader.kind === "EMPTY") return "";
   peer.say(sessionId, `Opening part ${reader.part}.`);

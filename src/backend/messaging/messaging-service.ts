@@ -36,6 +36,7 @@ import type {
   WhatsAppSender,
 } from "@openbot/contracts/ipc";
 import {
+  cutMessagingName,
   MESSAGING_CONNECTION_STATES,
   MESSAGING_LIMITS,
   MESSAGING_STATUS_LIMIT,
@@ -342,8 +343,8 @@ export class MessagingService {
       stopped: (connectionId) => this.#stopReason(connectionId),
       places: (connectionId) => this.#outboundPlaces(connectionId),
       history: (connectionId, placeId, limit, filter) => this.#outboundHistory(connectionId, placeId, limit, filter),
-      post: (connectionId, target, markdown, files, embeds) =>
-        this.#outboundPost(connectionId, target, markdown, files, embeds),
+      post: (connectionId, target, markdown, files, embeds, largeFiles) =>
+        this.#outboundPost(connectionId, target, markdown, files, embeds, largeFiles),
       discord: (connectionId, send) => this.#outboundDiscord(connectionId, send),
       telegram: (connectionId, send) => this.#outboundTelegram(connectionId, send),
       slack: (connectionId, send) => this.#outboundSlack(connectionId, send),
@@ -1018,7 +1019,7 @@ export class MessagingService {
             ),
           });
         }),
-      )).map((role) => ({ id: role.id, name: roleName(role.name) })),
+      )).map((role) => ({ id: role.id, name: cutMessagingName(role.name, MESSAGING_LIMITS.roleName) })),
     };
   }).bind(this);
 
@@ -1568,7 +1569,7 @@ export class MessagingService {
       platform: record.platform,
       enabled: record.enabled,
       state,
-      workspaceName: record.workspaceName,
+      workspaceName: cutMessagingName(record.workspaceName),
       botUserId: record.botUserId,
       missingScopes: live?.identity?.missingScopes ?? [],
       retryAt: state === "rate_limited" ? (live?.retryAt ?? null) : null,
@@ -2048,6 +2049,7 @@ export class MessagingService {
     markdown: string,
     files: MessagingAnswerFile[] = [],
     embeds: DiscordEmbed[] = [],
+    largeFiles: "refuse" | "skip" = "refuse",
   ) {
     const live = this.#live.get(connectionId);
     if (!live?.identity) return { error: MESSAGING_NOT_RUNNING, failure: "not-running" as const };
@@ -2063,7 +2065,7 @@ export class MessagingService {
         error: "A Telegram connection posts only in its own chat. Use the connection of that chat.",
         failure: "refused" as const,
       };
-    const oversize = yield* filesOverLimit(live.adapter, files);
+    const oversize = largeFiles === "refuse" ? yield* filesOverLimit(live.adapter, files) : [];
     if (oversize.length)
       return {
         error: `Nothing was posted. ${oversize.map(({ name, skip }) => `${name}: ${uploadSkipText(skip)}`).join(" ")} Make the file smaller or split it, or post a link to it.`,
@@ -3097,6 +3099,10 @@ const WHATSAPP_LOCAL_REFUSALS = new Map([
 const DISCORD_NOT_LINKED =
   "This Discord server is not linked to this OpenBot server now. Another OpenBot server of the user may answer there. Tell the user to open Marketplace, then Apps, then Discord, and to select Reconnect for this Discord server if this server must answer there.";
 
+const DISCORD_RELAY_REFUSED =
+  "OpenBot on this computer lost its Discord session with the OpenBot service, or is not connected to that service now. Discord calls go through that service, so Discord did not refuse this call, and the connection and place ids are not the cause. When the call was a post or a change, it can be done already: check the place before you do it again. OpenBot connects again by itself. When a Discord call fails again in a few minutes, tell the user that OpenBot on this computer cannot connect to its service, and that the computer must be online and signed in to OpenBot.";
+const DISCORD_RELAY_REFUSAL_CODES = new Set(["unauthorized", "unavailable"]);
+
 const POST_CHANGE_DISCORD_ONLY =
   "Only a Discord forum post or thread can be renamed, locked, closed, pinned or deleted. Use the connection of a Discord server.";
 
@@ -3127,6 +3133,7 @@ const POST_CHANGE_REFUSALS = new Map([
 const PASSING_DISCORD_CODES = new Set([
   "rate_limited",
   "discord_failed",
+  "unauthorized",
   "unavailable",
   "unreachable",
   "invalid_answer",
@@ -3254,6 +3261,7 @@ function refusal(failure: MessagingAdapterError, discordPermissions = DISCORD_PO
   if (local) return local;
   if (cause instanceof DiscordApiError && cause.code === "unknown_guild") return DISCORD_NOT_LINKED;
   if (cause instanceof DiscordApiError && cause.code === "forbidden") return discordForbidden(discordPermissions);
+  if (cause instanceof DiscordApiError && DISCORD_RELAY_REFUSAL_CODES.has(cause.code)) return DISCORD_RELAY_REFUSED;
   const relay =
     cause instanceof TelegramCallError ? TELEGRAM_RELAY_REFUSALS.get(`${cause.code} ${cause.message}`) : undefined;
   if (relay) return relay;
@@ -3264,12 +3272,6 @@ function refusal(failure: MessagingAdapterError, discordPermissions = DISCORD_PO
       ? cause.code
       : "no_answer";
   return `The platform refused the call: ${code}. Check the connection and place ids with openbot.messaging_list_places.`;
-}
-
-function roleName(name: string): string {
-  if (name.length <= MESSAGING_LIMITS.roleName) return name;
-  const cut = name.slice(0, MESSAGING_LIMITS.roleName);
-  return /[\uD800-\uDBFF]$/u.test(cut) ? cut.slice(0, -1) : cut;
 }
 
 function isQuietAnswer(answer: string): boolean {

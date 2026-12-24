@@ -388,6 +388,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "다시 시작",
   "settings.notch.idle.title": "대기 상태 아일랜드 표시",
   "settings.notch.idle.description": "활성 상태가 없을 때 OpenBot 로고와 인사말을 표시해요.",
+  "settings.notch.idle.descriptionNotch":
+    "활성 상태가 없을 때 OpenBot 로고와 인사말을 표시해요. 노치가 있는 디스플레이에서는 포인터를 노치로 옮기면 나타나요.",
   "settings.notch.displays.title": "추가 디스플레이에 표시",
   "settings.notch.displays.description": "연결된 외부 디스플레이에 Dynamic Island를 표시해요.",
   "settings.notch.haptics.title": "햅틱 피드백",
@@ -929,6 +931,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "키를 눌러 주세요",
   "settings.voice.talkKey.refused": "키를 하나 더 추가해 주세요",
   "settings.voice.talkKey.reset": "초기화",
+  "settings.voice.talkKey.typesNote":
+    "이 키는 텍스트를 입력해요. 커서가 텍스트 상자에 있으면 말하기를 시작하지 않아요. Ctrl 같은 키를 하나 더 추가하거나 초기화해 주세요.",
+  "settings.voice.talkKey.pressesNote":
+    "이 키는 텍스트를 입력하고 버튼을 눌러요. 커서가 텍스트 상자나 버튼에 있으면 말하기를 시작하지 않아요. Ctrl 같은 키를 하나 더 추가하거나 초기화해 주세요.",
   "settings.tab.keyboard.title": "키보드",
   "settings.tab.keyboard.description": "이 기기의 키보드 단축키를 변경합니다.",
   "settings.tab.readAloud.title": "소리 내어 읽기",

@@ -193,6 +193,7 @@ export const messages = {
   "mobile.agent.record.saveFailed": "无法保存更改。请重试。",
   "mobile.agent.record.testFailed": "无法开始测试运行。",
   "mobile.agent.record.memory": "记忆",
+  "mobile.agent.record.memoryTooLong": "请将记忆缩短到 {limit} 个字符以内，或拆分为多条记忆。更长的记忆不会保存。",
   "mobile.agent.record.deleteMemoryTitle": "要删除这条记忆吗？",
   "mobile.agent.record.deleteMemoryBody": "此记忆将被移除。",
   "mobile.agent.record.deleteMemory": "删除这条记忆",
@@ -366,6 +367,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "最大",
   "mobile.agent.runtime.effort.ultra": "超高",
   "mobile.agent.runtime.effort.persistent": "持续",
+  "mobile.agent.runtime.effortFixed": "{effort}（由 {provider} 固定）",
   "mobile.agent.runtime.loadingModels": "模型加载中…",
   "mobile.agent.runtime.noModels": "此服务商没有可用的模型。",
   "mobile.agent.runtime.searchModels": "搜索模型",
@@ -411,7 +413,12 @@ export const messages = {
   "mobile.agent.backupModels.intro": "如果 {model} 在 {name} 开始输出之前就用完了额度，{name} 会询问你要用哪个模型。",
   "mobile.agent.backupModels.introAutomatic":
     "如果 {model} 用完了额度或达到支出上限，{name} 会按顺序切换到第一个可用模型。如果 {model} 出现服务商错误，{name} 也可能会切换。",
+  "mobile.agent.backupModels.introLowUsage":
+    "当 {model} 的某个用量上限剩余不超过 {percent} 时，{name} 会用顺序中第一个可用的模型开始下一条消息。重置后会切换回 {model}。如果 {model} 因服务商错误而失败，{name} 也可能会切换。",
   "mobile.agent.backupModels.ask": "切换前询问",
+  "mobile.agent.backupModels.switchAt": "切换时机",
+  "mobile.agent.backupModels.switchAtLimit": "达到上限时",
+  "mobile.agent.backupModels.switchAtPercent": "剩余 {percent}",
   "mobile.agent.backupModels.order": "顺序",
   "mobile.agent.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
   "mobile.agent.backupModels.add": "添加备用模型",

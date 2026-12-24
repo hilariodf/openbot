@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "复制链接",
+  "chat.link.copyApp": "复制应用链接",
+  "chat.link.copied": "已复制链接",
+  "chat.link.copyFailed": "无法复制链接。",
+  "chat.link.noServer": "你不是这个聊天所在 OpenBot 服务器的成员。",
+  "chat.link.noAgent": "OpenBot 找不到这个智能体。它已被删除，或你无法查看。",
+  "chat.link.openFailed": "无法打开这个聊天。",
   "chat.activity.workingOnIt": "处理中…",
   "chat.activity.thinking": "思考中…",
   "chat.activity.connectingDots": "正在串联线索…",
@@ -228,6 +235,7 @@ export const messages = {
     "在 Windows 和 Linux 上，此智能体的备用模型不支持“仅工作区”。要使用它们，请在智能体设置中将权限改为“完全访问”，或添加来自 Claude 或 ChatGPT 的备用模型。",
   "chat.marker.marketplaceSuggestion": "建议了一个市场中的应用",
   "chat.marker.settingLink": "显示了一个设置",
+  "chat.marker.usageReading": "查看了用量",
   "chat.marker.dashboardPage": "显示了一个仪表板页面",
   "chat.marker.customWidgetCreated": "已创建主屏幕小组件 {name}。请在手机上打开 OpenBot 添加。",
   "chat.marker.customWidgetUpdated": "已更改主屏幕小组件 {name}。手机会显示此更改。",

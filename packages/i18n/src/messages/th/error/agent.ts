@@ -92,6 +92,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนเปลี่ยนผู้ให้บริการ",
   "error.agent.waitForTasksBeforeProviderChange": "งานของเอเจนต์นี้กำลังทำงานอยู่ รอให้งานเสร็จสิ้นหรือหยุดงานก่อนเปลี่ยนผู้ให้บริการ",
   "error.agent.waitBeforeClearContext": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนเริ่มแชทใหม่",
+  "error.agent.stopBeforeClearContext":
+    "เอเจนต์กำลังทำงาน หรือมีข้อความรออยู่ในคิว ให้หยุดเอเจนต์และลบข้อความที่รออยู่ หรือรอจนกว่าจะเสร็จ แล้วจึงเริ่มแชทใหม่",
   "error.agent.waitBeforeCompactContext": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนย่อบริบท",
   "error.agent.waitBeforeDeleteHistory": "รอให้รอบที่กำลังทำงานและคิวเสร็จสิ้นก่อนลบประวัติ",
   "error.agent.compactContextUnavailable": "เอเจนต์นี้ย่อบริบทตอนนี้ไม่ได้",
@@ -109,6 +111,8 @@ export const messages = {
   "error.agent.copyNameFailed": "OpenBot สร้างชื่อที่ไม่ซ้ำสำหรับสำเนาเอเจนต์ไม่สำเร็จ",
   "error.agent.endpointRemoved": "เอนด์พอยต์ที่เอเจนต์นี้ใช้ถูกนำออกแล้ว เลือกโมเดลอื่นให้เอเจนต์นี้",
   "error.agent.turnStalled": "{provider} หยุดตอบสนอง OpenBot จึงจบรอบนี้ ส่งข้อความอีกครั้ง หรือเลือกโมเดลอื่น",
+  "error.agent.endpointUnreachable":
+    "คอมพิวเตอร์ที่รันเอเจนต์นี้เชื่อมต่อกับ {provider} ไม่ได้ OpenBot จึงจบรอบนี้ ตรวจสอบว่า {provider} ทำงานอยู่และคอมพิวเตอร์นี้เข้าถึงได้ หรือเลือกโมเดลอื่น",
   "error.agent.stepStalled": "ขั้นตอน “{detail}” ไม่มีความคืบหน้าเป็นเวลานาน OpenBot จึงจบรอบนี้ ส่งข้อความอีกครั้ง",
   "error.agent.promptCancelled": "{provider} ยกเลิกข้อความนี้ก่อนที่จะเริ่ม ส่งข้อความอีกครั้ง",
   "error.agent.toolLoopStopped": "{provider} ทำขั้นตอนที่ล้มเหลวซ้ำหลายครั้ง OpenBot จึงหยุดรอบนี้ ส่งข้อความอีกครั้ง หรือเลือกโมเดลอื่น",
@@ -171,6 +175,13 @@ export const messages = {
   "error.agent.webSearchSignIn": "การค้นหาเว็บต้องลงชื่อเข้าใช้ Codex ด้วยบัญชี ChatGPT",
   "error.agent.webSearchBusy": "มีการค้นหาและคำถามข้างเคียงกำลังทำงานอยู่มากเกินไป ลองอีกครั้งในอีกสักครู่",
   "error.agent.webSearchFailed": "การค้นหาเว็บไม่เสร็จสิ้น ลองอีกครั้ง",
+  "error.agent.webSearchAccount":
+    "บัญชี {provider} นี้ใช้การค้นหาเว็บไม่ได้ ตรวจสอบแพ็กเกจของบัญชี หรือลงชื่อเข้าใช้ {provider} ด้วยบัญชีอื่น",
+  "error.agent.webSearchRefused":
+    "{provider} ปฏิเสธการค้นหาเว็บ บริการอาจบล็อกเครือข่ายนี้: บางบริการบล็อก VPN พร็อกซี หรือบางประเทศ บัญชีอาจไม่ได้รับอนุญาตให้ค้นหาด้วย ปิด VPN หรือใช้เครือข่ายอื่น แล้วค้นหาอีกครั้ง หากยังไม่สำเร็จ ให้ตรวจสอบบัญชี {provider}",
+  "error.agent.webSearchProviderBusy": "{provider} ไม่ว่างในขณะนี้ รอสักครู่ แล้วค้นหาอีกครั้ง",
+  "error.agent.webSearchOffline": "OpenBot เชื่อมต่อ {provider} เพื่อค้นหาเว็บไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วค้นหาอีกครั้ง",
+  "error.agent.webSearchUnavailable": "{provider} ค้นหาเว็บไม่สำเร็จ",
   "error.agent.busyMessageModeLocalOnly": "ตั้งค่าสิ่งที่ข้อความจะทำขณะเอเจนต์ทำงานได้เฉพาะบนคอมพิวเตอร์ที่เรียกใช้เอเจนต์เท่านั้น",
   "error.agent.backupModelsLocalOnly": "ตั้งค่าโมเดลสำรองได้เฉพาะบนคอมพิวเตอร์ที่เรียกใช้เอเจนต์เท่านั้น",
   "error.agent.backupModelsAtLimit":
@@ -189,6 +200,8 @@ export const messages = {
   "error.agent.lowMemory":
     "เซิร์ฟเวอร์นี้มีหน่วยความจำเหลือน้อย ข้อความของคุณจะรอในคิวและเริ่มเมื่อมีหน่วยความจำว่าง แพ็กเกจที่ใหญ่กว่าจะให้หน่วยความจำแก่เซิร์ฟเวอร์มากขึ้น",
   "error.agent.lowMemoryServer": "เซิร์ฟเวอร์นี้มีหน่วยความจำเหลือน้อย ข้อความของคุณจะรอในคิวและเริ่มเมื่อมีหน่วยความจำว่าง",
+  "error.agent.lowMemoryComputer":
+    "คอมพิวเตอร์นี้มีหน่วยความจำเหลือน้อย ข้อความของคุณจะรอในคิวและเริ่มเมื่อมีหน่วยความจำว่าง ปิดแอปที่ไม่ได้ใช้เพื่อเพิ่มหน่วยความจำ",
   "error.agent.workspaceOnlyToolMissing":
     "“เฉพาะเวิร์กสเปซ” ต้องใช้ {tool} ซึ่ง OpenBot ไม่พบ ติดตั้งเครื่องมือนี้ หรือเลือก “เข้าถึงเต็มรูปแบบ” ในการตั้งค่าเอเจนต์",
   "error.agent.codexSandboxUnavailable":

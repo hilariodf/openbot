@@ -95,6 +95,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "انتظر انتهاء الدور النشط وقائمة الانتظار قبل تغيير المزوّد.",
   "error.agent.waitForTasksBeforeProviderChange": "تعمل مهام لهذا الوكيل. انتظر انتهاءها، أو أوقفها، قبل تغيير المزوّد.",
   "error.agent.waitBeforeClearContext": "انتظر انتهاء الدور النشط وقائمة الانتظار قبل بدء دردشة جديدة.",
+  "error.agent.stopBeforeClearContext":
+    "الوكيل يعمل الآن، أو توجد رسائل تنتظر في قائمة الانتظار. أوقف الوكيل واحذف الرسائل المنتظرة، أو انتظر حتى ينتهي. ثم ابدأ دردشة جديدة.",
   "error.agent.waitBeforeCompactContext": "انتظر انتهاء الدور النشط وقائمة الانتظار قبل ضغط السياق.",
   "error.agent.waitBeforeDeleteHistory": "انتظر انتهاء الدور النشط وقائمة الانتظار قبل حذف السجل.",
   "error.agent.compactContextUnavailable": "لا يستطيع هذا الوكيل ضغط سياقه الآن.",
@@ -114,6 +116,8 @@ export const messages = {
   "error.agent.endpointRemoved": "أُزيلت نقطة النهاية التي استخدمها هذا الوكيل. اختر نموذجًا آخر له.",
   "error.agent.turnStalled":
     "توقّف {provider} عن الاستجابة، لذا أنهى OpenBot هذا الدور. أرسل الرسالة مرة أخرى، أو اختر نموذجًا آخر.",
+  "error.agent.endpointUnreachable":
+    "لا يستطيع الكمبيوتر الذي يشغّل هذا الوكيل الاتصال بـ {provider}، لذا أنهى OpenBot هذا الدور. تأكّد من أن {provider} يعمل وأن هذا الكمبيوتر يستطيع الوصول إليه، أو اختر نموذجًا آخر.",
   "error.agent.stepStalled":
     "لم تُظهر الخطوة «{detail}» أي تقدّم لمدة طويلة، لذا أنهى OpenBot هذا الدور. أرسل الرسالة مرة أخرى.",
   "error.agent.promptCancelled": "ألغى {provider} هذه الرسالة قبل أن تبدأ. أرسل الرسالة مرة أخرى.",
@@ -182,6 +186,14 @@ export const messages = {
   "error.agent.webSearchSignIn": "يحتاج البحث في الويب إلى تسجيل الدخول إلى Codex بحساب ChatGPT.",
   "error.agent.webSearchBusy": "تعمل عمليات بحث وأسئلة جانبية كثيرة جدًا. حاول مرة أخرى بعد قليل.",
   "error.agent.webSearchFailed": "لم يكتمل البحث في الويب. حاول مرة أخرى.",
+  "error.agent.webSearchAccount":
+    "لا يمكن لحساب {provider} هذا استخدام البحث في الويب. تحقق من خطته، أو سجّل الدخول إلى {provider} بحساب آخر.",
+  "error.agent.webSearchRefused":
+    "رفض {provider} البحث في الويب. قد يحظر هذه الشبكة: بعض الخدمات تحظر شبكات VPN أو الخوادم الوكيلة أو بعض البلدان. وقد لا يُسمح للحساب بالبحث أيضًا. أوقف VPN أو استخدم شبكة أخرى، ثم ابحث مرة أخرى. إذا فشل البحث مجددًا، فتحقق من حساب {provider}.",
+  "error.agent.webSearchProviderBusy": "{provider} مشغول. انتظر بضع دقائق، ثم ابحث مرة أخرى.",
+  "error.agent.webSearchOffline":
+    "تعذّر على OpenBot الاتصال بـ {provider} للبحث في الويب. تحقق من الاتصال بالإنترنت، ثم ابحث مرة أخرى.",
+  "error.agent.webSearchUnavailable": "تعذّر على {provider} إجراء البحث في الويب.",
   "error.agent.busyMessageModeLocalOnly":
     "لا يمكن تحديد ما تفعله الرسائل أثناء عمل الوكيل إلا على الحاسوب الذي يشغّل الوكيل.",
   "error.agent.backupModelsLocalOnly": "لا يمكن تعيين النماذج الاحتياطية إلا على الحاسوب الذي يشغّل الوكيل.",
@@ -202,6 +214,8 @@ export const messages = {
   "error.agent.lowMemory":
     "ذاكرة هذا الخادم منخفضة. تنتظر رسالتك في قائمة الانتظار وتبدأ عند توفر الذاكرة. تمنح الخطة الأكبر الخادمَ ذاكرة أكثر.",
   "error.agent.lowMemoryServer": "ذاكرة هذا الخادم منخفضة. تنتظر رسالتك في قائمة الانتظار وتبدأ عند توفر الذاكرة.",
+  "error.agent.lowMemoryComputer":
+    "ذاكرة هذا الحاسوب منخفضة. تنتظر رسالتك في قائمة الانتظار وتبدأ عند توفر الذاكرة. أغلق التطبيقات التي لا تستخدمها لتحرير الذاكرة.",
   "error.agent.workspaceOnlyToolMissing":
     "يحتاج خيار «مساحة العمل فقط» إلى {tool}، ولم يجده OpenBot. ثبّته، أو اختر الوصول الكامل في إعدادات الوكيل.",
   "error.agent.codexSandboxUnavailable":

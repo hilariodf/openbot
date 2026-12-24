@@ -72,6 +72,23 @@ function piEndpoint(endpoint: CustomProviderConfig): Pick<EndpointPayload, "api"
   };
 }
 
+const COMMAND_CODE_SESSION_HEADER = "CommandCode-Session-Id";
+const SESSION_ID_PLACEHOLDER = "openbot-session-id";
+
+function needsCommandCodeSession(endpoint: CustomProviderConfig): boolean {
+  const host = URL.parse(endpoint.baseUrl)?.hostname ?? "";
+  if (host !== "commandcode.ai" && !host.endsWith(".commandcode.ai")) return false;
+  const name = COMMAND_CODE_SESSION_HEADER.toLowerCase();
+  return !endpoint.headers.some((header) => header.name.toLowerCase() === name);
+}
+
+function requestHeaders(endpoint: CustomProviderConfig): Readonly<Record<string, string>> {
+  return {
+    ...Object.fromEntries(endpoint.headers.map((header) => [header.name, header.value])),
+    ...(needsCommandCodeSession(endpoint) ? { [COMMAND_CODE_SESSION_HEADER]: SESSION_ID_PLACEHOLDER } : {}),
+  };
+}
+
 interface PiModelPayload {
   readonly id: string;
   readonly name: string;
@@ -157,6 +174,13 @@ function loadInSubagents(pi, extensionPath) {
   });
 }
 
+function sendSessionId(pi) {
+  pi.on("before_provider_headers", (event, ctx) => {
+    if (event.headers["${COMMAND_CODE_SESSION_HEADER}"] === "${SESSION_ID_PLACEHOLDER}")
+      event.headers["${COMMAND_CODE_SESSION_HEADER}"] = ctx.sessionManager.getSessionId();
+  });
+}
+
 export default function (pi) {
   const extensionPath = ownPath();
   const slot = Symbol.for("openbot.pi.customEndpoints");
@@ -164,6 +188,7 @@ export default function (pi) {
   const payload = globalThis[slot];
   if (!payload) return;
   loadInSubagents(pi, extensionPath);
+  sendSessionId(pi);
   const literal = (value) => value.replaceAll("$", "$$$$").replace(/^!/, "$$!");
   for (const endpoint of JSON.parse(payload)) {
     pi.registerProvider(endpoint.id, {
@@ -198,7 +223,7 @@ function payload(endpoint: CustomProviderConfig): EndpointPayload {
     ...piApi,
     apiKey: endpoint.apiKey,
     authHeader: piApi.api === "openai-completions" && Boolean(endpoint.apiKey),
-    headers: Object.fromEntries(endpoint.headers.map((header) => [header.name, header.value])),
+    headers: requestHeaders(endpoint),
     models: endpoint.models.map((model) => {
       const contextWindow = model.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
       return {

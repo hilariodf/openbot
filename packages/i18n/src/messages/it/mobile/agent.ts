@@ -203,6 +203,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Salvataggio delle modifiche non riuscito. Prova di nuovo.",
   "mobile.agent.record.testFailed": "Impossibile avviare l’esecuzione di prova.",
   "mobile.agent.record.memory": "Memoria",
+  "mobile.agent.record.memoryTooLong":
+    "Accorcia la memoria a {limit} caratteri o dividila in più memorie. Una memoria più lunga non viene salvata.",
   "mobile.agent.record.deleteMemoryTitle": "Vuoi eliminare la memoria?",
   "mobile.agent.record.deleteMemoryBody": "La memoria sarà rimossa.",
   "mobile.agent.record.deleteMemory": "Elimina la memoria",
@@ -389,6 +391,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Massimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Persistente",
+  "mobile.agent.runtime.effortFixed": "{effort}, fissato da {provider}",
   "mobile.agent.runtime.loadingModels": "Sto caricando i modelli…",
   "mobile.agent.runtime.noModels": "Per questo provider non ci sono modelli disponibili.",
   "mobile.agent.runtime.searchModels": "Cerca modelli",
@@ -438,7 +441,12 @@ export const messages = {
     "Quando {model} raggiunge il limite di utilizzo prima che {name} inizi a scrivere, {name} ti chiede quale modello usare.",
   "mobile.agent.backupModels.introAutomatic":
     "Quando {model} raggiunge il limite di utilizzo o di spesa, {name} passa al primo modello disponibile nell'ordine. {name} può cambiare modello anche quando {model} fallisce per un errore del provider.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Quando a {model} resta {percent} o meno di un limite di utilizzo, {name} inizia il messaggio successivo con il primo modello disponibile nell'ordine. Torna a {model} dopo il ripristino. {name} può cambiare modello anche quando {model} fallisce per un errore del provider.",
   "mobile.agent.backupModels.ask": "Chiedi prima di cambiare",
+  "mobile.agent.backupModels.switchAt": "Cambia a",
+  "mobile.agent.backupModels.switchAtLimit": "Al limite",
+  "mobile.agent.backupModels.switchAtPercent": "{percent} rimasto",
   "mobile.agent.backupModels.order": "Ordine",
   "mobile.agent.backupModels.empty": "Nessun ordine impostato. {name} propone ogni modello disponibile.",
   "mobile.agent.backupModels.add": "Aggiungi modello di riserva",

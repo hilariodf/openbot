@@ -299,9 +299,198 @@ desktop point over no window, or over an OpenBot window, takes the rim down, as 
 names its window only by `app` or `window` title, because only the driver resolves it. When the agent names
 nothing, as with the driver's `browser_*`
 tools, which name only a tab, the rim stays on the window that it marked before, while the driver
-session is live. When the agent has named no window yet, no rim shows. OpenBot never marks the
+session is live. The session tools do not keep it there, and a successful `end_session` takes it
+down (see [One session for each agent](#one-session-for-each-agent)). When the agent has named no
+window yet, no rim shows. OpenBot never marks the
 front window as a guess: on a shared desktop that is often the user's own window, also on another
 display (#17288).
+
+### App Studio tests
+
+App Studio keeps each project in its own workspace. The desktop and web clients show the
+project in **App Studio**. They keep the selected agent and the project separate.
+The host uses the same workspace and conversation services for both. The project keeps its
+message history and model when the user changes projects.
+
+The four pictures on the start page open finished apps. Each one is one HTML file in
+`src/backend/agent/studio-starters/`. The create request has an optional `starter` with the app
+and the language. The host puts the words of that language in the file, writes it as `index.html`
+in the new workspace, and starts no AI turn. Sunset Racer and Rocket Timer are 3D: their file has the
+tag of the 3D library, so the host writes it as `game.html` and builds `index.html` from it at once
+(see [3D browser games](#3d-browser-games)). They stay Three.js pages on each host, also on one with Godot. The words are the `starterApp.*` keys of
+`@openbot/i18n`. The next request of the user changes this file. The card pictures and their
+short motion pictures are in `packages/ui/src/assets/game-studio/starter-*.webp`. Make them
+again when the look of a starter changes.
+
+The pane, the history and the app window show an app with `standalone` of `ChatVisual`. The page then
+gets no OpenBot theme and no base styles, so it looks the same as its shared copy.
+
+The host saves app files in a private Git repository per project under
+`<userData>/app-studio-history/<agentId>.git`. It uses the bundled Git library. It does
+not need an account or a Git installation. It leaves the workspace's Git settings, index,
+hooks and branches alone. Closing a tab keeps the repository. Permanent project deletion
+removes it.
+
+Before each request in the project chat, the host saves any changes made outside the chat.
+After a successful request, a worker saves the new tree if it changed. It includes app
+source, settings and assets up to 128 MiB per file. It skips links, hidden files, excluded
+folders, files that match ignore rules, and build output. A failed
+save does not change the working files or stop the chat.
+
+**History** lists saved versions in pages of 40. The host can save changes made outside
+the chat when an editor opens History. Each version can refer to a message ID. The client
+uses the visible conversation to show the request. The host does not copy chat text into
+Git. The list takes the place of the chat. An earlier version opens in a separate sandbox
+above the current app, which keeps its state. The current version is the app itself.
+
+The desktop uses `game-studio:history`. Joined clients use `POST /v1/studio-history` only
+when the host offers `studio-history-v1`. Viewing requires project view access. Restoring
+requires chat access. A restore only accepts a version from this project's history.
+The host checks that the current version and files still match. If they changed, the
+client reloads the list. A restore waits for saves and cannot start during a turn.
+It writes the selected files and advances the project history to a
+new version. Undo restores the previous version in the same way. An interrupted restore
+leaves a marker so that the next history operation can recover the files.
+
+When the user asks about an earlier version, `openbot.previous_game_file` gives the assistant
+a temporary copy of one file from the same project. It checks the current folder restrictions
+and ignore rules. The assistant can use that copy to make the requested edit. The host
+removes the copy when the request ends. Run `bun scripts/studio-history-e2e.ts` to check
+the stored versions, isolation, recovery, and cleanup. The check uses Git to verify the result.
+
+Run `bun scripts/app-studio-projects-e2e.ts --storybook=<url>` with the URL that Storybook
+shows. The test checks the app list, project selection, separate drafts, voice input, a late reply to
+project creation, version previews, restore, undo, rename, delete
+and the controls in a narrow window.
+
+An App Studio agent can call `openbot.playtest_game` in response to a user in its project.
+A channel, a linked chat app or a scheduled run cannot start a test. The tool uses the current
+agent's workspace. The caller cannot supply a path, a URL, a script or a command.
+
+The host builds a Godot project first, then reads `index.html`. Each test uses a new hidden window in an in-memory
+session. The window has no preload. It blocks external requests, navigation, downloads,
+popups and permission requests. The tool sends input only to that window. It returns the
+app image before and after the inputs, the visible text and canvas labels at each step,
+and up to 12 warnings or errors. A cancelled test releases the window. Run
+`bun scripts/browser-game-playtest-e2e.ts` to check this path.
+
+### App Studio app window
+
+On the desktop, the user can open the running app in its own window. `openGameWindow` in
+`src/main/main-window.ts` owns the window, with one window for each server and agent. It has the same
+sandbox, navigation policy and preload as the chat window, and the renderer shows only the app
+(`src/renderer/src/features/game-studio/GameWindow.tsx`). This window can call the App Studio IPC
+channels; the other secondary windows cannot.
+
+The app runs in one place only. The preview stops before the window opens, and it can run again
+after the window is closed. The app starts again after each move. When the window closes, the main
+process releases the preview pages that the window loaded. The window closes when the main window
+closes, or when its project or joined server is removed. The web client has no app window and keeps
+**Full screen**.
+
+### App Studio games with Godot
+
+On a desktop host, a new App Studio game is a Godot 4.8 project (`project.godot`, scenes and
+GDScript). A hosted server, a server in headless mode and an unsupported processor make browser games:
+a 2D game is one `index.html`, and a 3D game uses Three.js (see
+[3D browser games](#3d-browser-games)). An existing web game stays a web game.
+An app that is not a game, such as a timer or a quiz, is one `index.html` on every host.
+
+`GameEngine` (`src/main/game-engine.ts`) downloads the editor and the web templates from the Godot
+release on GitHub into `<userData>/game-engine/<version>` and compares each file with a pinned
+checksum. The templates are one 1.3 GB archive, so it requests only the byte range of the part that
+it needs. During a turn, the host looks every 2 seconds for `project.godot` and starts the download
+in the background when it is there, so an app that is not a game never gets the engine. A stopped download
+keeps its partial file and continues from the same byte. Storage > Clean up removes the engine, and
+the next game downloads it again. To change the engine version, update the
+addresses, offsets and checksums in `game-engine-files.ts`.
+
+`GameBuilder` (`src/main/game-builder.ts`) copies the project to a temporary folder, runs the engine
+without a window and with a private home folder, and writes the result to `index.html`. The page holds
+the game data (at most 24 MB) and loads the engine from `openbot-game-engine://engine`, a read-only
+scheme that serves only the four engine files. The build runs before each test and after each
+completed turn, before the version is saved. A build with the same source files is skipped. The page
+runs in the same sandbox as a web game. The private test uses the debug engine, so script errors
+reach the agent.
+
+`GameEngineStatus` holds the last problem of each game: `offline` (the download has no connection),
+`space` (the disk is full) or `broken` (the project does not build). When a build fails, the older
+`index.html` stays, so the user can play the version before the change. App Studio shows the problem
+in plain words with one button: **Try again** starts the build again, and **Fix it** sends a repair
+request to the agent. App Studio also builds the open project once when it opens, and again when the
+computer is online after an `offline` problem. `gameStudio.build` is local only, because it uses the
+engine and the files of this computer. A joined desktop host builds its games after each turn.
+
+A joined desktop client plays a Godot game with its own engine download. The web client has no
+engine file, because the file is 32 MB and one asset of the web client can be at most 25 MiB. It
+changes the engine address in the page to `https://play.openbot.site/_openbot/game-engine/4.8/boot.js`
+(`browserGamePage`), so it needs the engine files of the site router. While they are not there, and on
+the phone, the page shows a message.
+
+A game page can be at most 24 MB (`PAGE_FILE_LIMIT`), which is about 16 MB of pictures, sounds and
+3D models. A shared game can be at most 10 MB, about 6 MB of them. Each saved version of a Godot game
+keeps its whole page. On a joined server, the page of an old version crosses the Team API as a file,
+so a client can preview each version up to the 24 MB limit.
+
+**Save to my computer** writes an app to Downloads on this computer. It is local only, because the
+result is a file and a program for the computer in front of the user. The Mac app has an ad-hoc
+signature, so macOS shows a warning when another person opens a downloaded copy.
+
+Run `bun scripts/browser-godot-game-e2e.ts` to check the download, the build, the test and the saved app.
+
+### 3D browser games
+
+A host without the Godot engine makes 3D games with Three.js r187, and each host uses it for the 3D
+starter apps. The agent writes `game.html`, its
+scripts in `parts/` and its files in `art/`. The page has the tag
+`<script src="openbot-three.js"></script>`. `threeGameBuild` (`src/main/three-game-builder.ts`) replaces
+this tag with the library and with `ART`, an object that has the data address of each file in `art/`,
+and writes one `index.html`. Thus each client plays, saves and shares the game as a 2D browser game, and
+an older client needs no change. The agent never reads or writes the library.
+
+The build runs where the Godot build runs: before each test and after each completed turn. It takes some
+milliseconds and needs no download. The library adds about 0.8 MB to the page. A page that did not
+change is not written again. A missing script or too much art stops the build with a reason, and the
+older `index.html` stays. The library is one line, and each script keeps its name through
+`sourceURL`, so an error in the private test names the file and the line that the agent wrote.
+
+`threeGameLibrary` (`scripts/three-game-library-vite-plugin.ts`) bundles `tools/app-studio/three-library.js`
+into `three-game-library.js` next to the main process. This entry file lists the add-ons that a game
+can use. To change the version, change `three` in `package.json` and `THREE_LIBRARY` in
+`src/backend/agent/developer-instructions.ts`. The scripts and files in the page are base64, so the secret
+check before a share decodes them first.
+
+A hosted server draws WebGL on the processor, so a test of a 3D page has 45 seconds and not 20. On an
+Apple M4 Pro with processor graphics, a finished 3D game made 2 frames each second at 1280 by 720 and 10
+at 480 by 270. The instructions tell the agent to test small there and not to simplify the game.
+
+Run `bun scripts/browser-three-game-e2e.ts` to check the build, the test, the errors and the share check.
+On Linux, `OPENBOT_THREE_TEST_SOFTWARE=1` runs it with the graphics switches of a server.
+
+### Share an App Studio app
+
+**Share with friends** publishes the app with the hosted sites of the account service
+(`StudioGameSharing` in `src/main/studio-game-sharing.ts`). The address has the app name and a random
+part, and search engines are told not to list it. Anyone who has the link can open it. The limits, the
+30-day period, the report page and the operator block are those of a hosted site. **Update**
+publishes the app again and starts a new period. **Stop sharing** deletes the site.
+
+Only the finished page is published, never the project folder or the chat. Before that, the host
+checks the page, with the files that are embedded in it, for a known key format or a saved secret, and
+refuses to share when it finds one. For a Godot game it also checks the text files of the project. A plain password that is not saved in OpenBot is not found.
+The host keeps the site and a hash of the published page of each shared app in `openbot-shared-games-v1.json`,
+so the dialog can say that friends still see an older version. A server move does not copy this file.
+**Make this a new server** clears it: the old links belong to the old server, and they stop at their
+end date.
+
+A shared Godot game loads the engine from `/_openbot/game-engine/<version>/` on its own host name.
+The site router reads these files from the site bucket. `bun run sites:engine` uploads them; see
+[the site router](../../apps/site-router/README.md#game-engine-files).
+
+The desktop uses `game-studio:share`. Joined clients use `POST /v1/studio-share` when the host offers
+`studio-share-v1`. All three actions require chat access to the project. Run
+`bun scripts/studio-share-e2e.ts --api=<url> --godot-game=<folder>` against a local account service to
+check them.
 
 ### Signed-in Chrome profiles
 
@@ -355,7 +544,16 @@ in the test window. The report is `.openbot-build/computer-use-chrome/report.jso
 Each agent gets its own MCP configuration (`mcpServerConfig(agentId)`) and its own tap socket
 (`tap-<first 12 hex of sha256(agentId)>.sock`), so the tap knows which agent sends each call.
 `computerUseSessions()` lists the agents with a call in the past 60 s. `onComputerUseSessionsChanged`
-tells the listeners when an agent starts or ends a session.
+tells the listeners when an agent starts or ends a session. The session tools (`start_session`,
+`end_session`, `get_session` and `list_sessions`) do not count as calls: an agent that checks whether its session
+ended must not keep its rim and its tray item for 60 s more (#35572). When the driver answers an
+agent's `end_session` with success, the tap clears that agent's activity at once, as the tray's stop
+does. The agent stays active only when another of its driver sessions, in the
+past 60 s, controlled the desktop or a browser tab, or named a window. A read in the session with no name
+of the same connection does not count: agents mix such reads with calls that have a name. The rim then
+goes to the window of the other session. Each rim keeps the key of the session that named its window
+(`sessionKey`), so it never stays on a window that only the ended session named. A call that the driver
+refuses because its session ended has the same effect as `end_session`. A later call shows the rim again.
 
 `chooseTargets` gives one rim and one cursor to each active session, newest first, up to
 `COMPUTER_USE_HIGHLIGHT_LIMIT` (8). It reads `list_windows` once for all sessions, so 100 agents
@@ -557,6 +755,22 @@ mirroir-mcp 50 ms for the same reason. A longer hold also suits an `NSButton` tr
 the driver's own note says can miss a shorter one. When a driver release fixes the window routes,
 the rule can go.
 
+### Windows clicks with no window picture
+
+A pixel step of `run_steps` needs a picture of its window. When the session has none, the driver
+refuses the step and then reads that window by itself, with the full accessibility tree
+(`Recovery::after` in the driver's `batch_tools.rs`, 0.73.7 to 0.85.0). On Windows, one call asks the
+app for the whole tree, and an old app can stop responding to it (#37749, upstream trycua/cua#10233).
+
+So on Windows the tap keeps, for each driver session, the windows whose last read returned a picture.
+It adds `observe: { include_accessibility_tree: false, include_screenshot: true }` to a `run_steps`
+call that points at another window by `window_id`. The driver then returns only the picture that the
+step needs. The tap does not change a call that has its own `observe`, or a step that is not input or
+that finds or checks an element. When the tap is wrong, as after a `run_script` that took the
+picture, the agent gets one more picture. A read that the agent asks for does not change. When a
+pinned driver takes only a picture here, the rewrite can go. Check it with
+`bun scripts/computer-use-locked-screen-e2e.ts`.
+
 ### Pictures while Windows is locked
 
 On Windows, the driver copies the area of a window from the screen when it cannot capture the window
@@ -606,21 +820,31 @@ background: the dark color of the app (`#1a1a1a`) with the OpenBot logo (`deskto
 the lilac logo with a light name from `@openbot/brand`) in the center, at each display size. Without
 `hsetroot`, the white root stays, because a dark screen with no logo looks like no video.
 
+The script also starts a panel (`tint2`, with the settings in `desktop/tint2/openbot-panelrc`): a 32 px
+bar at the bottom with the buttons Terminal and Files and the open windows. Without it, users read the
+dark screen with the logo as a connection that did not finish. The panel reserves its space, so a
+maximized window ends above it. It is below all windows, so a window that asks for the size of the full
+display covers it and loses no pixels. A click on a window in the panel focuses and raises that window, and
+shows it again when its program minimized it. No panel action minimizes or closes a window. A button
+shows only when its program is installed. `tint2` is in `optional-packages.txt`: without it, the display
+has no panel, and the menu below stays. Agents see the panel in their screenshots and can click it. The
+panel does not start on a boat hosted server, whose desktop has its own.
+
 Windows get title bars, and a click focuses and raises a window. A right-click on the empty screen or
 on a title bar opens a menu: Terminal (`lxterminal`), Files (`pcmanfm`) and the open windows. A
 maximized window thus does not hide the menu. Openbox takes only Alt+Tab, Alt+Shift+Tab and Alt+F4;
 all other keys and mouse actions go to the window, so Computer Use input arrives as before. The
 configuration has one desktop and no iconify action, so nothing moves the windows of an agent out of
-view. The script starts Openbox again when it stops, and exits when the display stops or when
-Openbox fails 5 times in a row. When the `openbox` package is missing, it does nothing, so a server
-with the old package list keeps the bare display.
+view. The script starts Openbox and the panel again when they stop. For each of them, it ends when the
+display stops or after 5 failures in a row. When the `openbox` package is missing, it starts neither, so
+a server with the old package list keeps the bare display.
 
 Programs from the menu run as the service user, as the agents do, so the Terminal item gives a shell
 as that user. Remote control of a computer gives this control on a desktop host too, and only the
 roles that the owner permits in Server settings › Remote desktop can use input on the display.
-Openbox and the menu programs get the OOM value (500) and the nice value (10) of agent processes, so
-a build in that terminal does not take memory or CPU from main. The menu labels are in the Openbox
-configuration and are not translated.
+Openbox, the panel and their programs get the OOM value (500) and the nice value (10) of agent processes, so
+a build in that terminal does not take memory or CPU from main. The labels of the menu and the panel are
+in their configuration files and are not translated.
 
 A boat hosted server names its desktop `:0`, and OpenBot
 runs on an Xvfb display. Electron keeps its own `DISPLAY`: the built-in browser draws its tabs in

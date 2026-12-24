@@ -352,7 +352,7 @@ export const messages = {
   "mobile.chat.sideQuestion.send": "Nebenfrage senden",
   "mobile.chat.sideQuestion.emptyTitle": "Frage zu diesem Chat",
   "mobile.chat.sideQuestion.emptyBody":
-    "{name} liest diesen Chat, um zu antworten. Nichts von hier gelangt in den Chat.",
+    "{name} liest diesen Chat, um zu antworten. Nichts von hier gelangt in den Chat. Diese Fragen und Antworten sind nur vorübergehend, OpenBot speichert sie nicht.",
   "mobile.chat.sideQuestion.error": "Der Agent hat nicht geantwortet. Deine Frage steht wieder im Feld unten.",
   "mobile.chat.sideQuestion.delete": "Nebenfrage löschen",
   "mobile.chat.sideQuestion.deleteTitle": "Diese Nebenfrage löschen?",
@@ -895,6 +895,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Rückgängig",
   "mobile.chat.appSuggestion.notAllowed": "Nur der Serverbesitzer oder ein Admin kann {name} verbinden.",
   "mobile.chat.appSuggestion.unavailable": "Dieser Server kann {name} nicht verbinden.",
+  "mobile.chat.appSuggestion.needsMac": "{name} funktioniert nur auf einem Mac, auf dem OpenBot läuft.",
   "mobile.chat.mcpSignIn.signInNamed": "Bei {name} anmelden",
   "mobile.chat.mcpSignIn.signedIn": "Angemeldet",
   "mobile.chat.skillSuggestion.saveNamed": "{name} als Fähigkeit speichern",

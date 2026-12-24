@@ -97,6 +97,9 @@ export const messages = {
   "workflow.node.result.title": "Wynik",
   "workflow.node.result.copy": "Kopiuj wynik",
   "workflow.node.result.empty": "Brak danych wyjściowych",
+  "workflow.node.startWait.retry": "{provider} się nie uruchomił. OpenBot spróbuje ponownie o {time}.",
+  "workflow.node.startWait.notReady":
+    "{provider} nie jest gotowy. Ten krok zacznie się, gdy {provider} będzie gotowy. Aby to sprawdzić, otwórz Dostawcy na komputerze, na którym działa OpenBot.",
   "workflow.node.result.inputShortened": "Dane wejściowe były za długie. Ten krok nie dostał ich w całości.",
   "workflow.node.result.yes": "Tak",
   "workflow.node.result.no": "Nie",

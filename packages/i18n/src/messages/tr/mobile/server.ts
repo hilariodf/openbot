@@ -684,6 +684,12 @@ export const messages = {
   "mobile.server.settings.memoryReviewOff": "Kapalı",
   "mobile.server.settings.memoryReviewTurns": { one: "Her {count} turda", other: "Her {count} turda" },
   "mobile.server.settings.memoryReviewLoadFailed": "Bellek incelemesi ayarı yüklenemedi.",
+  "mobile.server.settings.skillLimit": "Ajan başına beceri",
+  "mobile.server.settings.skillLimitDescription": "Bu sunucudaki her ajanın sahip olabileceği beceri sayısı.",
+  "mobile.server.settings.skillLimitLoadFailed": "Bu sunucunun beceri sınırı yüklenemedi.",
+  "mobile.server.settings.skillLimitSaveFailed": "Beceri sınırı kaydedilemedi. Tekrar deneyin.",
+  "mobile.server.settings.skillLimitUnsupported":
+    "Beceri sınırını burada değiştirmek için bu sunucudaki OpenBot'u güncelleyin.",
   "mobile.server.settings.skillLearning": "Beceri öğrenme",
   "mobile.server.settings.skillLearningDescription":
     "Bu sunucudaki ajanların öğrendiklerini beceri olarak kaydedip kaydetmeyeceği.",
@@ -1482,7 +1488,7 @@ export const messages = {
     "Ya da bir Anthropic API anahtarı kullanın. Claude planı olmadan çalışır. Anthropic her isteği anahtara faturalandırır.",
   "mobile.server.providers.claudePlanHint": "Claude girişi için Claude Code içeren bir Claude planı gerekir.",
   "mobile.server.providers.museKeyInUse":
-    "Muse oturum açmanızı değil, bu anahtarı kullanır. Oturum açmanızı kullanmak için anahtarı kaldırın.",
+    "Muse Code oturum açmanızı değil, bu anahtarı kullanır. Oturum açmanızı kullanmak için anahtarı kaldırın.",
   "mobile.server.providers.sectionUse": "Kullanım",
   "mobile.server.providers.useProvider": "{name} kullan",
   "mobile.server.providers.turnOnToUse": "Kullanmak için {name} sağlayıcısını açın.",
@@ -1496,6 +1502,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "Ajan güncellenemedi",
   "mobile.server.acpRegistry.removeFailedTitle": "Çalışma zamanı kaldırılamadı",
   "mobile.server.acpRegistry.cancelFailedTitle": "Kurulum iptal edilemedi",
+  "mobile.server.customProviders.tooManyModels":
+    "Bir uç noktada en fazla {max} model olabilir. Bunu düzenleyin ve ihtiyacınız olmayan modelleri kaldırın.",
   "mobile.server.customProviders.removeFailedTitle": "Uç nokta kaldırılamadı",
   "mobile.server.customProviders.unreadableUnnamed": "Adsız uç nokta",
   "mobile.server.customProviders.unreadable":
@@ -1528,7 +1536,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "Sunucu bu komutu sunucunun bilgisayarında başlatır.",
   "mobile.server.mcp.httpDescription": "Her sağlayıcı bir HTTP MCP sunucusunu kullanabilir.",
   "mobile.server.mcp.providerLimit":
-    "Yalnızca Claude ve Codex: çalışma dizini olan bir sunucu diğer sağlayıcılara verilmez.",
+    "Bazı sağlayıcılar bu sunucuyu almaz, çünkü onu bir çalışma dizininde başlatamazlar.",
   "mobile.server.mcp.command": "Komut",
   "mobile.server.mcp.commandHint": "Yalnızca program. Sonraki her kelimeyi Argümanlar alanına yazın.",
   "mobile.server.mcp.arguments": "Argümanlar",
@@ -1662,6 +1670,8 @@ export const messages = {
   "mobile.server.planLimits.window.total": "Toplam",
   "mobile.server.planLimits.window.cursorModels": "Cursor modelleri",
   "mobile.server.planLimits.window.otherModels": "Diğer modeller",
+  "mobile.server.planLimits.money.balance": "Bakiye",
+  "mobile.server.planLimits.money.spentThisMonth": "Bu ay harcanan",
   "mobile.server.settings.updates": "Güncellemeler",
   "mobile.server.settings.updateAvailable": "Güncelleme var",
   "mobile.server.route.updates": "Güncellemeler",

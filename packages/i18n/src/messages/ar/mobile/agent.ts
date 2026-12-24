@@ -209,6 +209,7 @@ export const messages = {
   "mobile.agent.record.saveFailed": "تعذّر حفظ التغييرات. حاول مرة أخرى.",
   "mobile.agent.record.testFailed": "تعذّر بدء التشغيل التجريبي.",
   "mobile.agent.record.memory": "الذكرى",
+  "mobile.agent.record.memoryTooLong": "اختصر الذكرى إلى {limit} حرف، أو قسّمها إلى عدة ذكريات. لا تُحفظ الذكرى الأطول.",
   "mobile.agent.record.deleteMemoryTitle": "هل تريد حذف الذكرى؟",
   "mobile.agent.record.deleteMemoryBody": "ستُزال هذه الذكرى.",
   "mobile.agent.record.deleteMemory": "حذف الذكرى",
@@ -394,6 +395,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "أقصى",
   "mobile.agent.runtime.effort.ultra": "فائق",
   "mobile.agent.runtime.effort.persistent": "مستمر",
+  "mobile.agent.runtime.effortFixed": "{effort}، يحدده {provider}",
   "mobile.agent.runtime.loadingModels": "جارٍ تحميل النماذج…",
   "mobile.agent.runtime.noModels": "لا نماذج متاحة لهذا المزوّد.",
   "mobile.agent.runtime.searchModels": "البحث في النماذج",
@@ -449,7 +451,12 @@ export const messages = {
     "عندما يبلغ {model} حد استخدامه قبل أن يبدأ {name} الكتابة، يسألك {name} عن النموذج الذي يستخدمه.",
   "mobile.agent.backupModels.introAutomatic":
     "عندما يبلغ {model} حد الاستخدام أو حد الإنفاق، ينتقل {name} إلى أول نموذج متاح في الترتيب. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
+  "mobile.agent.backupModels.introLowUsage":
+    "عندما يتبقى {percent} أو أقل من أحد حدود استخدام {model}، يبدأ {name} الرسالة التالية بأول نموذج متاح في الترتيب. ويعود إلى {model} بعد إعادة تعيين الحد. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
   "mobile.agent.backupModels.ask": "السؤال قبل التبديل",
+  "mobile.agent.backupModels.switchAt": "التبديل عند",
+  "mobile.agent.backupModels.switchAtLimit": "عند بلوغ الحد",
+  "mobile.agent.backupModels.switchAtPercent": "تبقّي {percent}",
   "mobile.agent.backupModels.order": "الترتيب",
   "mobile.agent.backupModels.empty": "لم يُحدَّد ترتيب. يعرض {name} كل نموذج متاح.",
   "mobile.agent.backupModels.add": "إضافة نموذج احتياطي",

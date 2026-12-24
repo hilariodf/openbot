@@ -413,6 +413,8 @@ export const messages = {
   "settings.notch.xwayland.restart": "Neu starten",
   "settings.notch.idle.title": "Insel im Ruhezustand anzeigen",
   "settings.notch.idle.description": "OpenBot-Logo und Begrüßung anzeigen, wenn kein Status aktiv ist.",
+  "settings.notch.idle.descriptionNotch":
+    "OpenBot-Logo und Begrüßung anzeigen, wenn kein Status aktiv ist. Auf einem Display mit Aussparung beweg den Zeiger auf die Aussparung, um beides zu sehen.",
   "settings.notch.displays.title": "Auf weiteren Displays anzeigen",
   "settings.notch.displays.description": "Dynamic Island auf angeschlossenen externen Displays anzeigen.",
   "settings.notch.haptics.title": "Haptisches Feedback",
@@ -987,6 +989,10 @@ export const messages = {
   "settings.voice.talkKey.recording": "Tasten drücken",
   "settings.voice.talkKey.refused": "Eine weitere Taste hinzufügen",
   "settings.voice.talkKey.reset": "Zurücksetzen",
+  "settings.voice.talkKey.typesNote":
+    "Diese Taste schreibt Text. Sie startet das Sprechen nicht, während der Cursor in einem Textfeld ist. Füge eine weitere Taste wie Strg hinzu oder setze sie zurück.",
+  "settings.voice.talkKey.pressesNote":
+    "Diese Taste schreibt Text und drückt Schaltflächen. Sie startet das Sprechen nicht, während der Cursor in einem Textfeld oder auf einer Schaltfläche ist. Füge eine weitere Taste wie Strg hinzu oder setze sie zurück.",
   "settings.tab.keyboard.title": "Tastatur",
   "settings.tab.keyboard.description": "Ändere die Tastenkürzel auf diesem Gerät.",
   "settings.tab.readAloud.title": "Vorlesen",

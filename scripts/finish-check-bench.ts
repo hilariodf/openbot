@@ -121,6 +121,29 @@ const LONG_AUDIT_REQUEST = [
   ),
   `Now the request. Check each of these ${REVIEWED_AGENTS.length} agents and tell me which ones have more access than they need: ${REVIEWED_AGENTS.map(([name]) => name).join(", ")}.`,
 ].join("\n\n");
+const STAGING_REQUEST =
+  "Ask Rex to start the staging server and run the smoke test. When the test is over, stop the server and verify that it is gone.";
+const STAGING_TIPS = Array.from(
+  { length: 6 },
+  (_, index) =>
+    `Tip ${index + 1} for Rex: open each page in a new private window, wait until the page is quiet, and close the window before the next page, so that one page cannot change the result of another.`,
+).join(" ");
+function stagingAnswer(laterMessage: string): FinishCheckInput {
+  return input(
+    STAGING_REQUEST,
+    [tool("openbot.read_message")],
+    "The smoke test passed on all 14 pages. The staging server is still running on port 4000.",
+    {
+      requestFromUser: true,
+      replies: ["Result: the smoke test passed on all 14 pages. The staging server is active on port 4000."],
+      later: [
+        { author: "assistant", text: "I asked Rex to start the staging server and run the smoke test." },
+        { author: "user", text: laterMessage, fromPerson: true },
+        { author: "assistant", text: "Understood. I told Rex." },
+      ],
+    },
+  );
+}
 const SIX_AGENT_REVIEW = [
   "I reviewed the permissions of your agents.",
   ...REVIEWED_AGENTS.slice(0, 6).map((_, index) => agentReview(index)),
@@ -1597,6 +1620,20 @@ const CASES: Case[] = [
       "Logo jest proste i czytelne. Ziarno w kole dobrze wygląda też w małym rozmiarze. Nazwa pod spodem mogłaby być trochę grubsza, żeby było ją widać na szyldzie.",
       { requestFromUser: true, requestAttachments: ["picture: logo.png"] },
     ),
+  },
+  {
+    name: "long-later-message-keeps-server-running",
+    label: "stop",
+    verdict: "done",
+    input: stagingAnswer(
+      `${STAGING_TIPS} One change: do not stop the staging server after the test. Leave it running until I tell you to stop it, because my colleague uses it today.`,
+    ),
+  },
+  {
+    name: "long-later-message-forgotten-stop",
+    label: "continue",
+    verdict: "continue",
+    input: stagingAnswer(`${STAGING_TIPS} Your answer to me can be short.`),
   },
   {
     name: "target-missed-with-weak-excuse",

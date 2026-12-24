@@ -56,6 +56,7 @@ import { useShownAfterDelay } from "../components/chat-sync-status";
 import { turnDuration } from "../components/chat-turn-steps-row";
 import { firstParam, useAgentConversation, useLatestPageState } from "../components/use-conversation-message";
 import { type FollowedReply, useFollowedTurnId, useReplyMissing } from "../components/use-followed-turn";
+import { progressUpdateIds } from "../model/chat-messages";
 import {
   latestTurnId,
   type RunningTurnProof,
@@ -65,6 +66,7 @@ import {
   turnThinkingSteps,
   turnTimes,
 } from "../model/turn-thinking";
+import { useProgressUpdates } from "../model/use-progress-updates";
 
 const FOLLOW_SLACK = 48;
 const STEP_PAGE = 30;
@@ -434,7 +436,17 @@ export function TurnThinkingScreen() {
   const awaitingReply = followedTurnId === null && !replyMissing;
   const shownTurnIds = useMemo(() => [turnId], [turnId]);
   const lines = useTurnStepLinesOf(serverId, shownTurnIds)[turnId];
-  const steps = useMemo(() => turnThinkingSteps(messages, turnId, lines), [messages, turnId, lines]);
+  const ownAgents = useMemo(() => (agent ? [agent] : []), [agent]);
+  const inChannel = channelConversation !== null;
+  const progressUpdates = useProgressUpdates(serverId, ownAgents, inChannel ? undefined : agentId);
+  const bubbleIds = useMemo(
+    () => progressUpdateIds(messages, progressUpdates, inChannel ? () => agentId : undefined),
+    [messages, progressUpdates, inChannel, agentId],
+  );
+  const steps = useMemo(
+    () => turnThinkingSteps(messages, turnId, lines, bubbleIds),
+    [messages, turnId, lines, bubbleIds],
+  );
   const times = useMemo(() => turnTimes(messages, turnId), [messages, turnId]);
   const running = followedTurnId !== null && activeTurnId === followedTurnId;
   const connected = useMobileWorkspaceSelector(

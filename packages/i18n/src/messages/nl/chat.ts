@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "Link kopiëren",
+  "chat.link.copyApp": "App-link kopiëren",
+  "chat.link.copied": "Link gekopieerd",
+  "chat.link.copyFailed": "De link kan niet worden gekopieerd.",
+  "chat.link.noServer": "Je bent geen lid van de OpenBot-server van deze chat.",
+  "chat.link.noAgent": "OpenBot kan deze agent niet vinden. De agent is verwijderd of je kunt die niet zien.",
+  "chat.link.openFailed": "De chat kan niet worden geopend.",
   "chat.activity.workingOnIt": "Ermee bezig…",
   "chat.activity.thinking": "Even goed nadenken…",
   "chat.activity.connectingDots": "De puntjes verbinden…",
@@ -211,6 +218,7 @@ export const messages = {
     "De reservemodellen van deze agent werken op Windows en Linux niet met Alleen werkruimte. Zet Machtigingen op Volledige toegang in de agentinstellingen om ze te gebruiken, of voeg een reservemodel van Claude of ChatGPT toe.",
   "chat.marker.marketplaceSuggestion": "Stelde een app uit de marktplaats voor",
   "chat.marker.settingLink": "Toonde een instelling",
+  "chat.marker.usageReading": "Controleerde het gebruik",
   "chat.marker.dashboardPage": "Toonde een Dashboard-pagina",
   "chat.marker.customWidgetCreated":
     "Beginschermwidget {name} gemaakt. Open OpenBot op je telefoon om hem toe te voegen.",

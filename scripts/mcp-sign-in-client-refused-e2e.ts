@@ -90,8 +90,13 @@ const REGISTRATION_REFUSALS = {
     error: "invalid_client_metadata",
     error_description: "No dynamic client registration template matched this request.",
   },
+  closed: { error: "invalid_request", error_description: "Registration is closed." },
 } as const;
-type RegistrationRefusal = keyof typeof REGISTRATION_REFUSALS | "invalid_client_metadata" | "invalid_redirect_uri";
+type RegistrationRefusal =
+  | keyof typeof REGISTRATION_REFUSALS
+  | "invalid_client_metadata"
+  | "invalid_redirect_uri"
+  | "loopback_ip";
 
 const REGISTRATION_FORBIDDEN = {
   error: "registration_not_supported",
@@ -192,6 +197,9 @@ export async function fakeServer(
         if (registrationRefused === "invalid_client_metadata" || registrationRefused === "invalid_redirect_uri") {
           if (asked.redirect_uris[0] !== "http://127.0.0.1:28417/callback")
             return json(response, 400, { error: registrationRefused });
+        } else if (registrationRefused === "loopback_ip") {
+          if (URL.parse(asked.redirect_uris[0] ?? "")?.hostname === "127.0.0.1")
+            return json(response, 400, { error: "invalid_request" });
         } else if (registrationRefused) return json(response, 400, REGISTRATION_REFUSALS[registrationRefused]);
         if (!authMethods.includes(method))
           return json(response, 400, {
@@ -1717,6 +1725,43 @@ async function main(): Promise<void> {
       "a refusal saved credentials",
     );
     report.cases.push(refusedElsewhere);
+
+    const localhostCallback = "http://localhost:28417/callback";
+    for (const { name, relayDeepLink, refused, accepted } of [
+      { name: "opened-here", relayDeepLink: undefined, refused: callback, accepted: localhostCallback },
+      { name: "opened-elsewhere", relayDeepLink: null, refused: loopback, accepted: localhost },
+    ]) {
+      const entry = await runCase(`${name}-localhost-after-invalid-request`, ["none"], 1, {
+        registrationRefused: "loopback_ip",
+        ...(relayDeepLink === undefined ? {} : { relayDeepLink }),
+      });
+      check(entry, entry.attempts[0]?.error === null, `the sign-in failed: ${entry.attempts[0]?.error}`);
+      check(
+        entry,
+        entry.redirects.join() ===
+          [`register ${refused}`, `register ${accepted}`, `page ${accepted}`, `token ${accepted}`].join(),
+        `the addresses were ${entry.redirects.join()}`,
+      );
+      check(entry, entry.signedIn, "no token is stored after the sign-in");
+      report.cases.push(entry);
+    }
+
+    const closed = await runCase("registration-closed-with-invalid-request", ["none"], 1, {
+      registrationRefused: "closed",
+    });
+    check(
+      closed,
+      closed.redirects.join() ===
+        [callback, localhostCallback, loopback, localhost].map((name) => `register ${name}`).join(),
+      `the addresses were ${closed.redirects.join()}`,
+    );
+    check(
+      closed,
+      closed.attempts[0]?.error === "Registration is closed.",
+      `the attempt reported: ${closed.attempts[0]?.error}`,
+    );
+    check(closed, !closed.storedClient && !closed.signedIn, "a refusal saved credentials");
+    report.cases.push(closed);
 
     const deepLink = "openbot://mcp-auth";
     const pages = (entry: Case) =>

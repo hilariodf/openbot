@@ -79,6 +79,8 @@ export const messages = {
   "marketplace.app.reconnect": "Opnieuw koppelen",
   "marketplace.app.connectNamed": "{name} koppelen",
   "marketplace.app.reconnectNamed": "{name} opnieuw koppelen",
+  "marketplace.app.addAgent": "Agent toevoegen",
+  "marketplace.app.addAgentNamed": "Agent voor {name} toevoegen",
   "marketplace.app.connected": "Gekoppeld",
   "marketplace.app.attention": "Actie nodig",
   "marketplace.app.partialTitle": "{name} is niet compleet",
@@ -476,7 +478,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.save": "Sla deze beslissing op als nieuwe notitie in mijn kluis.",
   "marketplace.plugin.obsidian.prompt.log":
     "Voeg een samenvatting van het werk van vandaag toe aan mijn notitie Work log.",
-  "marketplace.plugin.obsidian.hint.apiKey": "Open in Obsidian Settings > Local REST API en kopieer de API-sleutel.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'Open in Obsidian Instellingen > Communityplug-ins > Doorbladeren en installeer en activeer "Local REST API with MCP" van Adam Coddington. Kopieer de API-sleutel uit de instellingen van de plug-in.',
   "marketplace.plugin.resend.tagline": "Transactionele e-mail",
   "marketplace.plugin.resend.description":
     "Met Resend kunnen agents transactionele e-mail versturen en de bezorging controleren via één API. Een API-sleutel uit het Resend-dashboard gaat als één omgevingsvariabele naar de lokale server.",

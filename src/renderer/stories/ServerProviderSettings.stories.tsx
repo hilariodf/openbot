@@ -272,6 +272,15 @@ const providerUpdateRuntimeStatuses: ProviderRuntimeSnapshot["providers"] = {
   mistral: { phase: "ready", progress: 100, message: null, version: "3.1.0" },
 };
 
+const STORY_OVERSIZED_CUSTOM_PROVIDER: CustomProviderSummary = {
+  id: "commandcode",
+  name: "CommandCode",
+  baseUrl: "https://api.commandcode.example/v1",
+  hasApiKey: true,
+  headerNames: [],
+  models: Array.from({ length: 112 }, (_, index) => ({ id: `model-${index + 1}`, name: `Model ${index + 1}` })),
+};
+
 function ServerProvidersStory(props: {
   providerDownloads?: boolean;
   providerUpdate?: boolean;
@@ -279,6 +288,7 @@ function ServerProvidersStory(props: {
   providerFirstDownload?: boolean;
   openCodeInstalled?: boolean;
   customProviderList?: boolean;
+  oversizedCustomProvider?: boolean;
   unreadableProviders?: readonly UnreadableCustomProvider[];
   codeSignIn?: boolean;
   detection?: ProviderDetection;
@@ -352,7 +362,7 @@ function ServerProvidersStory(props: {
     props.hostCustomProviders
       ? [...STORY_HOST_CUSTOM_PROVIDERS]
       : props.customProviderList
-        ? [...STORY_CUSTOM_PROVIDERS]
+        ? [...STORY_CUSTOM_PROVIDERS, ...(props.oversizedCustomProvider ? [STORY_OVERSIZED_CUSTOM_PROVIDER] : [])]
         : [],
   );
   const [unreadable, setUnreadable] = createSignal(props.unreadableProviders ?? []);
@@ -649,6 +659,10 @@ export const NothingDetected: Story = {
 
 export const CustomProviderList: Story = {
   render: () => <ServerProvidersStory openCodeInstalled customProviderList />,
+};
+
+export const OversizedCustomProvider: Story = {
+  render: () => <ServerProvidersStory openCodeInstalled customProviderList oversizedCustomProvider />,
 };
 
 export const UnreadableCustomProviderList: Story = {

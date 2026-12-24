@@ -23,7 +23,7 @@ import {
   isRecord,
 } from "../protocol";
 import { extractJsonObject, StructuredOutputError } from "../structured-output";
-import { isBalanceDiagnostic, isPlanLimitDiagnostic } from "./provider-diagnostics";
+import { isBalanceDiagnostic, isPlanLimitDiagnostic, reportedRetryAfter } from "./provider-diagnostics";
 import { USAGE_LIMIT_METHOD } from "./usage-limit-gate";
 
 const logger = createOpenBotLogger("profile-generation");
@@ -324,7 +324,10 @@ export const toollessTurn = Effect.fnUntraced(function* (
         "turn/start",
         {
           threadId,
-          input: [{ type: "text", text: prompt }, ...images.map((path) => ({ type: "localImage", path }))],
+          input: [
+            { type: "text", text: prompt.replaceAll("\0", "") },
+            ...images.map((path) => ({ type: "localImage", path })),
+          ],
           model: model.id,
           effort: model.defaultReasoningEffort,
         },
@@ -388,11 +391,15 @@ const profileCompletion = Effect.fnUntraced(function* (
       if (notification.method === "error" && !(isRecord(params) && params.willRetry === true)) {
         const error = getRecord(params, "error");
         const message = getString(params, "message") ?? getString(error, "message") ?? "";
+        const { retryAfterMs } = reportedRetryAfter(params);
         if (
           isPlanLimitDiagnostic(message) ||
           (error?.codexErrorInfo === "usageLimitExceeded" && !isBalanceDiagnostic(message))
         )
-          limit ??= { resetsAt: null, creditsRefused: false };
+          limit ??= {
+            resetsAt: retryAfterMs === undefined ? null : Math.ceil((Date.now() + retryAfterMs) / 1_000),
+            creditsRefused: false,
+          };
       }
       if (notification.method === "item/started") {
         const item = getRecord(params, "item");

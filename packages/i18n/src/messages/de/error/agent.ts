@@ -122,6 +122,8 @@ export const messages = {
     "Aufgaben dieses Agenten laufen. Warte, bis sie abgeschlossen sind, oder stoppe sie, bevor du den Anbieter wechselst.",
   "error.agent.waitBeforeClearContext":
     "Warte, bis der aktive Durchlauf und die Warteschlange abgeschlossen sind, bevor du einen neuen Chat beginnst.",
+  "error.agent.stopBeforeClearContext":
+    "Der Agent arbeitet gerade, oder Nachrichten warten in seiner Warteschlange. Stoppe den Agenten und entferne die wartenden Nachrichten, oder warte, bis er fertig ist. Starte dann einen neuen Chat.",
   "error.agent.waitBeforeCompactContext":
     "Warte, bis der aktive Durchlauf und die Warteschlange fertig sind, bevor du den Kontext komprimierst.",
   "error.agent.waitBeforeDeleteHistory":
@@ -145,6 +147,8 @@ export const messages = {
     "Der von diesem Agenten verwendete Endpunkt wurde entfernt. Wähle ein anderes Modell für ihn.",
   "error.agent.turnStalled":
     "{provider} reagiert nicht mehr, daher hat OpenBot diesen Durchlauf beendet. Sende die Nachricht erneut oder wähle ein anderes Modell.",
+  "error.agent.endpointUnreachable":
+    "Der Computer, auf dem dieser Agent läuft, kann keine Verbindung zu {provider} herstellen, daher hat OpenBot diesen Durchlauf beendet. Prüfe, ob {provider} läuft und dieser Computer es erreichen kann, oder wähle ein anderes Modell.",
   "error.agent.stepStalled":
     "Der Schritt „{detail}“ kam lange nicht weiter, daher hat OpenBot diesen Durchlauf beendet. Sende die Nachricht erneut.",
   "error.agent.promptCancelled":
@@ -226,6 +230,14 @@ export const messages = {
   "error.agent.webSearchSignIn": "Die Websuche braucht eine Codex-Anmeldung mit einem ChatGPT-Konto.",
   "error.agent.webSearchBusy": "Es laufen zu viele Suchen und Nebenfragen. Versuche es gleich noch einmal.",
   "error.agent.webSearchFailed": "Die Websuche wurde nicht abgeschlossen. Versuche es erneut.",
+  "error.agent.webSearchAccount":
+    "Dieses {provider}-Konto kann die Websuche nicht nutzen. Prüfe seinen Tarif oder melde dich mit einem anderen Konto bei {provider} an.",
+  "error.agent.webSearchRefused":
+    "{provider} hat die Websuche abgelehnt. Vielleicht blockiert der Dienst dieses Netzwerk: Manche Dienste blockieren VPNs, Proxys oder bestimmte Länder. Vielleicht darf das Konto auch nicht suchen. Schalte das VPN aus oder nutze ein anderes Netzwerk und suche dann erneut. Wenn es wieder fehlschlägt, prüfe das {provider}-Konto.",
+  "error.agent.webSearchProviderBusy": "{provider} ist ausgelastet. Warte einige Minuten und suche dann erneut.",
+  "error.agent.webSearchOffline":
+    "OpenBot konnte für die Websuche keine Verbindung zu {provider} herstellen. Prüfe die Internetverbindung und suche dann erneut.",
+  "error.agent.webSearchUnavailable": "{provider} konnte die Websuche nicht ausführen.",
   "error.agent.busyMessageModeLocalOnly":
     "Das Verhalten von Nachrichten während der Arbeit des Agenten kann nur auf dem Computer eingestellt werden, auf dem der Agent läuft.",
   "error.agent.backupModelsLocalOnly":
@@ -249,6 +261,8 @@ export const messages = {
     "Dieser Server hat wenig freien Arbeitsspeicher. Deine Nachricht wartet in der Warteschlange und startet, wenn Speicher frei ist. Ein größerer Tarif gibt dem Server mehr Arbeitsspeicher.",
   "error.agent.lowMemoryServer":
     "Dieser Server hat wenig freien Arbeitsspeicher. Deine Nachricht wartet in der Warteschlange und startet, wenn Speicher frei ist.",
+  "error.agent.lowMemoryComputer":
+    "Dieser Computer hat wenig freien Arbeitsspeicher. Deine Nachricht wartet in der Warteschlange und startet, wenn Speicher frei ist. Schließe Apps, die du nicht nutzt, um Speicher freizugeben.",
   "error.agent.workspaceOnlyToolMissing":
     "„Nur Arbeitsbereich“ benötigt {tool}, das OpenBot nicht gefunden hat. Installiere es oder wähle „Voller Zugriff“ in den Agenteneinstellungen.",
   "error.agent.codexSandboxUnavailable":

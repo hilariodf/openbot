@@ -9,7 +9,7 @@ export const messages = {
   "mcp.connect.getKey": "קבלת מפתח",
   "mcp.connect.useKey": "שימוש במפתח API במקום זאת",
   "mcp.connect.useSignIn": "התחברות במקום זאת",
-  "mcp.connect.keyDescription": "יש להדביק אישור גישה מחשבון {name} שלך. OpenBot מתחבר באמצעותו ושומר אותו ב-{host}.",
+  "mcp.connect.keyDescription": "יש להדביק את אישור הגישה עבור {name}. OpenBot מתחבר באמצעותו ושומר אותו ב-{host}.",
   "mcp.connect.thisComputer": "המחשב הזה",
   "mcp.connect.noCredentialDescription":
     "{name} לא דורש אישור גישה. OpenBot מתחבר פעם אחת כדי לראות אילו כלים הוא מציע.",
@@ -45,7 +45,7 @@ export const messages = {
   "mcp.status.noAnswer": "אין תשובה",
   "mcp.status.didNotStart": "לא הופעל",
   "mcp.status.unreachable": "לא זמין",
-  "mcp.server.providerLimitNote": "Claude ו-Codex בלבד: שרת עם ספריית עבודה לא ניתן לספקים האחרים.",
+  "mcp.server.providerLimitNote": "חלק מהספקים לא מקבלים את השרת הזה, כי הם לא יכולים להפעיל אותו בספריית עבודה.",
   "mcp.server.runtimeDownloading": "מוריד את סביבת ההרצה שבה מופעל שרת STDIO. ייתכן ששרת לא יופעל עד שההורדה תסתיים.",
   "mcp.server.runtimeDownloadingProgress":
     "מוריד את סביבת ההרצה שבה מופעל שרת STDIO ({percent}%). ייתכן ששרת לא יופעל עד שההורדה תסתיים.",
@@ -82,7 +82,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "הסרת משתנה מועבר {position}",
   "mcp.panel.workingDirectory": "ספריית עבודה",
   "mcp.panel.workingDirectoryDescription":
-    "סוכני Claude ו-Codex ובדיקת החיבור מפעילים את השרת כאן. אם משאירים ריק, השרת ניתן לכל הספקים: הספקים האחרים לא יכולים להגדיר ספרייה, ולכן הם מדלגים על שרת שמציין אחת.",
+    "הסוכנים ובדיקת החיבור מפעילים את השרת כאן. אם משאירים ריק, השרת ניתן לכל הספקים: חלק מהספקים לא יכולים להגדיר ספרייה, ולכן הם מדלגים על שרת שמציין אחת.",
   "mcp.panel.endpointTitle": "נקודת קצה",
   "mcp.panel.endpointDescription": "כל ספק יכול להשתמש בשרת MCP של HTTP.",
   "mcp.panel.serverUrl": "URL של השרת",
@@ -104,6 +104,14 @@ export const messages = {
   "mcp.panel.useAddress": "שימוש בכתובת הזו",
   "mcp.panel.signInTo": "התחברות ל-{name}",
   "mcp.panel.noSignInNeeded": "{name} לא צריך התחברות. הוא כבר עובד.",
+  "mcp.panel.signInAppNeeded":
+    "שרת ההתחברות אינו יכול לרשום את OpenBot כאפליקציה. כדי להתחבר, יש להוסיף אפליקציית התחברות בקטע אפליקציית התחברות.",
+  "mcp.panel.signInAppNeededTools": {
+    one: "השרת עונה ויש לו כלי אחד. שרת ההתחברות שלו אינו יכול לרשום את OpenBot כאפליקציה. כדי להתחבר, יש להוסיף אפליקציית התחברות בקטע אפליקציית התחברות.",
+    two: "השרת עונה ויש לו שני כלים. שרת ההתחברות שלו אינו יכול לרשום את OpenBot כאפליקציה. כדי להתחבר, יש להוסיף אפליקציית התחברות בקטע אפליקציית התחברות.",
+    other:
+      "השרת עונה ויש לו {count} כלים. שרת ההתחברות שלו אינו יכול לרשום את OpenBot כאפליקציה. כדי להתחבר, יש להוסיף אפליקציית התחברות בקטע אפליקציית התחברות.",
+  },
   "mcp.panel.signInWaiting": {
     one: "יש לסיים את ההתחברות בדפדפן. OpenBot מפסיק להמתין אחרי דקה.",
     two: "יש לסיים את ההתחברות בדפדפן. OpenBot מפסיק להמתין אחרי שתי דקות.",

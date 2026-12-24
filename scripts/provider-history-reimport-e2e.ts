@@ -463,6 +463,9 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
     const quietAnswers = database
       .readConversation(agentId, threadId)
       .messages.filter((message) => message.turnId === quietTurnId && message.author === "assistant");
+    const quietPrompt = database
+      .readConversation(agentId, threadId)
+      .messages.find((message) => message.id === QUIET_DELIVERY_ID);
 
     const failedTurnId = "claude-failed-turn";
     const claudeFailed = await runImport("claude-failed-session", "claude", [
@@ -654,6 +657,17 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
     const routineReport = await importedAnswers("claude-routine-report", 24, [buildReport, PLACEHOLDER_ANSWER], {
       deliveryId: QUIET_DELIVERY_ID,
     });
+    const routinePlaceholder = await importedAnswers("claude-routine-placeholder", 26, ["[no output]"], {
+      deliveryId: QUIET_DELIVERY_ID,
+    });
+    const routinePlaceholderTypes = database
+      .readConversation(agentId, threadId)
+      .messages.filter((message) => message.turnId === "claude-routine-placeholder" && message.author === "assistant")
+      .map((message) => message.itemType);
+    const routineInvisible = await importedAnswers("claude-routine-invisible", 27, ["\u200b"], {
+      deliveryId: QUIET_DELIVERY_ID,
+    });
+    const userPlaceholder = await importedAnswers("claude-user-placeholder", 28, ["[no output]"]);
     const routineFailed = await importedAnswers("claude-routine-failed", 25, [PLACEHOLDER_ANSWER], {
       deliveryId: FAILED_DELIVERY_ID,
     });
@@ -762,6 +776,7 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
           quietAnswers.length === 1 &&
           quietAnswers[0]?.id === `${quietTurnId}:assistant` &&
           quietAnswers[0]?.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+        importedRoutineTextIsNotFromTheUser: quietPrompt?.author === "user" && quietPrompt.source === "routine",
         claudeFailedRunAnswerIsNotQuiet:
           claudeFailed.turns === 1 &&
           failedAnswers.length === 1 &&
@@ -801,6 +816,11 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
         claudeWakeThatAMessageJoinedKeepsNoResponseRequested:
           joinedWakes.length === 2 && joinedWakes.every((text) => text === PLACEHOLDER_ANSWER),
         claudeQuietRoutineDropsNoResponseRequested: routineLine.length === 0,
+        claudeQuietRoutineFoldsPlaceholder:
+          routinePlaceholder.join() === "[no output]" &&
+          routinePlaceholderTypes.join() === ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+        claudeQuietRoutineDropsInvisibleAnswer: routineInvisible.length === 0,
+        claudeOtherTurnKeepsPlaceholder: userPlaceholder.join() === "[no output]",
         claudeRoutineReportKeepsOnlyTheReport: routineReport.join() === buildReport,
         claudeFailedRoutineKeepsNoResponseRequested: routineFailed.join() === PLACEHOLDER_ANSWER,
         unfinishedTurnImportsAgain: unfinished.turns === 1,
@@ -863,7 +883,12 @@ function quietRoutineTurn(
     itemOffset: 0,
     complete: true,
     items: [
-      { type: "userMessage", id: `${turnId}-prompt`, clientId: deliveryId, content: [] },
+      {
+        type: "userMessage",
+        id: `${turnId}-prompt`,
+        clientId: deliveryId,
+        content: [{ type: "text", text: "Check for news." }],
+      },
       { type: "toolCall", id: `${turnId}-tool`, name: "mcp__openbot__routine_no_update", status: "completed" },
       { type: "agentMessage", id: `${turnId}-answer`, text: answer, status: "completed" },
     ],

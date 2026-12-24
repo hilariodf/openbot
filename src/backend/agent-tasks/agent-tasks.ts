@@ -160,6 +160,11 @@ export interface AgentTaskCaller {
   requesterIds: readonly string[];
 }
 
+export type TeammateThreadStart<A> =
+  | { status: "started"; taskId: string; receipt: A }
+  | { status: "busy" }
+  | { status: "full" };
+
 interface TaskBrief {
   turnId: string;
   laneTaskId: string | null;
@@ -217,6 +222,10 @@ export class AgentTasks implements TaskLanes {
     this.#mailbox = options.mailbox;
     this.#conversation = options.conversation;
     this.#hooks = options.hooks;
+    this.#mailbox.useThreads((taskId) => {
+      const task = this.#store.task(taskId);
+      return task ? { title: fitAgentTaskTitle(task.title), origin: task.origin } : null;
+    });
   }
 
   threadId(taskId: string): string | null {
@@ -427,7 +436,7 @@ export class AgentTasks implements TaskLanes {
 
   startedThread(agentId: string, taskId: string): boolean {
     const task = this.#store.task(taskId);
-    return task?.agentId === agentId && isStartedTask(task) && task.closedAt === null;
+    return task?.agentId === agentId && this.#startedItself(task) && task.closedAt === null;
   }
 
   isSideThread(agentId: string, taskId: string): boolean {
@@ -461,11 +470,11 @@ export class AgentTasks implements TaskLanes {
 
   taskReport(taskId: string, messageId: string): TaskReportState | null {
     const task = this.#store.task(taskId);
-    if (!task || !isStartedTask(task)) return null;
+    if (!task || !this.#startedItself(task)) return null;
     const unfinished = this.#store
       .openTaskIds(task.agentId)
       .flatMap((otherId) => this.#store.task(otherId) ?? [])
-      .filter((other) => isStartedTask(other) && !this.#finished(other))
+      .filter((other) => this.#startedItself(other) && !this.#finished(other))
       .slice(0, TASK_REPORT_RUNNING_LIMIT)
       .map((other) => ({ taskId: other.taskId, title: other.title, hold: this.publicTask(other).hold }));
     const stillRunning = unfinished.flatMap(({ taskId, title, hold }) => (hold === null ? [{ taskId, title }] : []));
@@ -486,7 +495,7 @@ export class AgentTasks implements TaskLanes {
     return this.#store
       .openTaskIds(agentId)
       .flatMap((taskId) => this.#store.task(taskId) ?? [])
-      .filter(isStartedTask)
+      .filter((task) => this.#startedItself(task))
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
       .slice(0, OPEN_THREADS_IN_TURN_NOTE)
       .map((task) => {
@@ -854,7 +863,7 @@ export class AgentTasks implements TaskLanes {
 
   isStartedTaskThread(agentId: string, threadId: string): boolean {
     const task = this.#store.taskForThread(threadId);
-    return Boolean(task && task.agentId === agentId && isStartedTask(task));
+    return Boolean(task && task.agentId === agentId && this.#startedItself(task));
   }
 
   isBranchThread(threadId: string): boolean {
@@ -921,8 +930,84 @@ export class AgentTasks implements TaskLanes {
 
   #startedBy(agentId: string, taskId: string): AgentThreadRecord | null {
     const task = this.#store.task(taskId);
-    return task && isStartedTask(task) && task.agentId === agentId ? task : null;
+    return task && this.#startedItself(task) && task.agentId === agentId ? task : null;
   }
+
+  #startedItself(task: AgentThreadRecord): boolean {
+    return isStartedTask(task) && this.#mailbox.teammateStarter(task.agentId, task.taskId) === null;
+  }
+
+  startedByTeammate(taskId: string): boolean {
+    const task = this.#store.task(taskId);
+    return task !== null && this.#mailbox.teammateStarter(task.agentId, taskId) !== null;
+  }
+
+  readonly startForTeammate = Effect.fn("AgentTasks.startForTeammate")(function* <A, E>(
+    this: AgentTasks,
+    agentId: string,
+    title: string,
+    startedTaskId: () => string | null,
+    enqueue: (taskId: string) => Effect.Effect<A, E>,
+  ): Effect.fn.Return<TeammateThreadStart<A>, E> {
+    return yield* this.#starts.withPermit(this.#startForTeammate(agentId, title, startedTaskId, enqueue));
+  });
+
+  readonly #startForTeammate = Effect.fn("AgentTasks.startTeammateThread")(function* <A, E>(
+    this: AgentTasks,
+    agentId: string,
+    title: string,
+    startedTaskId: () => string | null,
+    enqueue: (taskId: string) => Effect.Effect<A, E>,
+  ): Effect.fn.Return<TeammateThreadStart<A>, E> {
+    const started = startedTaskId();
+    if (started !== null) return { status: "started", taskId: started, receipt: yield* enqueue(started) };
+    if (this.#unfinishedTasks(agentId) >= AGENT_STARTED_UNFINISHED_TASKS) return { status: "busy" };
+    const open = this.#store.openTaskIds(agentId, "ordinary").flatMap((taskId) => this.#store.task(taskId) ?? []);
+    const archived = this.#archivedToKeepAFreePlace(open);
+    if (open.length - archived.length >= INPUT_LIMITS.agentTasks) return { status: "full" };
+    for (const idle of archived) this.#closeQuietly(idle);
+    const task = this.create(agentId, title, "agent");
+    if (archived.length > 0) this.#hooks.fork(this.#hooks.archived(agentId, archived));
+    const receipt = yield* enqueue(task.taskId).pipe(
+      Effect.tapError(() =>
+        Effect.sync(() => {
+          this.discard(task);
+          if (archived.length > 0) this.changed(agentId);
+        }),
+      ),
+    );
+    this.changed(agentId);
+    return { status: "started", taskId: task.taskId, receipt };
+  });
+
+  readonly continueForTeammate = Effect.fn("AgentTasks.continueForTeammate")(function* <A, E>(
+    this: AgentTasks,
+    agentId: string,
+    taskId: string,
+    sentTaskId: () => string | null,
+    enqueue: (taskId: string) => Effect.Effect<A, E>,
+  ): Effect.fn.Return<TeammateThreadStart<A> | { status: "gone" }, E> {
+    return yield* this.#starts.withPermit(this.#continueForTeammate(agentId, taskId, sentTaskId, enqueue));
+  });
+
+  readonly #continueForTeammate = Effect.fn("AgentTasks.continueTeammateThread")(function* <A, E>(
+    this: AgentTasks,
+    agentId: string,
+    taskId: string,
+    sentTaskId: () => string | null,
+    enqueue: (taskId: string) => Effect.Effect<A, E>,
+  ): Effect.fn.Return<TeammateThreadStart<A> | { status: "gone" }, E> {
+    const task = this.#store.task(taskId);
+    if (task?.agentId !== agentId) return { status: "gone" };
+    if (sentTaskId() !== taskId) {
+      const running = task.closedAt === null && !this.#finished(task);
+      if (!running && this.#unfinishedTasks(agentId) >= AGENT_STARTED_UNFINISHED_TASKS) return { status: "busy" };
+      if (!this.#openWithRoom(agentId, task)) return { status: "full" };
+    }
+    const receipt = yield* enqueue(taskId);
+    this.changed(agentId);
+    return { status: "started", taskId, receipt };
+  });
 
   readonly #message = Effect.fn("AgentTasks.message")(function* (
     this: AgentTasks,
@@ -1277,7 +1362,7 @@ export class AgentTasks implements TaskLanes {
   }
 
   #reportsTurn(task: AgentThreadRecord, event: AgentTurnCompletedEvent): boolean {
-    if (!isStartedTask(task) || task.closedAt !== null) return false;
+    if (!this.#startedItself(task) || task.closedAt !== null) return false;
     const heldForTeammates = this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId).length > 0;
     if (event.origin === "user" && !heldForTeammates) return false;
     if (
@@ -1659,6 +1744,7 @@ export class AgentTasks implements TaskLanes {
     const queued = queuedMessages.length > 0 || taskWork?.queuedTakeoverAnswer === true;
     const state = task.closedAt !== null ? "closed" : running ? "running" : queued ? "queued" : "idle";
     const hold = state === "queued" ? publicHold(this.#hooks.hold(task.agentId, task.taskId)) : null;
+    const startedByAgentId = this.#mailbox.teammateStarter(task.agentId, task.taskId);
     return {
       id: task.taskId,
       agentId: task.agentId,
@@ -1683,6 +1769,7 @@ export class AgentTasks implements TaskLanes {
       routineId: task.routineId,
       ...(this.#naming.has(task.taskId) && task.closedAt === null ? { naming: true } : {}),
       ...(task.closedAt === null && this.#hooks.sideSessionActive?.(task.taskId) ? { liveMeeting: true } : {}),
+      ...(startedByAgentId === null ? {} : { startedByAgentId }),
     };
   }
 

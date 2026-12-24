@@ -18,11 +18,19 @@ const MODEL = "opencode-go/deepseek-v4.1-flash";
 const ACCEPTED_KEYS = new Set(["saved-key", "second-saved-key", "account-key", "sign-in-key"]);
 const ACCOUNT_SERVICE_PATH = "/account-service";
 const ACCOUNT_WORKSPACE = "sign-in-workspace";
+const NUL = String.fromCharCode(0);
+const NUL_COMMAND_REQUEST = `Run the NUL${NUL} command.`;
 
 interface Turn {
   sentKeys: string[];
   reply: string;
   error: string | null;
+}
+
+interface Delta {
+  role?: "assistant";
+  content?: string;
+  tool_calls?: { index: number; id: string; type: string; function: { name: string; arguments: string } }[];
 }
 
 interface StoredSignIn {
@@ -54,9 +62,12 @@ if (executable) process.env.OPENBOT_OPENCODE_PATH = executable;
 
 const sentKeys: string[] = [];
 const sentWorkspaces: string[] = [];
+const sentBodies: string[] = [];
 let accountCatalogReads = 0;
-const server = createServer((request, response) => {
-  request.resume();
+const server = createServer(async (request, response) => {
+  const received: Buffer[] = [];
+  for await (const part of request) received.push(Buffer.from(part));
+  const body = Buffer.concat(received).toString("utf8");
   if (request.url?.startsWith(ACCOUNT_SERVICE_PATH)) {
     const catalog = request.url === `${ACCOUNT_SERVICE_PATH}/api/v2/config`;
     if (catalog) accountCatalogReads += 1;
@@ -87,9 +98,21 @@ const server = createServer((request, response) => {
     response.end(JSON.stringify({ error: { type: "AuthError", message: "This API key has expired." } }));
     return;
   }
-  const chunk = (delta: { role?: string; content?: string }, finish: string | null) =>
+  sentBodies.push(body);
+  const chunk = (delta: Delta, finish: string | null) =>
     `data: ${JSON.stringify({ id: "e2e", object: "chat.completion.chunk", created: 0, model: "e2e", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
   response.writeHead(200, { "content-type": "text/event-stream" });
+  if (body.includes("Run the NUL") && !body.includes('"role":"tool"')) {
+    const input = { command: "printf 'N\\000A\\000M\\000E\\000'", description: "Print text with NUL" };
+    const call = {
+      index: 0,
+      id: "nul",
+      type: "function",
+      function: { name: "shell", arguments: JSON.stringify(input) },
+    };
+    response.end(`${chunk({ role: "assistant", tool_calls: [call] }, null)}${chunk({}, "tool_calls")}data: [DONE]\n\n`);
+    return;
+  }
   response.end(`${chunk({ role: "assistant", content: "OK" }, null)}${chunk({}, "stop")}data: [DONE]\n\n`);
 });
 await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
@@ -149,7 +172,8 @@ function storedKeys(): string[] {
   }
 }
 
-async function turnOfNewProcess(accountEnvironment?: Record<string, string>): Promise<Turn> {
+async function turnOfNewProcess(accountEnvironment?: Record<string, string>, text?: string): Promise<Turn> {
+  sentBodies.length = 0;
   sentKeys.length = 0;
   sentWorkspaces.length = 0;
   accountCatalogReads = 0;
@@ -161,13 +185,14 @@ async function turnOfNewProcess(accountEnvironment?: Record<string, string>): Pr
     ...(accountEnvironment ? { accountEnvironment } : {}),
   });
   clients.push(client);
+  client.on("request", (request) => client.respond(request.id, { decision: "accept" }));
   client.start();
   if (thread)
     await runCauseEffect(
       client.request("thread/resume", { threadId: thread, cwd: workspace, model: MODEL }, (value) => value),
     );
   else thread = await startThread(client, { cwd: workspace, model: MODEL });
-  const { reply, error } = await runTurn(client, thread, { timeoutMs: 40_000 });
+  const { reply, error } = await runTurn(client, thread, { timeoutMs: 40_000, ...(text ? { text } : {}) });
   await runCauseEffect(client.stop());
   assert.ok(existsSync(userPluginMark), "The user's own OpenCode plugin still loads.");
   return { sentKeys: [...new Set(sentKeys)], reply, error };
@@ -245,6 +270,22 @@ try {
     "An added account also keeps the Go models next to an OpenCode account sign-in.",
   );
   assert.deepEqual(sentWorkspaces, [], "The account key is not sent with the workspace of the sign-in.");
+
+  const withNul = await turnOfNewProcess(undefined, NUL_COMMAND_REQUEST);
+  report.turns.nulText = withNul;
+  assert.deepEqual(
+    withNul,
+    { sentKeys: ["saved-key"], reply: "OK", error: null },
+    "A turn with NUL text ends (#37473).",
+  );
+  const lastBody = sentBodies.at(-1) ?? "";
+  assert.ok(lastBody.includes("Run the NUL command."), "The model gets the message without the NUL character.");
+  assert.ok(lastBody.includes('"NAME"'), "The model gets the command output without the NUL characters.");
+  const afterNul = await turnOfNewProcess();
+  report.turns.afterNulText = afterNul;
+  assert.deepEqual(afterNul, { sentKeys: ["saved-key"], reply: "OK", error: null }, "The same session continues.");
+  assert.ok(sentBodies.at(-1)?.includes('"NAME"'), "The session keeps the command output.");
+  assert.ok(!sentBodies.some((body) => body.includes("\\u0000")), "No request has a NUL character.");
 
   report.storedKeys = storedKeys();
   assert.deepEqual(report.storedKeys, ["own-old-key"], "OpenBot does not change OpenCode's own key.");

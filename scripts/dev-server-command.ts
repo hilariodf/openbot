@@ -29,8 +29,12 @@ export function devServerCommand(
   };
 }
 
+export function bundlerEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { MIMALLOC_ALLOW_THP: "0", ...environment };
+}
+
 export function devServerEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return { MIMALLOC_PURGE_DELAY: "0", ...environment };
+  return { MIMALLOC_PURGE_DELAY: "0", ...bundlerEnvironment(environment) };
 }
 
 function packageScript(root: string, name: DevServerPackage): string {

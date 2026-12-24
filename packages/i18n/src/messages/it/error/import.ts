@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: {skipped} memorie vengono ignorate perché sono vuote o superano {limit} caratteri.",
   "error.import.memoryLimit": "{name}: vengono importate soltanto le prime {limit} memorie.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot non ha potuto ripristinare quali memorie usare in ogni chat, quindi le ha scelte di nuovo.",
   "error.import.manifestMissing": "L’esportazione deve contenere {manifest}.",
   "error.import.skillFolderMissing": "{name}: la cartella della skill {skill} non contiene SKILL.md.",
   "error.import.avatarSkipped": "{name}: l’avatar viene saltato perché non è un PNG, JPEG o WebP sotto i 512 KB.",
@@ -103,6 +105,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "L'importazione ha escluso un flusso di routine. {reason}",
   "error.import.transferCustomAgentCommand":
     "{name}: gli agenti personalizzati non vengono importati, perché eseguono un comando. Controlla il comando «{command}» e aggiungi di nuovo l'agente nelle Impostazioni.",
+  "error.import.transferOlderSkillLimit":
+    "Una versione precedente di OpenBot importa solo le prime {limit} skill di ogni agente.",
   "error.import.transferSkillLimit":
     "{name}: nel file ci sono solo le prime {limit} delle sue {total} skill, perché un agente può avere {limit} skill.",
   "error.import.transferFilesGone":

@@ -9,8 +9,7 @@ export const messages = {
   "mcp.connect.getKey": "키 발급받기",
   "mcp.connect.useKey": "대신 API 키 사용",
   "mcp.connect.useSignIn": "대신 로그인",
-  "mcp.connect.keyDescription":
-    "{name} 계정의 인증 정보를 붙여넣으세요. OpenBot이 이 정보로 연결하고 {host}에 보관해요.",
+  "mcp.connect.keyDescription": "{name}용 인증 정보를 붙여넣으세요. OpenBot이 이 정보로 연결하고 {host}에 보관해요.",
   "mcp.connect.thisComputer": "이 컴퓨터",
   "mcp.connect.noCredentialDescription":
     "{name}은(는) 인증 정보가 필요 없어요. OpenBot이 한 번 연결해 제공하는 도구를 확인해요.",
@@ -48,7 +47,7 @@ export const messages = {
   "mcp.status.noAnswer": "응답 없음",
   "mcp.status.didNotStart": "시작 안 됨",
   "mcp.status.unreachable": "연결할 수 없음",
-  "mcp.server.providerLimitNote": "Claude 및 Codex 전용: 작업 디렉터리가 있는 서버는 다른 제공자에게 제공되지 않아요.",
+  "mcp.server.providerLimitNote": "일부 제공자는 작업 디렉터리에서 서버를 시작할 수 없어서 이 서버를 받지 못해요.",
   "mcp.server.runtimeDownloading":
     "STDIO 서버를 시작하는 데 쓰는 런타임을 다운로드하는 중이에요. 완료될 때까지 일부 서버는 시작되지 않을 수 있어요.",
   "mcp.server.runtimeDownloadingProgress":
@@ -86,7 +85,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "전달 변수 {position} 삭제",
   "mcp.panel.workingDirectory": "작업 디렉터리",
   "mcp.panel.workingDirectoryDescription":
-    "Claude 및 Codex 에이전트와 연결 테스트는 이 위치에서 서버를 시작해요. 비워 두면 모든 제공자에게 이 서버를 제공해요. 다른 제공자는 디렉터리를 지정할 수 없어서 디렉터리가 있는 서버는 건너뛰어요.",
+    "에이전트와 연결 테스트는 이 위치에서 서버를 시작해요. 비워 두면 모든 제공자에게 이 서버를 제공해요. 일부 제공자는 디렉터리를 지정할 수 없어서 디렉터리가 있는 서버는 건너뛰어요.",
   "mcp.panel.endpointTitle": "엔드포인트",
   "mcp.panel.endpointDescription": "모든 제공자가 HTTP MCP 서버를 사용할 수 있어요.",
   "mcp.panel.serverUrl": "서버 URL",
@@ -109,6 +108,12 @@ export const messages = {
   "mcp.panel.useAddress": "이 주소 사용",
   "mcp.panel.signInTo": "{name}에 로그인",
   "mcp.panel.noSignInNeeded": "{name}은(는) 로그인이 필요 없어요. 지금 그대로 작동해요.",
+  "mcp.panel.signInAppNeeded":
+    "로그인 서버가 OpenBot을 앱으로 등록할 수 없어요. 로그인하려면 로그인 앱 섹션에서 로그인 앱을 추가하세요.",
+  "mcp.panel.signInAppNeededTools": {
+    other:
+      "서버가 응답하고 도구가 {count}개 있어요. 로그인 서버가 OpenBot을 앱으로 등록할 수 없어요. 로그인하려면 로그인 앱 섹션에서 로그인 앱을 추가하세요.",
+  },
   "mcp.panel.signInWaiting": {
     other: "브라우저에서 로그인을 완료하세요. OpenBot은 {count}분 후 대기를 중지해요.",
   },

@@ -2,6 +2,13 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.copy": "คัดลอกลิงก์",
+  "chat.link.copyApp": "คัดลอกลิงก์แอป",
+  "chat.link.copied": "คัดลอกลิงก์แล้ว",
+  "chat.link.copyFailed": "คัดลอกลิงก์ไม่ได้",
+  "chat.link.noServer": "คุณไม่ได้เป็นสมาชิกของเซิร์ฟเวอร์ OpenBot ของแชทนี้",
+  "chat.link.noAgent": "OpenBot หาเอเจนต์นี้ไม่พบ เอเจนต์ถูกลบ หรือคุณมองไม่เห็น",
+  "chat.link.openFailed": "เปิดแชทไม่ได้",
   "chat.activity.workingOnIt": "กำลังดำเนินการ…",
   "chat.activity.thinking": "กำลังคิดให้รอบคอบ…",
   "chat.activity.connectingDots": "กำลังเชื่อมโยงข้อมูล…",
@@ -203,6 +210,7 @@ export const messages = {
     'บน Windows และ Linux โมเดลสำรองของเอเจนต์นี้ใช้กับ "เฉพาะเวิร์กสเปซ" ไม่ได้ หากต้องการใช้ ให้เปลี่ยนสิทธิ์เป็น "เข้าถึงเต็มรูปแบบ" ในการตั้งค่าเอเจนต์ หรือเพิ่มโมเดลสำรองจาก Claude หรือ ChatGPT',
   "chat.marker.marketplaceSuggestion": "แนะนำแอปในมาร์เก็ตเพลส",
   "chat.marker.settingLink": "แสดงการตั้งค่า",
+  "chat.marker.usageReading": "ตรวจสอบการใช้งานแล้ว",
   "chat.marker.dashboardPage": "แสดงหน้าแดชบอร์ด",
   "chat.marker.customWidgetCreated": "สร้างวิดเจ็ตหน้าจอโฮม {name} แล้ว เปิด OpenBot บนโทรศัพท์เพื่อเพิ่ม",
   "chat.marker.customWidgetUpdated": "เปลี่ยนวิดเจ็ตหน้าจอโฮม {name} แล้ว โทรศัพท์จะแสดงการเปลี่ยนแปลง",

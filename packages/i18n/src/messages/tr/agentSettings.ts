@@ -88,7 +88,12 @@ export const messages = {
     "{model}, {name} yazmaya başlamadan önce kullanım sınırına ulaşırsa {name} hangi modelin kullanılacağını size sorar.",
   "agentSettings.backupModels.introAutomatic":
     "{model} kullanım veya harcama sınırına ulaşırsa {name} sıradaki ilk uygun modele geçer. {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapabilir.",
+  "agentSettings.backupModels.introLowUsage":
+    "{model} için bir kullanım sınırının en fazla {percent} kadarı kaldığında {name} sonraki mesaja sıradaki ilk uygun modelle başlar. Sıfırlamadan sonra {model} modeline döner. {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapabilir.",
   "agentSettings.backupModels.ask": "Değiştirmeden önce sor",
+  "agentSettings.backupModels.switchAt": "Geçiş zamanı",
+  "agentSettings.backupModels.switchAtLimit": "Sınırda",
+  "agentSettings.backupModels.switchAtPercent": "{percent} kaldı",
   "agentSettings.backupModels.order": "Sıra",
   "agentSettings.backupModels.listLabel": "Yedek modeller, sırayla",
   "agentSettings.backupModels.position": "Yedek model {position}",
@@ -240,7 +245,8 @@ export const messages = {
   "agentSettings.checkIn.failed": "Kontrol değiştirilemedi. Tekrar deneyin.",
   "agentSettings.runtime.workspaceNote":
     "Yalnızca çalışma alanı seçeneği, yazma işlemlerini bu ajanın çalışma alanı, paylaşılan klasör ve geçici klasörlerle sınırlar. Okuma ve ağ erişimi açık kalır.",
-  "agentSettings.runtime.workspaceEnforcedCommand": "Dışarıya yazması gereken bir komut önce size sorar.",
+  "agentSettings.runtime.workspaceEnforcedCommand":
+    "Dışarıya yazması gereken veya Mac'te GPU'ya ihtiyaç duyan bir komut önce size sorar. Kabul ederseniz yalnızca o komut korumalı alanın dışında çalışır.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "Dışarıdaki bir dosya düzenlemesi önce size sorar. Bir komut dışarıya yazamaz.",
   "agentSettings.runtime.workspaceUnlimited":

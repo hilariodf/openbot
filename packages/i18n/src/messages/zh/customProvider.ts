@@ -259,6 +259,7 @@ export const messages = {
   "customProvider.list.apiKeySaved": "已保存 API 密钥",
 
   "customProvider.list.runsOn": "运行于 {name}",
+  "customProvider.list.tooManyModels": "一个端点的模型数量上限为 {max} 个。请编辑此端点，移除不需要的模型。",
   "customProvider.list.editLabel": "修改 {name}",
   "customProvider.list.deleteLabel": "移除 {name}",
   "customProvider.list.confirmTitle": "要移除 {name} 吗？",

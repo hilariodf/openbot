@@ -97,6 +97,8 @@ export const messages = {
   "error.agent.waitForTasksBeforeProviderChange":
     "משימות של הסוכן הזה פועלות. יש להמתין לסיומן, או לעצור אותן, לפני החלפת ספק.",
   "error.agent.waitBeforeClearContext": "יש להמתין לסיום התור הפעיל ולריקון התור לפני תחילת צ'אט חדש.",
+  "error.agent.stopBeforeClearContext":
+    "הסוכן עובד עכשיו, או שהודעות ממתינות בתור שלו. צריך לעצור את הסוכן ולמחוק את ההודעות הממתינות, או לחכות שיסיים. אחר כך אפשר להתחיל צ'אט חדש.",
   "error.agent.waitBeforeCompactContext": "יש להמתין לסיום התור הפעיל ולריקון התור לפני דחיסת ההקשר.",
   "error.agent.waitBeforeDeleteHistory": "יש להמתין לסיום התור הפעיל ולריקון התור לפני מחיקת ההיסטוריה.",
   "error.agent.compactContextUnavailable": "הסוכן הזה לא יכול לדחוס את ההקשר שלו כעת.",
@@ -115,6 +117,8 @@ export const messages = {
   "error.agent.endpointRemoved": "נקודת הקצה שהסוכן הזה השתמש בה הוסרה. יש לבחור עבורו מודל אחר.",
   "error.agent.turnStalled":
     "{provider} הפסיק להגיב, ולכן OpenBot סיים את התור הזה. יש לשלוח את ההודעה שוב, או לבחור מודל אחר.",
+  "error.agent.endpointUnreachable":
+    "המחשב שמריץ את הסוכן הזה לא מצליח להתחבר אל {provider}, ולכן OpenBot סיים את התור הזה. יש לוודא ש-{provider} פועל ושהמחשב הזה יכול להגיע אליו, או לבחור מודל אחר.",
   "error.agent.stepStalled": 'השלב "{detail}" לא התקדם זמן רב, ולכן OpenBot סיים את התור הזה. יש לשלוח את ההודעה שוב.',
   "error.agent.promptCancelled": "{provider} ביטל את ההודעה הזו לפני שהתחילה. יש לשלוח את ההודעה שוב.",
   "error.agent.toolLoopStopped":
@@ -182,6 +186,14 @@ export const messages = {
   "error.agent.webSearchSignIn": "חיפוש באינטרנט דורש התחברות ל-Codex עם חשבון ChatGPT.",
   "error.agent.webSearchBusy": "פועלים יותר מדי חיפושים ושאלות צד. נסו שוב בעוד רגע.",
   "error.agent.webSearchFailed": "החיפוש באינטרנט לא הסתיים. נסו שוב.",
+  "error.agent.webSearchAccount":
+    "החשבון הזה של {provider} לא יכול להשתמש בחיפוש באינטרנט. בדקו את התוכנית שלו, או התחברו ל-{provider} עם חשבון אחר.",
+  "error.agent.webSearchRefused":
+    "{provider} דחה את החיפוש באינטרנט. ייתכן שהוא חוסם את הרשת הזו: חלק מהשירותים חוסמים VPN, שרתי Proxy או מדינות מסוימות. ייתכן גם שהחשבון לא מורשה לחפש. כבו את ה-VPN או השתמשו ברשת אחרת, ואז חפשו שוב. אם זה נכשל שוב, בדקו את חשבון {provider}.",
+  "error.agent.webSearchProviderBusy": "{provider} עסוק. המתינו כמה דקות, ואז חפשו שוב.",
+  "error.agent.webSearchOffline":
+    "OpenBot לא הצליח להתחבר ל-{provider} לחיפוש באינטרנט. בדקו את החיבור לאינטרנט, ואז חפשו שוב.",
+  "error.agent.webSearchUnavailable": "{provider} לא הצליח לבצע את החיפוש באינטרנט.",
   "error.agent.busyMessageModeLocalOnly": "אפשר להגדיר מה קורה להודעות בזמן שהסוכן עובד רק במחשב שמריץ את הסוכן.",
   "error.agent.backupModelsLocalOnly": "אפשר להגדיר מודלי גיבוי רק במחשב שמריץ את הסוכן.",
   "error.agent.backupModelsAtLimit":
@@ -201,6 +213,8 @@ export const messages = {
   "error.agent.lowMemory":
     "בשרת הזה חסר זיכרון. ההודעה שלך ממתינה בתור ותתחיל כשיתפנה זיכרון. תוכנית גדולה יותר נותנת לשרת יותר זיכרון.",
   "error.agent.lowMemoryServer": "בשרת הזה חסר זיכרון. ההודעה שלך ממתינה בתור ותתחיל כשיתפנה זיכרון.",
+  "error.agent.lowMemoryComputer":
+    "במחשב הזה חסר זיכרון. ההודעה שלך ממתינה בתור ותתחיל כשיתפנה זיכרון. יש לסגור אפליקציות שאינן בשימוש כדי לפנות זיכרון.",
   "error.agent.workspaceOnlyToolMissing":
     "מצב סביבת עבודה בלבד דורש את {tool}, ש-OpenBot לא מצא. יש להתקין אותו, או לבחור גישה מלאה בהגדרות הסוכן.",
   "error.agent.codexSandboxUnavailable":

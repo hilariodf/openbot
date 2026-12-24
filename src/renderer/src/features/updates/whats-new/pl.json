@@ -1,5 +1,45 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": ["Zaktualizuj dołączony serwer do wersji 0.96.0, aby korzystać z nowych funkcji serwera i poprawek."],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Zrób własną aplikację lub grę w App Studio. Powiedz, czego chcesz, od razu w to zagraj i udostępnij linkiem. App Studio jest eksperymentalne.",
+          "Ustaw limit na płatność i na dzień dla zapisanej karty w Ustawienia serwera › Sejf. Agenci będą wtedy płacić na zatwierdzonych stronach bez pytania, do tych limitów.",
+          "Pozwól Proaktywności sprawdzać kalendarz. Połącz Google Calendar lub Outlook Calendar w Aplikacjach, a potem włącz „Sprawdzaj spotkania w kalendarzu” w Ustawienia › Proaktywność › Źródła.",
+          "Wybierz, którzy agenci mogą używać GitHub. Otwórz Marketplace › Aplikacje › GitHub › Agenci.",
+          "Porządkuj stare dane automatycznie. Włącz „Automatyczne porządkowanie” w Ustawienia serwera › Pamięć dyskowa. Jest wyłączone, dopóki go nie włączysz.",
+          "Zakończ rozmowę głosową głosem. Powiedz „pa” albo „rozłącz się”."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Zapisana karta bez limitu pyta Cię teraz przed każdą płatnością. Wcześniej agenci mogli jej ponownie użyć na zatwierdzonej stronie bez pytania.",
+          "Gdy usuniesz agenta, OpenBot usuwa też historię czatu, którą dla niego zachowują Claude, Pi i OpenCode.",
+          "OpenBot uruchamia się szybciej i ma nową animację startową. Animację możesz wyłączyć w Ustawienia › Wygląd.",
+          "Karty w czacie mają teraz jeden wygląd. Karta z udzieloną odpowiedzią staje się jednym krótkim wierszem z Twoją odpowiedzią.",
+          "Agenci mogą przesyłać na strony w przeglądarce pliki większe niż 100 MB, na przykład długie wideo."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Na Macu z małą ilością pamięci nowe wiadomości do agentów czekają teraz w kolejce. Wcześniej agenci mogli zużyć całą pamięć, aż Mac się zawieszał.",
+          "Przebieg rutyny nie przepada już, gdy baza danych OpenBot jest zajęta.",
+          "Czat OpenCode nie kończy się już błędem przy każdej wiadomości, gdy dostawca modelu odrzuci jedną z nich.",
+          "Jeden uszkodzony dostawca niestandardowy nie ukrywa już wszystkich Twoich pozostałych dostawców niestandardowych.",
+          "Gdy na karcie zatwierdzenia wybierzesz „Odrzuć”, agent nie uruchamia się już sam ponownie.",
+          "Możesz przesłać własne pliki na stronę w przeglądarce serwera.",
+          "Kod logowania z e-maila działa teraz przez 60 minut. Wcześniej przestawał działać po 10 minutach."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

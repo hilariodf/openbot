@@ -93,6 +93,10 @@ export const messages = {
     other: "{count} workspace da controllare",
   },
   "connector.slack.attentionDescription": "Lo stato qui sotto indica cosa fare.",
+  "connector.slack.noAgentTitle": {
+    one: "{count} workspace senza agente",
+    other: "{count} workspace senza agente",
+  },
   "connector.slack.connect": "Connetti Slack",
   "connector.slack.addAgent": "Aggiungi un agente",
   "connector.slack.actionFailed": "La modifica è stata rifiutata da Slack",
@@ -129,6 +133,8 @@ export const messages = {
   "connector.slack.connectStepReturn": "Questa finestra riprende appena Slack ha finito",
   "connector.slack.connectInSlack": "Connetti da Slack",
   "connector.slack.connectWaiting": "In attesa di Slack. Completa l’installazione nel tuo browser.",
+  "connector.slack.connectFailed":
+    "Il collegamento con Slack non è stato completato. Seleziona il pulsante qui sotto per riprovare.",
   "connector.slack.agentStepTitle": "Inserisci lo Slack Orchestrator",
   "connector.slack.agentStepDescription":
     "Questo nuovo agente risponde a tutto ciò che le persone inviano a @OpenBot in {workspace}.",
@@ -176,6 +182,10 @@ export const messages = {
     other: "{count} server Discord da controllare",
   },
   "connector.discord.attentionDescription": "Lo stato qui sotto indica cosa fare.",
+  "connector.discord.noAgentTitle": {
+    one: "{count} server Discord senza agente",
+    other: "{count} server Discord senza agente",
+  },
   "connector.discord.connect": "Connetti Discord",
   "connector.discord.addAgent": "Aggiungi un agente",
   "connector.discord.actionFailed": "La modifica è stata rifiutata da Discord",
@@ -210,6 +220,8 @@ export const messages = {
   "connector.discord.connectStepReturn": "Questa finestra riprende appena Discord ha finito",
   "connector.discord.connectInDiscord": "Connetti da Discord",
   "connector.discord.connectWaiting": "In attesa di Discord. Completa l’autorizzazione nel tuo browser.",
+  "connector.discord.connectFailed":
+    "Il collegamento con Discord non è stato completato. Seleziona il pulsante qui sotto per riprovare.",
   "connector.discord.agentStepTitle": "Inserisci il Discord Orchestrator",
   "connector.discord.agentStepDescription":
     "Questo nuovo agente risponde a tutto ciò che le persone inviano a @OpenBot in {workspace}.",
@@ -278,6 +290,10 @@ export const messages = {
     other: "{count} chat da controllare",
   },
   "connector.telegram.attentionDescription": "Lo stato qui sotto indica cosa fare.",
+  "connector.telegram.noAgentTitle": {
+    one: "{count} chat senza agente",
+    other: "{count} chat senza agente",
+  },
   "connector.telegram.connect": "Connetti Telegram",
   "connector.telegram.addAgent": "Aggiungi un agente",
   "connector.telegram.actionFailed": "La modifica è stata rifiutata da Telegram",
@@ -371,6 +387,10 @@ export const messages = {
     other: "{count} numeri richiedono attenzione",
   },
   "connector.whatsapp.attentionDescription": "Lo stato qui sotto dice cosa fare.",
+  "connector.whatsapp.noAgentTitle": {
+    one: "{count} numero senza agente",
+    other: "{count} numeri senza agente",
+  },
   "connector.whatsapp.connect": "Collega WhatsApp",
   "connector.whatsapp.addAgent": "Aggiungi agente",
   "connector.whatsapp.actionFailed": "WhatsApp non ha accettato la modifica",

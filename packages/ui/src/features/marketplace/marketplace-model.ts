@@ -188,6 +188,7 @@ export interface MarketplaceModel {
   skillRead: (agentId: string) => SkillRead;
   installedSkill: (agentId: string, skillId: string) => InstalledSkill | undefined;
   installedSkills?: ((agentId: string) => readonly InstalledSkill[]) | undefined;
+  skillLimit: () => number | null;
   skillBusy: (skillId: string) => boolean;
   changeSkill: (skill: MarketplaceSkillRef, change: MarketplaceSkillChange) => Promise<void>;
   setSkillEnabled: (agentId: string, skillId: string, on: boolean) => Promise<void>;

@@ -15,6 +15,7 @@ export const messages = {
   "error.import.routineInvalid": "{name}: ข้ามงานประจำ “{routine}” เนื่องจากชื่อ ข้อความ หรือกำหนดเวลาไม่ถูกต้อง",
   "error.import.memoriesSkipped": "{name}: ข้ามความจำ {skipped} รายการ เนื่องจากว่างเปล่าหรือยาวเกิน {limit} อักขระ",
   "error.import.memoryLimit": "{name}: นำเข้าเฉพาะความจำ {limit} รายการแรกเท่านั้น",
+  "error.import.memoryInclusionReset": "{name}: OpenBot กู้คืนความจำที่ใช้ในทุกแชทไม่ได้ จึงเลือกใหม่",
   "error.import.manifestMissing": "ไฟล์ส่งออกต้องมี {manifest}",
   "error.import.skillFolderMissing": "{name}: โฟลเดอร์สกิล {skill} ไม่มี SKILL.md",
   "error.import.avatarSkipped": "{name}: ข้ามรูปโปรไฟล์ เนื่องจากไม่ใช่ PNG, JPEG หรือ WebP ที่เล็กกว่า 512 KB",
@@ -94,6 +95,7 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "การนำเข้าข้ามโฟลว์ของงานประจำหนึ่งรายการ {reason}",
   "error.import.transferCustomAgentCommand":
     "{name}: ไม่นำเข้าเอเจนต์แบบกำหนดเอง เนื่องจากเอเจนต์เหล่านี้เรียกใช้คำสั่ง ตรวจสอบคำสั่ง “{command}” แล้วเพิ่มเอเจนต์อีกครั้งในการตั้งค่า",
+  "error.import.transferOlderSkillLimit": "OpenBot เวอร์ชันเก่านำเข้าเฉพาะ {limit} สกิลแรกของแต่ละเอเจนต์",
   "error.import.transferSkillLimit":
     "{name}: ไฟล์มีเฉพาะ {limit} สกิลแรกจากทั้งหมด {total} สกิล เนื่องจากเอเจนต์มีสกิลได้ {limit} รายการ",
   "error.import.transferFilesGone": "ไฟล์ {number} ไฟล์ถูกลบระหว่างการส่งออก จึงไม่มีอยู่ในไฟล์",

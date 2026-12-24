@@ -88,8 +88,8 @@ export type ReportContext = Pick<Report, "surface" | "app_version" | "platform" 
 
 export const ANALYTICS_GENERATIONS = {
   desktop_host: 32,
-  desktop: 17,
-  web: 5,
+  desktop: 18,
+  web: 6,
   mobile: 9,
 } as const satisfies Record<Report["surface"], number>;
 
@@ -300,6 +300,13 @@ export function httpStatusCause(status: number): CauseCode | null {
   if (status === 413) return "context_too_long";
   if (status === 429) return "rate_limit";
   return status >= 500 && status <= 599 ? "provider_unavailable" : null;
+}
+
+const FORBIDDEN_REPLY =
+  /\b403 forbidden\b|\b(?:Error|status(?: code)?|HTTP(?:\/[\d.]+)?)\W{0,4}403\b|\b403\. That.s an error\b/iu;
+
+export function isForbiddenReply(text: string): boolean {
+  return FORBIDDEN_REPLY.test(text) && !/\b(?:EACCES|EPERM)\b/u.test(text);
 }
 
 const REFUSAL_CAUSES: ReadonlySet<CauseCode> = new Set(["invalid_request", "permission", "not_found"]);

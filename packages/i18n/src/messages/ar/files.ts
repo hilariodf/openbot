@@ -214,6 +214,7 @@ export const messages = {
   "files.storage.emptyTitle": "لا شيء مخزّن بعد",
   "files.storage.emptyDescription":
     "تظهر هنا مساحات عمل الوكلاء وملفات الدردشة وسجل الدردشات عندما تبدأ باستخدام OpenBot.",
+  "files.games": "التطبيقات",
   "files.storage.agents": "الوكلاء",
   "files.storage.largestChats": "أكبر الدردشات",
   "files.storage.files": "الملفات",
@@ -262,6 +263,8 @@ export const messages = {
   "files.cleanup.canBeCleared": "يمكن مسح {size}",
   "files.cleanup.description.caches": "نسخ من ملفات الخادم. ينزّلها OpenBot مرة أخرى عند فتحها.",
   "files.cleanup.description.logs": "سجلات التشخيص. تبدأ سجلات جديدة فورًا.",
+  "files.cleanup.gameEngine": "أدوات App Studio",
+  "files.cleanup.description.gameEngine": "ينزّل App Studio أدواته مرة أخرى عندما يحتاج إليها تطبيق.",
   "files.cleanup.description.runtimes":
     "إصدارات CLI قديمة للمزوّدين لا يستخدمها أي وكيل. يحتفظ OpenBot بالإصدار المستخدم.",
   "files.cleanup.description.runtimeDownloads":
@@ -270,6 +273,7 @@ export const messages = {
   "files.cleanup.clearCategory": "مسح {category}",
   "files.cleanup.confirm.caches": "مسح ملفات الخادم المخزنة مؤقتًا؟",
   "files.cleanup.confirm.logs": "مسح السجلات؟",
+  "files.cleanup.confirm.gameEngine": "إزالة أدوات App Studio؟",
   "files.cleanup.confirm.runtimes": "إزالة إصدارات CLI القديمة للمزوّدين؟",
   "files.cleanup.confirm.runtimeDownloads": "إزالة تنزيلات CLI للمزوّدين؟",
   "files.cleanup.confirmDescription": "يحرّر هذا {size}. {description}",

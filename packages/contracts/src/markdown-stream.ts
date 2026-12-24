@@ -1,4 +1,5 @@
 import type { Lexer, Marked, Token, TokensList } from "marked";
+import { settledBeforeNestedMarkdown } from "./chat-code-fence";
 import { chatMathBlockStart } from "./chat-math";
 
 export interface StreamedMarkdown {
@@ -30,7 +31,8 @@ function settledTokens(tokens: readonly Token[]): Token[] {
       continue;
     }
     const before = tokens[index - 1];
-    if (blocks >= REPARSED_BLOCKS && before && endsAtBlankLine(before)) return tokens.slice(0, index + 1);
+    if (blocks >= REPARSED_BLOCKS && before && endsAtBlankLine(before))
+      return tokens.slice(0, settledBeforeNestedMarkdown(tokens, index + 1));
   }
   return [];
 }

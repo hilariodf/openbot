@@ -253,7 +253,7 @@ export interface BrowserRecordingArtifact {
   mimeType: "video/webm";
   bytes: number;
   durationMs: number;
-  stoppedReason: "requested" | "duration-limit" | "size-limit" | "tab-closed" | "error";
+  stoppedReason: "requested" | "duration-limit" | "size-limit" | "secret-entry" | "tab-closed" | "error";
 }
 
 export type BrowserJsonValue = string | number | boolean | null | BrowserJsonValue[] | BrowserJsonObject;

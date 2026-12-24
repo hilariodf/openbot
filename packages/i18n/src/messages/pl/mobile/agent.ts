@@ -206,6 +206,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Nie udało się zapisać zmian. Spróbuj ponownie.",
   "mobile.agent.record.testFailed": "Nie udało się uruchomić testu.",
   "mobile.agent.record.memory": "Wspomnienie",
+  "mobile.agent.record.memoryTooLong":
+    "Skróć wspomnienie do {limit} znaków lub podziel je na kilka wspomnień. Dłuższe wspomnienie nie zostanie zapisane.",
   "mobile.agent.record.deleteMemoryTitle": "Usunąć wspomnienie?",
   "mobile.agent.record.deleteMemoryBody": "To wspomnienie zostanie usunięte.",
   "mobile.agent.record.deleteMemory": "Usuń wspomnienie",
@@ -390,6 +392,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Maks.",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Wytrwały",
+  "mobile.agent.runtime.effortFixed": "{effort}, ustawia {provider}",
   "mobile.agent.runtime.loadingModels": "Wczytywanie modeli…",
   "mobile.agent.runtime.noModels": "Brak dostępnych modeli dla tego dostawcy.",
   "mobile.agent.runtime.searchModels": "Szukaj modeli",
@@ -445,7 +448,12 @@ export const messages = {
     "Gdy {model} osiągnie limit użycia, zanim {name} zacznie pisać, {name} zapyta cię, którego modelu użyć.",
   "mobile.agent.backupModels.introAutomatic":
     "Gdy {model} osiągnie limit użycia lub wydatków, {name} przełączy się na pierwszy dostępny model w kolejności. {name} może się też przełączyć, gdy {model} zawiedzie z powodu błędu dostawcy.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Gdy modelowi {model} zostanie najwyżej {percent} limitu użycia, {name} zacznie następną wiadomość na pierwszym dostępnym modelu w kolejności. Po odnowieniu limitu wróci na {model}. {name} może się też przełączyć, gdy {model} zawiedzie z powodu błędu dostawcy.",
   "mobile.agent.backupModels.ask": "Pytaj przed przełączeniem",
+  "mobile.agent.backupModels.switchAt": "Przełącz, gdy",
+  "mobile.agent.backupModels.switchAtLimit": "Limit osiągnięty",
+  "mobile.agent.backupModels.switchAtPercent": "Zostało {percent}",
   "mobile.agent.backupModels.order": "Kolejność",
   "mobile.agent.backupModels.empty": "Nie ustawiono kolejności. {name} proponuje każdy dostępny model.",
   "mobile.agent.backupModels.add": "Dodaj model zapasowy",

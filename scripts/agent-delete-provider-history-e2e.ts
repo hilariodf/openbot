@@ -79,6 +79,8 @@ const piFile = (name: string) => file(join(piAgent, "sessions", "--workspace--",
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+const removedShares: string[] = [];
+let shareRemovalFails = false;
 const agents = new AgentService({
   store,
   mailbox,
@@ -86,6 +88,14 @@ const agents = new AgentService({
   preferredProvider: "codex",
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
   timezone: () => "UTC",
+  studioShare: {
+    request: unused,
+    removeAgent: (agentId) =>
+      Effect.suspend(() => {
+        removedShares.push(agentId);
+        return shareRemovalFails ? Effect.fail({ cause: new Error("Offline.") }) : Effect.void;
+      }),
+  },
   approvalAutomation: {
     autoApproves: () => true,
     set: () => Effect.succeed({ defaultAutoApprove: true, autoApproveOverrides: {} }),
@@ -213,7 +223,11 @@ try {
     store.database.listProviderSessions(doomedThread).length === 0,
   );
 
+  pass("the shared app of the deleted agent is removed once", removedShares.join() === doomed.id);
+
+  shareRemovalFails = true;
   await runCauseEffect(agents.deleteAgent(olderClient.id, "keep"));
+  pass("a shared app that cannot be removed does not stop the delete", removedShares.at(-1) === olderClient.id);
   pass(
     "a delete that keeps the provider history deletes the agent",
     !agents.listAgents().some((agent) => agent.id === olderClient.id),

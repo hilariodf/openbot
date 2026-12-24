@@ -9,6 +9,7 @@ import {
   Plus,
   Puzzle,
   Scan,
+  toast,
 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createSignal, Show } from "solid-js";
@@ -29,6 +30,7 @@ export interface ComposerAddMenuProps {
         agent: Pick<AgentProfile, "name" | "avatarSeed" | "avatarHue" | "avatarUrl">;
         start: () => Promise<void>;
         disabled?: boolean | undefined;
+        working?: boolean | undefined;
       }
     | undefined;
 }
@@ -115,7 +117,13 @@ export function ComposerAddMenu(props: ComposerAddMenuProps) {
                   {(newChat) => (
                     <DropdownMenu.Item
                       disabled={newChat().disabled ?? false}
-                      onSelectAfterClose={() => setConfirmingNewChat(true)}
+                      onSelectAfterClose={() => {
+                        if (newChat().working) {
+                          toast.info(t("agentSettings.newChat.busy"), { id: "agent-new-chat-busy" });
+                          return;
+                        }
+                        setConfirmingNewChat(true);
+                      }}
                     >
                       <MessageCirclePlus aria-hidden="true" />
                       <span>{t("composer.newChat.action")}</span>

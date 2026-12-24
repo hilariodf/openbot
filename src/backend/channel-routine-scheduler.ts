@@ -22,6 +22,7 @@ import { BusyDatabasePeriods, isDatabaseBusy } from "./database/busy-database";
 import { causeHelpers } from "./effect-boundary";
 import { recordRestartActivity } from "./restart-activity";
 import type {
+  ClosedPeriod,
   ImportedRoutineRun,
   OwnedRoutineRecord,
   ReceivedWebhookEvent,
@@ -181,8 +182,8 @@ export class ChannelRoutineScheduler implements RoutineDueSource {
     return run !== null && quietRoutineRun(run);
   }
 
-  skipMissed(now: Date, held?: RoutineHoldWindow): void {
-    this.#routines.skipMissed(now, held);
+  skipMissed(now: Date, held?: RoutineHoldWindow, closedPeriod?: ClosedPeriod): void {
+    this.#routines.skipMissed(now, held, closedPeriod);
   }
 
   clockMovedBack(now: Date): void {

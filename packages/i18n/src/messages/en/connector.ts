@@ -90,6 +90,10 @@ export const messages = defineMessages("connector", {
     other: "{count} workspaces need attention",
   },
   "connector.slack.attentionDescription": "The status below says what to do.",
+  "connector.slack.noAgentTitle": {
+    one: "{count} workspace has no agent",
+    other: "{count} workspaces have no agent",
+  },
   "connector.slack.connect": "Connect Slack",
   "connector.slack.addAgent": "Add agent",
   "connector.slack.actionFailed": "Slack did not accept the change",
@@ -125,6 +129,7 @@ export const messages = defineMessages("connector", {
   "connector.slack.connectStepReturn": "This dialog continues when Slack is done",
   "connector.slack.connectInSlack": "Connect in Slack",
   "connector.slack.connectWaiting": "Waiting for Slack. Finish the install in your browser.",
+  "connector.slack.connectFailed": "Slack did not finish connecting. Select the button below to try again.",
   "connector.slack.agentStepTitle": "Add the Slack Orchestrator",
   "connector.slack.agentStepDescription":
     "This new agent answers everything that people send to @OpenBot in {workspace}.",
@@ -169,6 +174,10 @@ export const messages = defineMessages("connector", {
     other: "{count} Discord servers need attention",
   },
   "connector.discord.attentionDescription": "The status below says what to do.",
+  "connector.discord.noAgentTitle": {
+    one: "{count} Discord server has no agent",
+    other: "{count} Discord servers have no agent",
+  },
   "connector.discord.connect": "Connect Discord",
   "connector.discord.addAgent": "Add agent",
   "connector.discord.actionFailed": "Discord did not accept the change",
@@ -202,6 +211,7 @@ export const messages = defineMessages("connector", {
   "connector.discord.connectStepReturn": "This dialog continues when Discord is done",
   "connector.discord.connectInDiscord": "Connect in Discord",
   "connector.discord.connectWaiting": "Waiting for Discord. Finish the authorization in your browser.",
+  "connector.discord.connectFailed": "Discord did not finish connecting. Select the button below to try again.",
   "connector.discord.agentStepTitle": "Add the Discord Orchestrator",
   "connector.discord.agentStepDescription":
     "This new agent answers everything that people send to @OpenBot in {workspace}.",
@@ -266,6 +276,10 @@ export const messages = defineMessages("connector", {
     other: "{count} chats need attention",
   },
   "connector.telegram.attentionDescription": "The status below says what to do.",
+  "connector.telegram.noAgentTitle": {
+    one: "{count} chat has no agent",
+    other: "{count} chats have no agent",
+  },
   "connector.telegram.connect": "Connect Telegram",
   "connector.telegram.addAgent": "Add agent",
   "connector.telegram.actionFailed": "Telegram did not accept the change",
@@ -356,6 +370,10 @@ export const messages = defineMessages("connector", {
     other: "{count} numbers need attention",
   },
   "connector.whatsapp.attentionDescription": "The status below says what to do.",
+  "connector.whatsapp.noAgentTitle": {
+    one: "{count} number has no agent",
+    other: "{count} numbers have no agent",
+  },
   "connector.whatsapp.connect": "Link WhatsApp",
   "connector.whatsapp.addAgent": "Add agent",
   "connector.whatsapp.actionFailed": "WhatsApp did not accept the change",

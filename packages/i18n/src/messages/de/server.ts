@@ -381,6 +381,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Die CRM-Seite für Eigentümer und Admins zeigen, Agenten das CRM lesen lassen und Stripe synchronisieren. Beim Ausschalten bleiben die Daten erhalten.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "App Studio allen Mitgliedern dieses Servers zeigen. Sie können dort per Chat Apps machen. Beim Ausschalten bleiben die Apps erhalten. Mitglieder an anderen Computern sehen die Änderung, wenn sie sich neu verbinden.",
+  "server.settings.appStudioLoadFailed": "Die App Studio-Einstellung dieses Servers konnte nicht geladen werden.",
   "server.settings.backgroundCompaction": "Komprimierung im Hintergrund",
   "server.settings.backgroundCompactionDescription":
     "Claude- und Pi-Agenten bereiten eine Komprimierung vor, während sie arbeiten, damit ein langer Chat nicht darauf wartet. Jede vorbereitete Komprimierung ist ein weiterer Modellaufruf.",
@@ -498,6 +502,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "Aus",
   "server.settings.memoryReviewTurns": { one: "Alle {count} Runde", other: "Alle {count} Runden" },
   "server.settings.memoryReviewLoadFailed": "Die Einstellung für die Erinnerungsprüfung konnte nicht geladen werden.",
+  "server.settings.skillLimit": "Fähigkeiten pro Agent",
+  "server.settings.skillLimitDescription": "Wie viele Fähigkeiten jeder Agent auf diesem Server haben kann.",
+  "server.settings.skillLimitLoadFailed": "Das Fähigkeitenlimit dieses Servers konnte nicht geladen werden.",
   "server.settings.skillLearning": "Fähigkeiten lernen",
   "server.settings.skillLearningDescription": "Ob Agenten auf diesem Server das Gelernte als Fähigkeiten speichern.",
   "server.settings.skillLearningAutomatic": "Automatisch",
@@ -803,6 +810,8 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Download wird vorbereitet…",
   "server.update.dialog.downloadRunning": "{progress} · Agenten arbeiten weiter.",
   "server.update.dialog.downloadDone": "Heruntergeladen.",
+  "server.update.dialog.downloadFailed":
+    "Der letzte Download ist fehlgeschlagen. Wenn er erneut fehlschlägt, kontaktiere den Host-Administrator.",
   "server.update.dialog.restartStep": "{name} neu starten",
   "server.update.dialog.restartPending": "Mitglieder verlieren die Verbindung für etwa eine Minute.",
   "server.update.dialog.restartWaiting": "Warten auf {reasons}.",

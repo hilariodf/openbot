@@ -5,6 +5,7 @@ import {
   isReasoningEffort,
   type UpdateAgentInput,
 } from "@openbot/contracts/ipc";
+import { AGENT_POOL_ROOM_CAPABILITY } from "@openbot/contracts/team-protocol/agent-pool-room-v1";
 import {
   AGENT_USAGE_LIMIT_CAPABILITY,
   AGENT_USAGE_LIMIT_LIST_LIMIT,
@@ -44,6 +45,13 @@ export async function routeAgentUsageLimit(
       agentFailedModels: (snapshot.agentFailedModels ?? [])
         .filter((failed) => visible(failed) && !hiddenAgentIds.has(failed.agentId))
         .slice(0, AGENT_USAGE_LIMIT_LIST_LIMIT),
+      ...(capabilities.has(AGENT_POOL_ROOM_CAPABILITY)
+        ? {
+            agentsWithPoolRoom: (snapshot.agentsWithPoolRoom ?? [])
+              .filter((agentId) => !hiddenAgentIds.has(agentId))
+              .slice(0, AGENT_USAGE_LIMIT_LIST_LIMIT),
+          }
+        : {}),
     });
   }
   const agentId = stringField(body, "agentId");

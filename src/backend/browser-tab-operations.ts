@@ -474,6 +474,7 @@ export const runTabAction = Effect.fn("BrowserTab.action")(
                 Effect.ensuring(Effect.sync(watch.end)),
               ),
             );
+          keepQueueBlocked(Effect.sync(tab.engine.watchLeaveRefusal()));
           let dialogReturned = false;
           const startedAt = Date.now();
           const deadline = startedAt + timeoutMs;

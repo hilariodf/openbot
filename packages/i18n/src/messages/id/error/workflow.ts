@@ -159,6 +159,8 @@ export const messages = {
     "Model Higgsfield ini memerlukan paket Higgsfield. Dapatkan paket di higgsfield.ai/pricing atau pilih model lain.",
   "error.workflow.higgsfieldBlocked":
     "Higgsfield tidak membuat file karena pemeriksaan kontennya menghentikan proses. Ubah prompt atau gambar masukan, lalu jalankan langkah ini lagi.",
+  "error.workflow.higgsfieldFramesWithReferences":
+    "Model Higgsfield ini tidak dapat memakai bingkai pertama atau terakhir bersama media referensi. Hapus bingkai atau referensinya, lalu jalankan langkah ini lagi.",
   "error.workflow.higgsfieldFailed": "Higgsfield gagal membuat file: {reason}",
   "error.workflow.higgsfieldTimeout":
     "Higgsfield tidak menyelesaikan file tepat waktu. Periksa riwayat Anda di higgsfield.ai sebelum menjalankan langkah ini lagi.",

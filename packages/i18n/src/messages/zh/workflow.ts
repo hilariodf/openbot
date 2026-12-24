@@ -80,6 +80,9 @@ export const messages = {
   "workflow.node.result.title": "结果",
   "workflow.node.result.copy": "复制结果",
   "workflow.node.result.empty": "无输出",
+  "workflow.node.startWait.retry": "{provider} 未能启动。OpenBot 将在 {time} 重试。",
+  "workflow.node.startWait.notReady":
+    "{provider} 尚未就绪。{provider} 就绪后，此步骤会开始。如需检查，请在运行 OpenBot 的电脑上打开服务商。",
   "workflow.node.result.inputShortened": "输入过长。此步骤只收到了部分输入。",
   "workflow.node.result.yes": "是",
   "workflow.node.result.no": "否",

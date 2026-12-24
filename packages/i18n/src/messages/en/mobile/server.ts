@@ -774,6 +774,11 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.settings.memoryReviewOff": "Off",
   "mobile.server.settings.memoryReviewTurns": { one: "Every {count} turn", other: "Every {count} turns" },
   "mobile.server.settings.memoryReviewLoadFailed": "Could not load the memory review setting.",
+  "mobile.server.settings.skillLimit": "Skills per agent",
+  "mobile.server.settings.skillLimitDescription": "How many skills each agent on this server can have.",
+  "mobile.server.settings.skillLimitLoadFailed": "Could not load the skill limit of this server.",
+  "mobile.server.settings.skillLimitSaveFailed": "Could not save the skill limit. Try again.",
+  "mobile.server.settings.skillLimitUnsupported": "Update OpenBot on this server to change its skill limit here.",
   "mobile.server.settings.skillLearning": "Skill learning",
   "mobile.server.settings.skillLearningDescription": "Whether agents on this server save what they learn as skills.",
   "mobile.server.settings.skillLearningAutomatic": "Automatic",
@@ -1723,7 +1728,8 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.providers.claudeKeyAlternative":
     "Or use an Anthropic API key. It works without a Claude plan. Anthropic bills each request to the key.",
   "mobile.server.providers.claudePlanHint": "A Claude sign-in needs a Claude plan that includes Claude Code.",
-  "mobile.server.providers.museKeyInUse": "Muse uses this key, not your sign-in. To use your sign-in, remove the key.",
+  "mobile.server.providers.museKeyInUse":
+    "Muse Code uses this key, not your sign-in. To use your sign-in, remove the key.",
   "mobile.server.providers.sectionUse": "Use",
   "mobile.server.providers.useProvider": "Use {name}",
   "mobile.server.providers.turnOnToUse": "Turn {name} on to use it.",
@@ -1876,6 +1882,8 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.customProviders.modelNameLabel": "Model {position} display name",
   "mobile.server.customProviders.removeModel": "Remove model {position}",
   "mobile.server.customProviders.addModel": "Add model",
+  "mobile.server.customProviders.tooManyModels":
+    "An endpoint can have no more than {max} models. Edit this one and remove the models that you do not need.",
   "mobile.server.customProviders.modelIdRequired": "Enter a model ID.",
   "mobile.server.customProviders.modelIdDuplicate": "This provider already lists {id}.",
   "mobile.server.customProviders.modelIdInvalid": "This model ID cannot be used. Remove quotes and other punctuation.",
@@ -1931,7 +1939,7 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.mcp.stdioDescription": "The server starts this command on the computer of the server.",
   "mobile.server.mcp.httpDescription": "Every provider can use an HTTP MCP server.",
   "mobile.server.mcp.providerLimit":
-    "Claude and Codex only: the other providers do not get a server that has a working directory.",
+    "Some providers do not get this server, because they cannot start it in a working directory.",
   "mobile.server.mcp.command": "Command",
   "mobile.server.mcp.commandHint": "The program only. Put each word after it in Arguments.",
   "mobile.server.mcp.arguments": "Arguments",
@@ -2061,6 +2069,8 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.planLimits.window.total": "Total",
   "mobile.server.planLimits.window.cursorModels": "Cursor models",
   "mobile.server.planLimits.window.otherModels": "Other models",
+  "mobile.server.planLimits.money.balance": "Balance",
+  "mobile.server.planLimits.money.spentThisMonth": "Spent this month",
   "mobile.server.settings.updates": "Updates",
   "mobile.server.settings.updateAvailable": "Update available",
   "mobile.server.route.updates": "Updates",

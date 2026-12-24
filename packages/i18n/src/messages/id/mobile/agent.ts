@@ -190,6 +190,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "Gagal menyimpan perubahan. Coba lagi.",
   "mobile.agent.record.testFailed": "Gagal memulai uji coba.",
   "mobile.agent.record.memory": "Memori",
+  "mobile.agent.record.memoryTooLong":
+    "Persingkat memori menjadi {limit} karakter, atau bagi menjadi beberapa memori. Memori yang lebih panjang tidak disimpan.",
   "mobile.agent.record.deleteMemoryTitle": "Hapus memori?",
   "mobile.agent.record.deleteMemoryBody": "Memori ini akan dihapus.",
   "mobile.agent.record.deleteMemory": "Hapus memori",
@@ -366,6 +368,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "Max",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.effort.persistent": "Persisten",
+  "mobile.agent.runtime.effortFixed": "{effort}, ditetapkan oleh {provider}",
   "mobile.agent.runtime.loadingModels": "Memuat model…",
   "mobile.agent.runtime.noModels": "Tidak ada model yang tersedia untuk penyedia ini.",
   "mobile.agent.runtime.searchModels": "Cari model",
@@ -416,7 +419,12 @@ export const messages = {
     "Jika {model} mencapai batas penggunaan sebelum {name} mulai menulis, {name} akan menanyakan model yang akan digunakan.",
   "mobile.agent.backupModels.introAutomatic":
     "Jika {model} mencapai batas penggunaan atau pengeluaran, {name} beralih ke model pertama yang tersedia sesuai urutan. {name} juga dapat beralih jika {model} gagal karena kesalahan penyedia.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Jika sisa salah satu batas penggunaan {model} {percent} atau kurang, {name} memulai pesan berikutnya dengan model pertama yang tersedia sesuai urutan. {name} kembali ke {model} setelah batas direset. {name} juga dapat beralih jika {model} gagal karena kesalahan penyedia.",
   "mobile.agent.backupModels.ask": "Tanya sebelum beralih",
+  "mobile.agent.backupModels.switchAt": "Beralih saat",
+  "mobile.agent.backupModels.switchAtLimit": "Batas tercapai",
+  "mobile.agent.backupModels.switchAtPercent": "Sisa {percent}",
   "mobile.agent.backupModels.order": "Urutan",
   "mobile.agent.backupModels.empty": "Urutan belum diatur. {name} menawarkan setiap model yang tersedia.",
   "mobile.agent.backupModels.add": "Tambah model cadangan",

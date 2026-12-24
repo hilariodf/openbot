@@ -91,6 +91,8 @@ export const messages = {
   "marketplace.app.reconnect": "เชื่อมต่อใหม่",
   "marketplace.app.connectNamed": "เชื่อมต่อ {name}",
   "marketplace.app.reconnectNamed": "เชื่อมต่อ {name} ใหม่",
+  "marketplace.app.addAgent": "เพิ่มเอเจนต์",
+  "marketplace.app.addAgentNamed": "เพิ่มเอเจนต์สำหรับ {name}",
   "marketplace.app.connected": "เชื่อมต่อแล้ว",
   "marketplace.app.attention": "ต้องตรวจสอบ",
   "marketplace.app.partialTitle": "{name} ยังไม่สมบูรณ์",
@@ -444,7 +446,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "โน้ตของฉันบอกอะไรเกี่ยวกับการตัดสินใจในโปรเจกต์นี้บ้าง",
   "marketplace.plugin.obsidian.prompt.save": "บันทึกการตัดสินใจนี้เป็นโน้ตใหม่ในห้องนิรภัยของฉัน",
   "marketplace.plugin.obsidian.prompt.log": "เพิ่มสรุปงานของวันนี้ลงในโน้ต Work log ของฉัน",
-  "marketplace.plugin.obsidian.hint.apiKey": "ใน Obsidian ให้เปิด Settings > Local REST API แล้วคัดลอกคีย์ API",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'ใน Obsidian ให้เปิด การตั้งค่า > ปลั๊กอินโดยชุมชน > เลือกดู แล้วติดตั้งและเปิดใช้ "Local REST API with MCP" โดย Adam Coddington จากนั้นคัดลอกคีย์ API จากการตั้งค่าของปลั๊กอิน',
   "marketplace.plugin.resend.tagline": "อีเมลธุรกรรม",
   "marketplace.plugin.resend.description":
     "Resend ช่วยให้เอเจนต์ส่งอีเมลธุรกรรมและตรวจสอบการนำส่งผ่าน API เดียว คีย์ API จากแดชบอร์ด Resend จะส่งไปยังเซิร์ฟเวอร์ในเครื่องเป็นตัวแปรสภาพแวดล้อมหนึ่งตัว",

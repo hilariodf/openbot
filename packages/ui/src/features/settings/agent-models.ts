@@ -9,11 +9,11 @@ import {
   type ClientAgentSummary,
   type CustomProviderSummary,
   DEFAULT_PROVIDER_ACCOUNT_ID,
+  fixedModelSettings,
   isReasoningEffort,
   type UpdateAgentInput,
   workspaceAccessEnforced,
 } from "@openbot/contracts/ipc";
-import { fixedModelSettings } from "../../components/ProviderModelPicker";
 import { findModelOption } from "../../components/provider-accounts";
 
 export type AgentModelsAgent = Pick<

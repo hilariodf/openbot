@@ -77,6 +77,8 @@ export const messages = {
   "error.remote.inviteIdentityChanged":
     "A identidade do computador anfitrião do convite mudou enquanto ele era aceito.",
   "error.remote.localServerRemove": "Não é possível remover o servidor local.",
+  "error.remote.localServerTrashFailed":
+    "O OpenBot não consegue mover os arquivos deste servidor para a lixeira. Feche os programas que usam esses arquivos ou reinicie o computador e tente novamente.",
   "error.remote.desktopSetupHostUpdate":
     "Atualize o OpenBot no anfitrião para verificar a configuração da área de trabalho remota.",
   "error.remote.desktopTestHostUpdate":

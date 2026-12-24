@@ -100,6 +100,8 @@ export const messages = {
   "channel.settings.compact.description":
     "Anggota menyimpan ringkasan singkat sesi saluran dan menggunakan lebih sedikit token.",
   "channel.settings.compact.failed": "Gagal memadatkan konteks saluran.",
+  "channel.settings.compact.started":
+    "Pemadatan dimulai. Anggota mempersingkat konteks saluran mereka di latar belakang.",
   "channel.settings.deleteHistory.title": "Hapus riwayat",
   "channel.settings.deleteHistory.description":
     "Pesan dihapus dan anggota melupakannya. Konfigurasi saluran tetap sama.",

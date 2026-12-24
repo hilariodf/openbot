@@ -409,7 +409,8 @@ export const messages = {
   "mobile.chat.sideQuestion.placeholder": "Задайте побочный вопрос",
   "mobile.chat.sideQuestion.send": "Отправить побочный вопрос",
   "mobile.chat.sideQuestion.emptyTitle": "Спросите об этом чате",
-  "mobile.chat.sideQuestion.emptyBody": "{name} читает этот чат, чтобы ответить. Ничего отсюда не попадает в чат.",
+  "mobile.chat.sideQuestion.emptyBody":
+    "{name} читает этот чат, чтобы ответить. Ничего отсюда не попадает в чат. Эти вопросы и ответы временные, OpenBot их не сохраняет.",
   "mobile.chat.sideQuestion.error": "Агент не ответил. Ваш вопрос снова в поле ниже.",
   "mobile.chat.sideQuestion.delete": "Удалить побочный вопрос",
   "mobile.chat.sideQuestion.deleteTitle": "Удалить этот побочный вопрос?",
@@ -992,6 +993,7 @@ export const messages = {
   "mobile.chat.appSuggestion.undo": "Отменить",
   "mobile.chat.appSuggestion.notAllowed": "Подключить {name} может только владелец сервера или администратор.",
   "mobile.chat.appSuggestion.unavailable": "Этот сервер не может подключить {name}.",
+  "mobile.chat.appSuggestion.needsMac": "{name} работает только на Mac, где запущен OpenBot.",
   "mobile.chat.mcpSignIn.signInNamed": "Войти в {name}",
   "mobile.chat.mcpSignIn.signedIn": "Вход выполнен",
   "mobile.chat.skillSuggestion.saveNamed": "Сохранить {name} как навык",

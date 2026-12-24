@@ -101,6 +101,8 @@ export const messages = {
   "marketplace.app.reconnect": "Riconnetti",
   "marketplace.app.connectNamed": "Connetti {name}",
   "marketplace.app.reconnectNamed": "Riconnetti {name}",
+  "marketplace.app.addAgent": "Aggiungi agente",
+  "marketplace.app.addAgentNamed": "Aggiungi agente per {name}",
   "marketplace.app.connected": "Connesso",
   "marketplace.app.attention": "Da controllare",
 
@@ -503,7 +505,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.save": "Salva questa decisione come nuova nota nel mio vault.",
   "marketplace.plugin.obsidian.prompt.log":
     "Aggiungi un riepilogo del lavoro di oggi alla mia nota Registro di lavoro.",
-  "marketplace.plugin.obsidian.hint.apiKey": "In Obsidian, apri Settings > Local REST API e copia la chiave API.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'In Obsidian, apri Impostazioni > Plugin della comunità > Sfoglia, poi installa e attiva "Local REST API with MCP" di Adam Coddington. Copia la chiave API dalle impostazioni del plugin.',
   "marketplace.plugin.resend.tagline": "Email di tipo transazionale",
   "marketplace.plugin.resend.description":
     "Resend permette agli agenti di inviare email transazionali e controllarne la consegna tramite un'unica API. Una chiave API dalla dashboard di Resend viene passata al server locale come un'unica variabile d'ambiente.",

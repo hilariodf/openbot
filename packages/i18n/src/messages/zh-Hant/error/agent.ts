@@ -93,6 +93,8 @@ export const messages = {
   "error.agent.waitBeforeProviderChange": "請等目前輪次和佇列完成後，再更改供應商。",
   "error.agent.waitForTasksBeforeProviderChange": "該助手的任務正在執行。請等它們完成或停止它們，再更改供應商。",
   "error.agent.waitBeforeClearContext": "請等目前輪次和佇列完成後，再開始新對話。",
+  "error.agent.stopBeforeClearContext":
+    "助手正在工作，或佇列中有等待的訊息。請停止助手並移除等待的訊息，或等待它完成。然後再開始新對話。",
   "error.agent.waitBeforeCompactContext": "請等目前輪次和佇列完成後，再壓縮上下文。",
   "error.agent.waitBeforeDeleteHistory": "請等目前輪次和佇列結束後再刪除歷史記錄。",
   "error.agent.compactContextUnavailable": "該助手目前無法壓縮上下文。",
@@ -110,6 +112,8 @@ export const messages = {
   "error.agent.copyNameFailed": "OpenBot 無法為助手副本建立唯一的名稱。",
   "error.agent.endpointRemoved": "該助手使用的端點已被移除。請為它選擇其他模型。",
   "error.agent.turnStalled": "{provider} 停止了響應，因此 OpenBot 結束了這一輪。請重新發送訊息，或選擇其他模型。",
+  "error.agent.endpointUnreachable":
+    "執行此助手的電腦無法連線到 {provider}，因此 OpenBot 結束了該輪次。請確認 {provider} 正在執行且此電腦可以訪問它，或選擇其他模型。",
   "error.agent.stepStalled": "步驟「{detail}」長時間沒有進展，因此 OpenBot 結束了該輪次。請重新發送訊息。",
   "error.agent.promptCancelled": "{provider} 在開始處理前取消了這條訊息。請重新發送訊息。",
   "error.agent.toolLoopStopped":
@@ -176,6 +180,12 @@ export const messages = {
   "error.agent.webSearchSignIn": "網頁搜尋需要使用 ChatGPT 帳號登入 Codex。",
   "error.agent.webSearchBusy": "正在執行的搜尋和旁支問題過多。請稍後重試。",
   "error.agent.webSearchFailed": "網頁搜尋未完成。請重試。",
+  "error.agent.webSearchAccount": "此 {provider} 帳戶無法使用網頁搜尋。請檢查其方案，或使用其他帳戶登入 {provider}。",
+  "error.agent.webSearchRefused":
+    "{provider} 拒絕了網頁搜尋。它可能遮蔽了此網路：某些服務會遮蔽 VPN、代理或某些國家/地區。該帳戶也可能不允許搜尋。請關閉 VPN 或使用其他網路，然後再次搜尋。如果仍然失敗，請檢查 {provider} 帳戶。",
+  "error.agent.webSearchProviderBusy": "{provider} 正忙。請等待幾分鐘，然後再次搜尋。",
+  "error.agent.webSearchOffline": "OpenBot 無法連線到 {provider} 進行網頁搜尋。請檢查網路連線，然後再次搜尋。",
+  "error.agent.webSearchUnavailable": "{provider} 無法完成網頁搜尋。",
   "error.agent.busyMessageModeLocalOnly": "助手工作期間訊息的處理方式只能在執行該助手的電腦上設定。",
   "error.agent.backupModelsLocalOnly": "備用模型只能在執行該智慧體的電腦上設定。",
   "error.agent.backupModelsAtLimit":
@@ -193,6 +203,8 @@ export const messages = {
   "error.agent.lowMemory":
     "該伺服器記憶體不足。你的訊息會在佇列中等待，記憶體空閒後開始。更大的方案會給伺服器更多記憶體。",
   "error.agent.lowMemoryServer": "該伺服器記憶體不足。你的訊息會在佇列中等待，記憶體空閒後開始。",
+  "error.agent.lowMemoryComputer":
+    "這台電腦記憶體不足。你的訊息會在佇列中等待，記憶體釋放後自動開始。請關閉不用的應用以釋放記憶體。",
   "error.agent.workspaceOnlyToolMissing":
     "「僅工作區」需要 {tool}，但 OpenBot 沒有找到它。請安裝它，或在助手設定中選擇「完全訪問」。",
   "error.agent.codexSandboxUnavailable":

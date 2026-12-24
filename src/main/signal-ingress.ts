@@ -225,6 +225,16 @@ const INGRESS_RESUME_REFUSAL_CLOSE_CODES: ReadonlySet<number> = new Set([1003, 1
 const SIGNAL_TRY_AGAIN_LATER_CLOSE_CODE = 1013;
 const DISCORD_SESSION_WAIT_MS = 15_000;
 const DISCORD_CALL_TIMEOUT_MS = 60_000;
+const DISCORD_SESSION_RENEWAL_GAP_MS = 60_000;
+const REPEATABLE_DISCORD_OPS: ReadonlySet<DiscordApiRequest["op"]> = new Set([
+  "listMessages",
+  "member",
+  "channel",
+  "listChannels",
+  "listRoles",
+  "forumTags",
+  "memberPermissions",
+]);
 const TELEGRAM_READY_TIMEOUT_MS = 10_000;
 const TELEGRAM_CALL_TIMEOUT_MS = 20_000;
 
@@ -299,6 +309,10 @@ class SignalIngressAccount extends Context.Service<
 interface DiscordSession {
   token: string;
   url: string;
+}
+
+function discordSessionRefused(failure: MessagingAdapterError): boolean {
+  return failure.cause instanceof DiscordApiError && failure.cause.code === "unauthorized";
 }
 
 export interface WebhookIngressDelivery {
@@ -383,6 +397,7 @@ export class SignalIngress implements MessagingIngress {
   #generation = 0;
   #apiUrl: string | null = null;
   #discordSession: DiscordSession | null = null;
+  #discordSessionRenewedAt = Number.NEGATIVE_INFINITY;
   #webhookHolders = 0;
   #webhookHandler: WebhookIngressHandler | null = null;
   #webhookReady = false;
@@ -588,11 +603,48 @@ export class SignalIngress implements MessagingIngress {
     decode: (value: unknown) => A,
     file?: DiscordUploadFile,
   ): Effect.fn.Return<A, MessagingAdapterError> {
-    const session = yield* this.#awaitSession().pipe(
+    const session = yield* this.#requireDiscordSession(request.op);
+    return yield* this.#callDiscord(session, request, decode, file).pipe(
+      Effect.catch((failure) => {
+        if (!discordSessionRefused(failure)) return Effect.fail(failure);
+        const renewed = this.#renewDiscordSession(session);
+        if (!renewed || !REPEATABLE_DISCORD_OPS.has(request.op)) return Effect.fail(failure);
+        return this.#requireDiscordSession(request.op).pipe(
+          Effect.flatMap((next) => this.#callDiscord(next, request, decode, file)),
+        );
+      }),
+    );
+  });
+
+  #requireDiscordSession(op: DiscordApiRequest["op"]): Effect.Effect<DiscordSession, MessagingAdapterError> {
+    return this.#awaitSession().pipe(
       Effect.timeoutOption(DISCORD_SESSION_WAIT_MS),
       Effect.map(Option.getOrNull),
+      Effect.flatMap((session) =>
+        session
+          ? Effect.succeed(session)
+          : Effect.fail(new MessagingAdapterError({ cause: new DiscordApiError(op, "unavailable") })),
+      ),
     );
-    if (!session) return yield* new MessagingAdapterError({ cause: new DiscordApiError(request.op, "unavailable") });
+  }
+
+  #renewDiscordSession(refused: DiscordSession): boolean {
+    if (this.#discordSession !== refused) return true;
+    const now = performance.now();
+    if (now - this.#discordSessionRenewedAt < DISCORD_SESSION_RENEWAL_GAP_MS) return false;
+    this.#discordSessionRenewedAt = now;
+    logger.warn("Signal refused the Discord session. The ingress socket opens again for a new one.");
+    this.reconnect();
+    return true;
+  }
+
+  readonly #callDiscord = Effect.fn("SignalIngress.callDiscord")(function* <A>(
+    this: SignalIngress,
+    session: DiscordSession,
+    request: DiscordApiRequest,
+    decode: (value: unknown) => A,
+    file?: DiscordUploadFile,
+  ): Effect.fn.Return<A, MessagingAdapterError> {
     const { token, url } = session;
     let body: string | FormData = JSON.stringify(request);
     if (file) {

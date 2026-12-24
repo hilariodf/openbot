@@ -326,7 +326,9 @@ export function appIpcHandlers({
         const before = await runCauseEffect(readSetupState(setupFile));
         await runCauseEffect(analyticsPreferences.saveDefault(before.completed));
         const state = await runCauseEffect(writeSetupState(setupFile, input));
-        await runCauseEffect(service.setPreferredProvider(input.preferredProvider, input.preferredModel));
+        await runCauseEffect(
+          service.setPreferredProvider(input.preferredProvider, input.preferredModel, input.preferredReasoningEffort),
+        );
         await initializeAgent();
         return state;
       }),

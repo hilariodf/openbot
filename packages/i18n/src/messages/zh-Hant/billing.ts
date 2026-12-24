@@ -288,6 +288,8 @@ export const messages = {
   "billing.details.businessMissing": "請輸入公司名稱和地址。",
   "billing.details.countryMissing": "請選擇帳單國家/地區。",
   "billing.details.saveFailed": "無法儲存帳單資訊",
+  "billing.countryPrompt.title": "付款前",
+  "billing.countryPrompt.description": "請選擇帳單國家/地區。OpenBot 需要它來計算此次付款的增值稅。",
   "billing.credits.noTarget": "沒有名為「{query}」的項目",
   "billing.credits.yours": "個人帳戶",
   "billing.credits.role.owner": "擁有者",

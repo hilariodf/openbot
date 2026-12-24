@@ -192,6 +192,8 @@ export const messages = {
   "mobile.agent.record.saveFailed": "変更を保存できませんでした。もう一度お試しください。",
   "mobile.agent.record.testFailed": "テスト実行を開始できませんでした。",
   "mobile.agent.record.memory": "メモリー",
+  "mobile.agent.record.memoryTooLong":
+    "メモリーを{limit}文字以内に短くするか、複数のメモリーに分けてください。これより長いメモリーは保存されません。",
   "mobile.agent.record.deleteMemoryTitle": "メモリーを削除しますか？",
   "mobile.agent.record.deleteMemoryBody": "このメモリーは削除されます。",
   "mobile.agent.record.deleteMemory": "メモリーを削除",
@@ -371,6 +373,7 @@ export const messages = {
   "mobile.agent.runtime.effort.max": "最大",
   "mobile.agent.runtime.effort.ultra": "ウルトラ",
   "mobile.agent.runtime.effort.persistent": "持続",
+  "mobile.agent.runtime.effortFixed": "{effort}（{provider} が固定）",
   "mobile.agent.runtime.loadingModels": "モデルを読み込んでいます…",
   "mobile.agent.runtime.noModels": "このプロバイダーで利用できるモデルはありません。",
   "mobile.agent.runtime.searchModels": "モデルを検索",
@@ -421,7 +424,12 @@ export const messages = {
     "{name} が書き始める前に {model} が使用量の上限に達した場合、{name} はどのモデルを使うかを確認します。",
   "mobile.agent.backupModels.introAutomatic":
     "{model} が使用量または支出の上限に達した場合、{name} は順番の中で最初に使えるモデルに切り替えます。{model} がプロバイダーのエラーで失敗した場合も切り替えることがあります。",
+  "mobile.agent.backupModels.introLowUsage":
+    "{model} の使用量の上限までの残りが {percent} 以下になると、{name} は次のメッセージを順番の中で最初に使えるモデルで始めます。リセット後は {model} に戻ります。{model} がプロバイダーのエラーで失敗した場合も切り替えることがあります。",
   "mobile.agent.backupModels.ask": "切り替える前に確認",
+  "mobile.agent.backupModels.switchAt": "切り替える時点",
+  "mobile.agent.backupModels.switchAtLimit": "上限に達した時",
+  "mobile.agent.backupModels.switchAtPercent": "残り {percent}",
   "mobile.agent.backupModels.order": "順番",
   "mobile.agent.backupModels.empty": "順番は設定されていません。{name} は使えるモデルをすべて表示します。",
   "mobile.agent.backupModels.add": "バックアップモデルを追加",

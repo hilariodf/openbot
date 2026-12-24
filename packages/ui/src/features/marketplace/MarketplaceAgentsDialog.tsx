@@ -1,4 +1,3 @@
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { assignedSkillCount } from "@openbot/contracts/ipc";
 import { Badge, Button, Checkbox, Dialog, IconButton, Input, Plus, Search, Text, X } from "@openbot/ui";
 import { createScrollFades } from "@openbot/ui/components/createScrollFades";
@@ -278,7 +277,8 @@ export function AgentsDialog(props: { model: MarketplaceModel; skill: DialogSkil
   const checked = (agentId: string) => draft.on[agentId] ?? has(agentId);
   const full = (agentId: string) => {
     const skills = props.model.installedSkills?.(agentId);
-    return skills !== undefined && assignedSkillCount(skills) >= INPUT_LIMITS.agentSkills;
+    const limit = props.model.skillLimit();
+    return skills !== undefined && limit !== null && assignedSkillCount(skills) >= limit;
   };
   const known = (agentId: string) => props.model.skillRead(agentId) === "loaded";
   const blocked = (agent: MarketplaceAgent) => !has(agent.id) && (!known(agent.id) || full(agent.id));

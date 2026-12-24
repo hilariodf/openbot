@@ -198,6 +198,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "Jendela masuk ditutup. Pilih Selesai untuk mengirim sesi masuk atau buka kembali jendela.",
   "browser.signIn.reopen": "Buka jendela masuk",
+  "browser.signIn.restart": "Mulai lagi",
   "browser.signIn.sending": "Mengirim ke {server}…",
   "browser.signIn.sent": "Sesi masuk {site} dikirim ke {server}",
   "browser.signIn.notFound":

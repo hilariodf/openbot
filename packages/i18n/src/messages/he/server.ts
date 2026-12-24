@@ -383,6 +383,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "הצג את דף ה-CRM לבעלים ולמנהלים, אפשר לסוכנים לקרוא את ה-CRM וסנכרן את Stripe. כשמכבים אותו, הנתונים נשארים.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "הצג את App Studio לכל החברים בשרת הזה. הם יכולים ליצור אפליקציות בצ'אט. כשמכבים אותו, האפליקציות נשארות. חברים במחשבים אחרים רואים את השינוי כשהם מתחברים שוב.",
+  "server.settings.appStudioLoadFailed": "לא ניתן לטעון את הגדרת App Studio של השרת הזה.",
   "server.settings.backgroundCompaction": "כיווץ ברקע",
   "server.settings.backgroundCompactionDescription":
     "סוכני Claude ו-Pi מכינים כיווץ בזמן שהם עובדים, כך שצ׳אט ארוך לא מחכה לו. כל כיווץ מוכן הוא קריאה נוספת למודל.",
@@ -532,6 +536,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "כבוי",
   "server.settings.memoryReviewTurns": { one: "כל תור", two: "כל 2 תורות", other: "כל {count} תורות" },
   "server.settings.memoryReviewLoadFailed": "לא ניתן לטעון את הגדרת סקירת הזיכרון.",
+  "server.settings.skillLimit": "מיומנויות לכל סוכן",
+  "server.settings.skillLimitDescription": "כמה מיומנויות יכולות להיות לכל סוכן בשרת הזה.",
+  "server.settings.skillLimitLoadFailed": "לא ניתן לטעון את מגבלת המיומנויות של השרת הזה.",
   "server.settings.skillLearning": "למידת מיומנויות",
   "server.settings.skillLearningDescription": "האם הסוכנים בשרת הזה שומרים את מה שהם לומדים כמיומנויות.",
   "server.settings.skillLearningAutomatic": "אוטומטי",
@@ -859,6 +866,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "מכין את ההורדה…",
   "server.update.dialog.downloadRunning": "{progress} · הסוכנים ממשיכים לעבוד.",
   "server.update.dialog.downloadDone": "הורד.",
+  "server.update.dialog.downloadFailed": "ההורדה האחרונה נכשלה. אם היא תיכשל שוב, יש ליצור קשר עם מנהל המארח.",
   "server.update.dialog.restartStep": "הפעלה מחדש של {name}",
   "server.update.dialog.restartPending": "חברים מאבדים את החיבור לכדקה.",
   "server.update.dialog.restartWaiting": "ממתין לסיום: {reasons}.",

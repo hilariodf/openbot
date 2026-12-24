@@ -128,6 +128,7 @@ export const messages = {
   "files.storage.emptyTitle": "아직 저장된 항목이 없어요",
   "files.storage.emptyDescription":
     "OpenBot을 사용하기 시작하면 에이전트 워크스페이스, 채팅 파일, 채팅 기록이 여기에 표시돼요.",
+  "files.games": "앱",
   "files.storage.agents": "에이전트",
   "files.storage.largestChats": "용량이 큰 채팅",
   "files.storage.files": "파일",
@@ -169,6 +170,8 @@ export const messages = {
   "files.cleanup.canBeCleared": "{size} 정리 가능",
   "files.cleanup.description.caches": "서버 파일의 사본이에요. 파일을 열면 OpenBot이 다시 다운로드해요.",
   "files.cleanup.description.logs": "진단 로그예요. 새 로그는 바로 시작돼요.",
+  "files.cleanup.gameEngine": "App Studio 도구",
+  "files.cleanup.description.gameEngine": "앱에 필요하면 App Studio가 도구를 다시 다운로드합니다.",
   "files.cleanup.description.runtimes":
     "어떤 에이전트도 쓰지 않는 이전 버전의 제공자 CLI예요. OpenBot은 사용 중인 버전을 유지해요.",
   "files.cleanup.description.runtimeDownloads":
@@ -177,6 +180,7 @@ export const messages = {
   "files.cleanup.clearCategory": "{category} 지우기",
   "files.cleanup.confirm.caches": "캐시된 서버 파일을 지울까요?",
   "files.cleanup.confirm.logs": "로그를 지울까요?",
+  "files.cleanup.confirm.gameEngine": "App Studio 도구를 제거할까요?",
   "files.cleanup.confirm.runtimes": "이전 버전의 제공자 CLI를 제거할까요?",
   "files.cleanup.confirm.runtimeDownloads": "제공자 CLI 다운로드를 제거할까요?",
   "files.cleanup.confirmDescription": "{size}를 확보해요. {description}",

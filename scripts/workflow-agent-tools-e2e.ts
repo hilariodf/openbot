@@ -4,9 +4,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { Effect } from "effect";
+import { Effect, JsonSchema, Result, Schema, SchemaRepresentation } from "effect";
 import { z } from "zod";
-import { deferredCallArgumentsError, discoverTools, resolveDeferredTool } from "../src/backend/agent/tool-catalog";
+import {
+  deferredCallArgumentsError,
+  discoverTools,
+  resolveDeferredTool,
+  visibleDynamicTools,
+} from "../src/backend/agent/tool-catalog";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import type { DynamicToolCallParams } from "../src/backend/protocol";
@@ -23,6 +28,16 @@ const AGENTS = new Set(["agent-research"]);
 const TITLE_ANSWER = "A red bicycle at dawn";
 const CALLER = "agent-builder";
 const REQUESTER_TIMEZONE = "Europe/Warsaw";
+
+function strictClientRefusal(provider: "acp" | "opencode" | "kimi", input: unknown): string | null {
+  const tools = visibleDynamicTools(provider).find((namespace) => namespace.name === "openbot")?.tools ?? [];
+  const inputSchema = tools.find((tool) => tool.name === "tool_call")?.inputSchema;
+  assert.ok(inputSchema, `${provider} has no tool_call`);
+  const document = JsonSchema.fromSchemaDraft07(inputSchema);
+  const codec = Schema.make<Schema.Codec<unknown>>(SchemaRepresentation.fromJsonSchemaDocument(document).ast);
+  const decoded = Schema.decodeUnknownResult(codec)(input, { errors: "all" });
+  return Result.isSuccess(decoded) ? null : String(decoded.failure);
+}
 
 const created = z.object({ workflowId: z.string(), ids: z.record(z.string(), z.string()) });
 const workflowRead = z.object({
@@ -256,6 +271,10 @@ try {
     mcpName?.tool === "list_workflows" && JSON.stringify(mcpName.arguments) === "{}",
     mcpName,
   );
+  for (const provider of ["acp", "opencode", "kimi"] as const) {
+    const refusal = strictClientRefusal(provider, { name: "openbot.read_agent" });
+    check(`a strict ${provider} client accepts a tool_call with only a name`, refusal === null, refusal);
+  }
   const bareName = params("tool_call", { name: "list_workflows", arguments: {} });
   const bareError = resolveDeferredTool(bareName, "acp") ? null : deferredCallArgumentsError(bareName, "acp");
   check(

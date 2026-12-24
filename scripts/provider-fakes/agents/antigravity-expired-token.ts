@@ -49,7 +49,8 @@ serveFakeAcpAgent({
   "session/new": openSession,
   "session/load": openSession,
   "session/prompt": (request, peer) => {
-    logEntry({ method: request.method, pid: process.pid });
+    const text = (request.params.prompt ?? []).map((block) => block.text ?? "").join("\n");
+    logEntry({ method: request.method, pid: process.pid, text });
     if (existsSync(process.env.FAKE_PROMPT_FAILS ?? "")) {
       peer.fail(request, { code: -32603, message: "UNAVAILABLE (code 503): The service is currently unavailable." });
       return;

@@ -202,6 +202,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "Окно входа закрыто. Выберите «Готово», чтобы отправить вход, или откройте окно снова.",
   "browser.signIn.reopen": "Открыть окно входа",
+  "browser.signIn.restart": "Начать заново",
   "browser.signIn.sending": "Отправка на {server}…",
   "browser.signIn.sent": "Вход в {site} отправлен на {server}",
   "browser.signIn.notFound": "OpenBot не нашёл вход в {site}. Войдите в окне, затем выберите «Готово».",

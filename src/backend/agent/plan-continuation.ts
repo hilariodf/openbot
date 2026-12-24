@@ -226,6 +226,62 @@ function answerClauses(answer: string): string[] {
 const onlyRestatesRequest = (clause: string) =>
   RESTATES_REQUEST.test(clause) && !SECOND_FACT.test(clause.replace(RESTATES_REQUEST, ""));
 
+const STEP_LEAD = String.raw`(?:(?:now|next|then|so|and|finally)\s+)?`;
+const STEP_ADVERB = String.raw`(?:(?:now|just|also)\s+)?`;
+const STEP_DONE = "(?:done|complete|completed|finished|closed)";
+const STEP_QUALIFIERS = String.raw`(?:(?:the|my|this|that|all|every|each|of|first|last|final|remaining|open|current|\d+)\s+)*`;
+const STEP_LIST = String.raw`${STEP_QUALIFIERS}(?:steps?|tasks?|items?|plan|checklist|(?:(?:step|task)\s+)?list)(?:\s+\d+)?`;
+const WILL_MARK_DONE = [
+  new RegExp(
+    String.raw`^${STEP_LEAD}(?:let\s+me|i(?:['’]ll|\s+will|(?:['’]m|\s+am)\s+going\s+to))\s+${STEP_ADVERB}mark\s+.{1,80}?\s+(?:as\s+)?${STEP_DONE}(?:\s+now)?$`,
+    "iu",
+  ),
+  /^(?:agora\s+)?(?:vou|deixe-me|deixa\s+eu)\s+(?:agora\s+)?marcar\s+.{1,80}?\s+como\s+(?:conclu[ií]d|feit|complet)[ao]s?$/iu,
+];
+const markedDone = (marked: string) =>
+  new RegExp(
+    String.raw`^${STEP_LEAD}(?:i(?:['’]ve|\s+have)?\s+${STEP_ADVERB}marked|(?:i(?:['’]m|\s+am)\s+)?${STEP_ADVERB}marking)\s+${marked}\s+(?:as\s+)?${STEP_DONE}(?:\s+now)?$`,
+    "iu",
+  );
+const ptMarkedDone = (marked: string) =>
+  new RegExp(
+    String.raw`^(?:agora\s+)?(?:marquei|marcando)\s+${marked}\s+como\s+(?:conclu[ií]d|feit|complet)[ao]s?$`,
+    "iu",
+  );
+const MARKED_STEP_DONE = [
+  markedDone(String.raw`${STEP_QUALIFIERS}steps?(?:\s+\d+)?`),
+  ptMarkedDone(String.raw`(?:(?:[ao]s?|tod[ao]s?|últim[ao]s?|primeir[ao]|\d+)\s+)*(?:etapas?|passos?)(?:\s+\d+)?`),
+];
+const CLOSES_STEP_LIST = new RegExp(
+  String.raw`^${STEP_LEAD}(?:(?:let\s+me|i(?:['’](?:ll|ve)|\s+(?:will|have))?)\s+)?${STEP_ADVERB}(?:clos|updat|complet|finish)(?:e|ed|ing)?\s+${STEP_LIST}$`,
+  "iu",
+);
+const STEP_LIST_IS_DONE = new RegExp(
+  String.raw`^(?:${STEP_LIST}\s+(?:is|are|was|were|has\s+been|have\s+been)\s+(?:(?:now|all|already)\s+)*|(?:(?:it|that|this|everything|all)(?:['’]s|\s+is)?\s+)?(?:now\s+)?)${STEP_DONE}$`,
+  "iu",
+);
+
+const CLOSING_SENTENCES = [...WILL_MARK_DONE, ...MARKED_STEP_DONE];
+const STEP_LIST_SENTENCES = [
+  ...WILL_MARK_DONE,
+  markedDone(".{1,80}?"),
+  ptMarkedDone(".{1,80}?"),
+  CLOSES_STEP_LIST,
+  STEP_LIST_IS_DONE,
+];
+
+export function onlyClosesSteps(text: string, onlyUpdatedStepList: boolean): boolean {
+  const clauses = answerClauses(text).filter((clause) => !ACKNOWLEDGES.test(clause));
+  return (
+    clauses.length > 0 &&
+    clauses.every(
+      (clause) =>
+        announcesStep(clause) ||
+        (onlyUpdatedStepList ? STEP_LIST_SENTENCES : CLOSING_SENTENCES).some((pattern) => pattern.test(clause)),
+    )
+  );
+}
+
 export function onlyAnnouncesNextStep(answer: string): boolean {
   if (answer.trim().length > NEXT_STEP_ANSWER_MAX || asksToContinue(answer)) return false;
   const clauses = answerClauses(answer);

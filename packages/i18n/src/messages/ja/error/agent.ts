@@ -116,6 +116,8 @@ export const messages = {
     "このエージェントのタスクが実行中です。プロバイダーを変更する前に、タスクの完了を待つか、タスクを停止してください。",
   "error.agent.waitBeforeClearContext":
     "新しいチャットを始める前に、実行中のターンとキューが終わるまでお待ちください。",
+  "error.agent.stopBeforeClearContext":
+    "エージェントが作業中か、キューにメッセージが待機しています。エージェントを停止して待機中のメッセージを削除するか、終わるまで待ってください。その後、新しいチャットを始めてください。",
   "error.agent.waitBeforeCompactContext":
     "コンテキストを圧縮する前に、実行中のターンとキューが終わるのを待ってください。",
   "error.agent.waitBeforeDeleteHistory": "履歴を削除する前に、実行中のターンとキューが終わるまでお待ちください。",
@@ -138,6 +140,8 @@ export const messages = {
     "このエージェントが使用していたエンドポイントは削除されました。別のモデルを選択してください。",
   "error.agent.turnStalled":
     "{provider} が応答しなくなったため、OpenBot はこのターンを終了しました。メッセージをもう一度送信するか、別のモデルを選択してください。",
+  "error.agent.endpointUnreachable":
+    "このエージェントを実行しているコンピューターが {provider} に接続できないため、OpenBot はこのターンを終了しました。{provider} が動作していて、このコンピューターから接続できることを確認するか、別のモデルを選択してください。",
   "error.agent.stepStalled":
     "ステップ「{detail}」が長い間進まなかったため、OpenBot はこのターンを終了しました。メッセージをもう一度送信してください。",
   "error.agent.promptCancelled":
@@ -213,6 +217,14 @@ export const messages = {
   "error.agent.webSearchSignIn": "Web 検索には ChatGPT アカウントでの Codex へのサインインが必要です。",
   "error.agent.webSearchBusy": "実行中の検索とサイド質問が多すぎます。少し待ってからもう一度お試しください。",
   "error.agent.webSearchFailed": "Web 検索が完了しませんでした。もう一度お試しください。",
+  "error.agent.webSearchAccount":
+    "この {provider} アカウントでは Web 検索を使えません。プランを確認するか、別のアカウントで {provider} にサインインしてください。",
+  "error.agent.webSearchRefused":
+    "{provider} が Web 検索を拒否しました。このネットワークがブロックされている可能性があります。一部のサービスは VPN、プロキシ、または一部の国をブロックします。アカウントに検索が許可されていない可能性もあります。VPN をオフにするか別のネットワークを使ってから、もう一度検索してください。それでも失敗する場合は、{provider} アカウントを確認してください。",
+  "error.agent.webSearchProviderBusy": "{provider} が混み合っています。数分待ってから、もう一度検索してください。",
+  "error.agent.webSearchOffline":
+    "Web 検索のために OpenBot が {provider} に接続できませんでした。インターネット接続を確認してから、もう一度検索してください。",
+  "error.agent.webSearchUnavailable": "{provider} が Web 検索を実行できませんでした。",
   "error.agent.busyMessageModeLocalOnly":
     "エージェントの作業中のメッセージの扱いは、エージェントを実行しているコンピューターでのみ設定できます。",
   "error.agent.backupModelsLocalOnly":
@@ -235,6 +247,8 @@ export const messages = {
     "このサーバーはメモリーが不足しています。メッセージはキューで待機し、メモリーが空くと開始します。より大きいプランにすると、サーバーのメモリーが増えます。",
   "error.agent.lowMemoryServer":
     "このサーバーはメモリーが不足しています。メッセージはキューで待機し、メモリーが空くと開始します。",
+  "error.agent.lowMemoryComputer":
+    "このコンピューターはメモリーが不足しています。メッセージはキューで待機し、メモリーが空くと開始します。使っていないアプリを閉じてメモリーを空けてください。",
   "error.agent.workspaceOnlyToolMissing":
     "「ワークスペースのみ」には {tool} が必要ですが、OpenBot は見つけられませんでした。インストールするか、エージェントの設定で「フルアクセス」を選んでください。",
   "error.agent.codexSandboxUnavailable":

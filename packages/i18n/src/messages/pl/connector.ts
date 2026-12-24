@@ -105,6 +105,12 @@ export const messages = {
     other: "{count} obszaru roboczego wymaga uwagi",
   },
   "connector.slack.attentionDescription": "Poniższy status wyjaśnia, co zrobić.",
+  "connector.slack.noAgentTitle": {
+    one: "{count} obszar roboczy bez agenta",
+    few: "{count} obszary robocze bez agenta",
+    many: "{count} obszarów roboczych bez agenta",
+    other: "{count} obszaru roboczego bez agenta",
+  },
   "connector.slack.connect": "Połącz Slack",
   "connector.slack.addAgent": "Dodaj agenta",
   "connector.slack.actionFailed": "Slack nie przyjął zmiany",
@@ -140,6 +146,8 @@ export const messages = {
   "connector.slack.connectStepReturn": "To okno przejdzie dalej, gdy Slack skończy",
   "connector.slack.connectInSlack": "Połącz w Slacku",
   "connector.slack.connectWaiting": "Czekanie na Slack. Dokończ instalację w przeglądarce.",
+  "connector.slack.connectFailed":
+    "Łączenie z Slack nie zostało ukończone. Wybierz przycisk poniżej, aby spróbować ponownie.",
   "connector.slack.agentStepTitle": "Dodaj Slack Orchestrator",
   "connector.slack.agentStepDescription":
     "Ten nowy agent odpowiada na wszystko, co ludzie wysyłają do @OpenBot w obszarze roboczym {workspace}.",
@@ -191,6 +199,12 @@ export const messages = {
     other: "{count} serwera Discord wymaga uwagi",
   },
   "connector.discord.attentionDescription": "Poniższy status wyjaśnia, co zrobić.",
+  "connector.discord.noAgentTitle": {
+    one: "{count} serwer Discord bez agenta",
+    few: "{count} serwery Discord bez agenta",
+    many: "{count} serwerów Discord bez agenta",
+    other: "{count} serwera Discord bez agenta",
+  },
   "connector.discord.connect": "Połącz Discord",
   "connector.discord.addAgent": "Dodaj agenta",
   "connector.discord.actionFailed": "Discord nie przyjął zmiany",
@@ -226,6 +240,8 @@ export const messages = {
   "connector.discord.connectStepReturn": "To okno przejdzie dalej, gdy Discord skończy",
   "connector.discord.connectInDiscord": "Połącz w Discordzie",
   "connector.discord.connectWaiting": "Czekanie na Discord. Dokończ autoryzację w przeglądarce.",
+  "connector.discord.connectFailed":
+    "Łączenie z Discord nie zostało ukończone. Wybierz przycisk poniżej, aby spróbować ponownie.",
   "connector.discord.agentStepTitle": "Dodaj Discord Orchestrator",
   "connector.discord.agentStepDescription":
     "Ten nowy agent odpowiada na wszystko, co ludzie wysyłają do @OpenBot na serwerze {workspace}.",
@@ -302,6 +318,12 @@ export const messages = {
     other: "{count} czatu wymaga uwagi",
   },
   "connector.telegram.attentionDescription": "Poniższy status wyjaśnia, co zrobić.",
+  "connector.telegram.noAgentTitle": {
+    one: "{count} czat bez agenta",
+    few: "{count} czaty bez agenta",
+    many: "{count} czatów bez agenta",
+    other: "{count} czatu bez agenta",
+  },
   "connector.telegram.connect": "Połącz Telegram",
   "connector.telegram.addAgent": "Dodaj agenta",
   "connector.telegram.actionFailed": "Telegram nie przyjął zmiany",
@@ -401,6 +423,12 @@ export const messages = {
     other: "{count} numeru wymaga uwagi",
   },
   "connector.whatsapp.attentionDescription": "Poniższy status wyjaśnia, co zrobić.",
+  "connector.whatsapp.noAgentTitle": {
+    one: "{count} numer bez agenta",
+    few: "{count} numery bez agenta",
+    many: "{count} numerów bez agenta",
+    other: "{count} numeru bez agenta",
+  },
   "connector.whatsapp.connect": "Połącz WhatsApp",
   "connector.whatsapp.addAgent": "Dodaj agenta",
   "connector.whatsapp.actionFailed": "WhatsApp nie przyjął zmiany",

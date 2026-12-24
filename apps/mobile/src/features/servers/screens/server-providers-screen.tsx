@@ -1,5 +1,10 @@
 import { isInstallerProvider } from "@openbot/contracts/agent-providers";
-import { isAgentProvider, type ProviderRuntimeSnapshot, providerDisplayName } from "@openbot/contracts/ipc";
+import {
+  CUSTOM_PROVIDER_LIMITS,
+  isAgentProvider,
+  type ProviderRuntimeSnapshot,
+  providerDisplayName,
+} from "@openbot/contracts/ipc";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import { useState } from "react";
@@ -241,7 +246,11 @@ function CustomProvidersSection({ serverId, admin }: { serverId: string; admin: 
       {list.data?.map((provider) => (
         <SettingsRow
           key={provider.id}
-          supportingText={provider.baseUrl}
+          supportingText={
+            provider.models.length > CUSTOM_PROVIDER_LIMITS.models
+              ? t("mobile.server.customProviders.tooManyModels", { max: CUSTOM_PROVIDER_LIMITS.models })
+              : provider.baseUrl
+          }
           leading={
             <View className="py-1.5 pr-1">
               <Server size={22} color={String(muted)} />

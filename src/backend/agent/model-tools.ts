@@ -16,7 +16,9 @@ import {
   composedCustomModelId,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   defaultProviderModel,
+  firstChatModel,
   sameAgentModelChoice,
+  withAgentBackupSwitchPercent,
 } from "@openbot/contracts/ipc";
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
 import { matchingSourceKeys, sourceText } from "@openbot/i18n/source";
@@ -47,7 +49,7 @@ function providerDefault(
 }
 
 function preferredDefault(provider: AgentProvider, own: AgentModelOption[]): AgentModelOption | null {
-  return own.find((model) => model.id === defaultProviderModel(provider)) ?? own[0] ?? null;
+  return own.find((model) => model.id === defaultProviderModel(provider)) ?? firstChatModel(own) ?? null;
 }
 
 export type ProviderAccountRows = (provider: AgentProvider) => ProviderAccountStatus[] | undefined;
@@ -158,7 +160,7 @@ const FIX_IN = "Server settings > Providers";
 
 function emptyCatalogMessage(provider: AgentProvider): string {
   if (provider === "muse")
-    return "Muse is signed in, but Muse sent no models for this account. Muse may not be available in the country where this agent runs, or this account may have no access to Muse models. The provider settings cannot fix this. Choose a model from another provider.";
+    return "Muse Code is signed in, but Muse Code sent no models for this account. Muse Code may not be available in the country where this agent runs, or this account may have no access to Muse Code models. The provider settings cannot fix this. Choose a model from another provider.";
   return `${providerLabel(provider)} is ready, but it lists no models now. Choose a model from another provider.`;
 }
 
@@ -440,9 +442,7 @@ export function agentAccountSetup(agent: AgentSummary) {
   });
   return {
     providerAccountId: agent.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID,
-    backupModels: agent.backupModels
-      ? { automatic: agent.backupModels.automatic, order: agent.backupModels.order.map(backup) }
-      : null,
+    backupModels: agent.backupModels ? { ...agent.backupModels, order: agent.backupModels.order.map(backup) } : null,
     usageLimitReturn: agent.usageLimitReturn
       ? {
           ...choice(agent.usageLimitReturn),
@@ -461,6 +461,21 @@ function listedAccountId(
   if (provider !== "claude" || accountId !== CLAUDE_API_KEY_ACCOUNT_ID || !rows) return accountId;
   if (rows.some((account) => account.id === accountId)) return accountId;
   return rows.find((account) => account.id === DEFAULT_PROVIDER_ACCOUNT_ID && account.usesApiKey)?.id ?? accountId;
+}
+
+export function providerAccountIdForEmail(rows: readonly ProviderAccountStatus[] | undefined, email: string): string {
+  const wanted = email.trim().toLowerCase();
+  const matches = (rows ?? []).filter((account) => account.email?.trim().toLowerCase() === wanted);
+  const [match, ...others] = matches;
+  if (!match) {
+    throw new Error(
+      "No account of this provider has this email. Pass provider for an account of another provider, or ask the user which account to use.",
+    );
+  }
+  if (others.length > 0) {
+    throw new Error("More than one account of this provider has this email. Ask the user which one to use.");
+  }
+  return match.id;
 }
 
 export function requestedBackupModels(
@@ -521,8 +536,12 @@ export function requestedBackupModels(
     };
     add(choice);
   }
+  const switchAt = request.switchAtPercentLeft ?? saved?.switchAtPercentLeft;
   return {
-    backups: request.automatic || order.length > 0 ? { automatic: request.automatic, order } : null,
+    backups:
+      request.automatic || order.length > 0
+        ? withAgentBackupSwitchPercent({ automatic: request.automatic, order }, switchAt || undefined)
+        : null,
     ownRequested,
   };
 }

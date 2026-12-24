@@ -19,6 +19,7 @@ import { createServerAgents, createStorageUsage } from "./storage-usage";
 export interface ServerStorageOptions {
   hostName: string;
   canManage: boolean;
+  opensApps: boolean;
   onOpenAgent: (agentId: string) => void;
   onShowMessage: (agentId: string, messageId: string) => void;
   members?: readonly TeamMemberSummary[];
@@ -87,6 +88,42 @@ export function ServerStoragePanel(
     }
   }
 
+  const gameEngine = () => {
+    const { getGameEngineBytes, removeGameEngine } = calls().storage;
+    return props.serverId === LOCAL_SERVER_ID && getGameEngineBytes && removeGameEngine
+      ? { getGameEngineBytes, removeGameEngine }
+      : undefined;
+  };
+  const [gameEngineBytes, setGameEngineBytes] = createSignal(0);
+  createEffect(
+    () => [storage.state.usage?.scannedAt, gameEngine()] as const,
+    ([scan, port]) => {
+      if (!scan || !port) return;
+      let current = true;
+      port
+        .getGameEngineBytes()
+        .then((bytes) => {
+          if (current) setGameEngineBytes(bytes);
+        })
+        .catch(() => {
+          if (current) setGameEngineBytes(0);
+        });
+      return () => {
+        current = false;
+      };
+    },
+  );
+
+  async function removeEngine(): Promise<void> {
+    const port = gameEngine();
+    if (!port) return;
+    try {
+      setGameEngineBytes(await port.removeGameEngine());
+    } finally {
+      await storage.refresh(true);
+    }
+  }
+
   const [disk, setDisk] = createSignal<{ scan: string; disk: StorageDisk } | null>(null);
   createEffect(
     () => [storage.state.usage?.scannedAt, props.storageGb, calls().storage.getDisk] as const,
@@ -131,6 +168,7 @@ export function ServerStoragePanel(
       files={usage()?.files ?? []}
       canManage={props.canManage}
       onRescan={() => void storage.refresh(true)}
+      opensApps={props.opensApps}
       onOpenAgent={props.onOpenAgent}
       onOpenConversation={(conversationId) => {
         const agentId = usage()?.conversations.find((chat) => chat.id === conversationId)?.agentId;
@@ -140,6 +178,8 @@ export function ServerStoragePanel(
       runtimeBytes={runtimes() ? removableRuntimes().bytes : 0}
       runtimeProviders={removableRuntimes().providers}
       onRemoveRuntimes={removeRuntimes}
+      gameEngineBytes={gameEngine() ? gameEngineBytes() : 0}
+      onRemoveGameEngine={removeEngine}
       onPreviewFile={(file) => void storage.fileAction(file, "open", { onShowInChat: () => undefined })}
       retention={
         <Show

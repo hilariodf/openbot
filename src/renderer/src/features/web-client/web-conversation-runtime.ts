@@ -25,6 +25,7 @@ import {
   AGENT_MEMORY_SOURCE_CAPABILITY,
   AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY,
 } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
+import { AGENT_SKILL_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-skill-limit-v1";
 import { AGENT_TURN_RETRY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-turn-retry-v1";
 import { emailEvent } from "@openbot/contracts/team-protocol/email-v1";
 import {
@@ -99,6 +100,7 @@ import {
   webAgentInstructionsApi,
   webAgentMemoriesApi,
   webAgentMemoryLimit,
+  webAgentSkillLimit,
   webRoutineResultsCalls,
 } from "./web-agent-settings";
 import { createWebAttachmentMedia, type WebAttachmentMedia } from "./web-attachment-media";
@@ -168,6 +170,7 @@ function webHostAdmin(
   signInReturnEnabled?: () => boolean,
   memorySourceSelfHostedEnabled?: () => boolean,
   routineEndTimesEnabled?: () => boolean,
+  skillLimitSupported?: () => boolean,
 ): NonNullable<ConversationRuntime["admin"]> {
   const eventRoutines = webEventRoutinesApi(
     (...args) => request()(...args),
@@ -225,6 +228,7 @@ function webHostAdmin(
       };
     },
     skills: {
+      skillLimit: async () => webAgentSkillLimit(request(), skillLimitSupported?.() === true),
       listInstalled: (agentId) =>
         runTeamEffect(listAgentSkills(request(), agentId).pipe(Effect.mapError((error) => error.cause))),
       install: (input) =>
@@ -716,6 +720,7 @@ export function createWebConversationRuntime(
           () => hasCapability?.(SIGN_IN_RELAY_RETURN_CAPABILITY) === true,
           () => canAdminister?.(AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY) === true,
           routineEndTimesEnabled,
+          () => hasCapability?.(AGENT_SKILL_LIMIT_CAPABILITY) === true,
         )
       : undefined,
   };

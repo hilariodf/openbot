@@ -112,6 +112,88 @@ const LOAD_NAMED_MCP_TOOLS = String.raw`
     return { content: openBotTool === "tool_call" ? [note] : [...event.content, note] };
   });
 `;
+
+const SCHEMA_CHOICES_LIMIT = 1_000;
+const REPAIR_JSON_TEXT_ARGUMENTS = String.raw`
+  const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+  const refTarget = (ref, root) =>
+    String(ref).startsWith("#/")
+      ? ref.slice(2).split("/").reduce((node, key) => node?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], root)
+      : undefined;
+  const combined = (left, right) =>
+    isRecord(left.properties) && isRecord(right.properties)
+      ? { ...left, ...right, properties: { ...left.properties, ...right.properties } }
+      : { ...left, ...right };
+  const choicesOf = (schema, root, known = new Map()) => {
+    if (schema === false) return [];
+    if (!isRecord(schema)) return [{}];
+    if (known.has(schema)) return known.get(schema);
+    known.set(schema, []);
+    const { $ref, allOf, anyOf, oneOf, ...own } = schema;
+    const read = (part) => choicesOf(part, root, known);
+    const groups = [
+      ...($ref === undefined ? [] : [read(refTarget($ref, root))]),
+      ...(Array.isArray(allOf) ? allOf.map(read) : []),
+      ...[anyOf, oneOf].filter(Array.isArray).map((union) => union.flatMap(read)),
+    ];
+    let choices = [own];
+    for (const group of groups) {
+      if (choices.length * group.length > ${SCHEMA_CHOICES_LIMIT}) {
+        choices = [{}];
+        break;
+      }
+      choices = choices.flatMap((left) => group.map((right) => combined(left, right)));
+    }
+    known.set(schema, choices);
+    return choices;
+  };
+  const typesOf = ({ type, properties }) => (type === undefined ? (isRecord(properties) ? ["object"] : []) : [type].flat());
+  const takesText = (choice, text) => {
+    if (Array.isArray(choice.enum)) return choice.enum.includes(text);
+    if (choice.const !== undefined) return choice.const === text;
+    const types = typesOf(choice);
+    return types.length === 0 || types.includes("string");
+  };
+  const withoutJsonText = (value, schema, root) => {
+    const choices = choicesOf(schema, root);
+    const ofType = (type) => choices.filter((choice) => typesOf(choice).includes(type));
+    if (typeof value === "string") {
+      if (!/^\s*[[{]/u.test(value) || choices.some((choice) => takesText(choice, value))) return value;
+      let parsed;
+      try {
+        parsed = JSON.parse(value);
+      } catch {
+        return value;
+      }
+      return ofType(Array.isArray(parsed) ? "array" : "object").length > 0 ? withoutJsonText(parsed, schema, root) : value;
+    }
+    if (Array.isArray(value)) {
+      const items = { anyOf: ofType("array").map((choice) => choice.items) };
+      return value.map((item) => withoutJsonText(item, items, root));
+    }
+    if (!isRecord(value)) return value;
+    const objects = ofType("object");
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => {
+        const property = { anyOf: objects.map((choice) => choice.properties?.[key] ?? choice.additionalProperties) };
+        return [key, withoutJsonText(item, property, root)];
+      }),
+    );
+  };
+  pi.on("message_end", ({ message }) => {
+    if (message.role !== "assistant" || ["length", "error", "aborted"].includes(message.stopReason)) return undefined;
+    let changed = false;
+    const content = message.content.map((part) => {
+      if (part.type !== "toolCall" || part.argumentsError || !part.name.startsWith("mcp__")) return part;
+      const schema = pi.getAllTools().find(({ name }) => name === part.name)?.parameters;
+      const args = withoutJsonText(part.arguments, schema, schema);
+      if (JSON.stringify(args) === JSON.stringify(part.arguments)) return part;
+      changed = true;
+      return { ...part, arguments: args };
+    });
+    return changed ? { message: { ...message, content } } : undefined;
+  });
+`;
 const PI_RESTORED_MCP_WAIT_MS = 10_000;
 const PI_RESTORED_MCP_POLL_MS = 100;
 
@@ -132,6 +214,7 @@ const EXTENSION = String.raw`export default function (pi) {
   delete process.env.OPENBOT_PI_MCP_SERVERS;
   for (const server of globalThis[slot]) pi.registerMcpServer(server.name, server.config);
   ${LOAD_NAMED_MCP_TOOLS}
+  ${REPAIR_JSON_TEXT_ARGUMENTS}
   let restoreChecked = false;
   let toolsLeftByStop = [];
   let stopRequested = false;

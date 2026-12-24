@@ -130,12 +130,11 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
    `POST /v2/hosting/servers/:id/activity` with `{inUse, nextRunAt}` and the session from its claim:
    at once when the use starts, then at most each 5 minutes while the use continues, and each time
    the next routine run changes. The Worker accepts only that session, not the owner's own sessions.
-   It stores `last_active_at` for a report with use, and `next_run_at` (null for a time that is not
-   in the future). A report with no body is from an older server: it counts as use and keeps
-   `next_run_at`. When boat reports
-   `archived` for a server in use (for example, after maintenance), the webhook resumes the sandbox
-   at once. The Worker cron (each minute on `test`) resumes a server that stays `stopped` for 2
-   minutes.
+   It stores `last_active_at` for a report with use, and `next_run_at` (null for a time more than 3
+   minutes in the past). A report with no body is from an older server: it counts as use and keeps
+   `next_run_at`. When boat reports `archived` for a server in use (for example, after maintenance),
+   the webhook resumes the sandbox at once. The Worker cron (each minute on `test`) resumes a server
+   that stays `stopped` for 2 minutes.
 
    A live Slack, Discord or Telegram connection is not use when the last Signal said
    `ingress-queue` in `ready` and the host sent it a queue key: the server sleeps with its connectors.
@@ -143,10 +142,16 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
 
    **Idle.** The cron stops a running server with no activity and no state change for 15 minutes:
    `desired_state = 'idle'`, and boat saves the disk. It does not stop a server whose next routine
-   run is less than 10 minutes away. The webhook does not resume an idle server. The next wake
-   (step 6) sets it to `running` and resumes it. A start and a resume count as activity, so the first
-   client has 15 minutes to connect. A client that connects with focus keeps it on for 30 minutes
-   with no input.
+   run is less than 10 minutes away, or less than 3 minutes in the past. The host sends the run after
+   that one at its next sample, at most 1 minute later; until then, the stored time is in the past.
+   Without the 3 minutes, a cron tick in the minute of a run stopped a server with more routines due
+   1 or 2 minutes later (#19855). The final update checks the same times again, so a report that
+   arrives after the select keeps the server on. The stop keeps a `next_run_at` that is in the past:
+   the host did not send its next run, so the scheduled start starts the server one time to get it.
+   Without that start, a server whose reports failed for some minutes missed all later runs. The
+   webhook does not resume an idle server. The next wake (step 6) sets it to `running` and resumes
+   it. A start and a resume count as activity, so the first client has 15 minutes to connect. A
+   client that connects with focus keeps it on for 30 minutes with no input.
 
    **Scheduled start.** The cron starts an idle server when its `next_run_at` is less than 10 minutes
    away (one cron interval and the start time), with the wake reason `schedule`. It clears
@@ -836,7 +841,7 @@ To end that session, the owner deletes the server in Billing. A new `REMOTE_TICK
 each claim, so a VM that has no working session cannot sign in after the change; delete that server.
 
 A start that cannot reach the account server does not use the claim. The start retry signs in
-again with backoff (30 s to 10 min) and then publishes the host.
+again with backoff (10 s to 1 min, with ±25 % jitter) and then publishes the host.
 
 ## Watchdog
 

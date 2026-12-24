@@ -18,6 +18,7 @@ import {
 import { Show } from "solid-js";
 import type { AgentProfile } from "../../data";
 import { useText } from "../../text";
+import { CopyChatLinkItems } from "../chat-links/CopyChatLinkItems";
 import { DeleteIcon, EditIcon } from "./SidebarIcons";
 import { SidebarMoveToSubmenu } from "./SidebarMoveToSubmenu";
 import { SidebarPinSubmenu } from "./SidebarPinSubmenu";
@@ -124,6 +125,11 @@ export function SidebarAgentContextMenu(menuProps: { agent: AgentProfile; pinned
                     <Upload class="agent-context-icon size-4" aria-hidden="true" />
                     <span>{t("sidebar.agentMenu.publish")}</span>
                   </ContextMenu.Item>
+                )}
+              </Show>
+              <Show when={props.chatLinks}>
+                {(links) => (
+                  <CopyChatLinkItems links={links()} onCopy={(form) => links().copy(menuProps.agent.id, null, form)} />
                 )}
               </Show>
               <ContextMenu.Item onSelect={() => void navigator.clipboard.writeText(menuProps.agent.id)}>

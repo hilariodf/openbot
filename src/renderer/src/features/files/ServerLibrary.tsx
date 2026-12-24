@@ -60,6 +60,7 @@ export interface ServerLibraryProps {
   onOpenUrl: (url: string) => void;
   mediaSource?: AttachmentMediaSource | undefined;
   opensFiles?: boolean | undefined;
+  onPlayGame?: ((agentId: string) => void) | undefined;
 }
 
 export function ServerLibrary(props: ServerLibraryProps) {
@@ -204,6 +205,7 @@ export function ServerLibrary(props: ServerLibraryProps) {
               mediaSource={props.mediaSource}
               pictureUrl={thumbnailUrl}
               opensFiles={props.opensFiles}
+              onPlayGame={props.onPlayGame}
             />
           )}
         </Show>

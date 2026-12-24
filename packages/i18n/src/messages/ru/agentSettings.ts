@@ -109,7 +109,12 @@ export const messages = {
     "Если {model} достигнет лимита использования до того, как {name} начнёт писать, {name} спросит вас, какую модель использовать.",
   "agentSettings.backupModels.introAutomatic":
     "Если {model} достигнет лимита использования или расходов, {name} переключится на первую доступную модель по порядку. {name} также может переключиться, если {model} завершится с ошибкой провайдера.",
+  "agentSettings.backupModels.introLowUsage":
+    "Если у {model} останется не более {percent} лимита использования, {name} начнёт следующее сообщение на первой доступной модели по порядку. После обновления лимита {name} вернётся к {model}. {name} также может переключиться, если {model} завершится с ошибкой провайдера.",
   "agentSettings.backupModels.ask": "Спрашивать перед переключением",
+  "agentSettings.backupModels.switchAt": "Переключать",
+  "agentSettings.backupModels.switchAtLimit": "При лимите",
+  "agentSettings.backupModels.switchAtPercent": "Осталось {percent}",
   "agentSettings.backupModels.order": "Порядок",
   "agentSettings.backupModels.listLabel": "Резервные модели по порядку",
   "agentSettings.backupModels.position": "Резервная модель {position}",
@@ -288,7 +293,7 @@ export const messages = {
   "agentSettings.runtime.workspaceNote":
     "Режим «Рабочее пространство» ограничивает запись рабочим пространством агента, общей папкой и временными папками. Чтение и сеть остаются доступны.",
   "agentSettings.runtime.workspaceEnforcedCommand":
-    "Если команде нужно записать данные за пределами рабочего пространства, сначала она спросит вас.",
+    "Если команде нужно записать данные за пределами рабочего пространства или нужен GPU на Mac, сначала она спросит вас. Если вы согласитесь, только эта команда выполнится вне песочницы.",
   "agentSettings.runtime.workspaceEnforcedClaude":
     "Изменение файла за пределами рабочего пространства сначала требует вашего подтверждения. Команда не может записывать за его пределами.",
   "agentSettings.runtime.workspaceUnlimited":

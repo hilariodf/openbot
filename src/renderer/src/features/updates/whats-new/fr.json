@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.96.0",
+    "date": "2026-12-24",
+    "notices": [
+      "Mettez à jour le serveur que vous avez rejoint en version 0.96.0 pour utiliser les nouvelles fonctions du serveur et les corrections."
+    ],
+    "groups": [
+      {
+        "type": "added",
+        "items": [
+          "Créez votre propre app ou jeu dans App Studio. Dites ce que vous voulez, jouez-y tout de suite et partagez-le avec un lien. App Studio est expérimental.",
+          "Définissez une limite par paiement et par jour pour une carte enregistrée dans Réglages du serveur › Vault. Les agents paient ensuite sur les sites approuvés sans demander, dans ces limites.",
+          "Laissez Proactivité vérifier votre calendrier. Connectez Google Calendar ou Outlook Calendar dans Apps, puis activez « Vérifier les réunions du calendrier » dans Réglages › Proactivité › Sources.",
+          "Choisissez les agents qui peuvent utiliser GitHub. Ouvrez Marketplace › Apps › GitHub › Agents.",
+          "Nettoyez automatiquement les anciennes données. Activez « Nettoyage automatique » dans Réglages du serveur › Stockage. Il reste désactivé tant que vous ne l’activez pas.",
+          "Terminez une conversation vocale à la voix. Dites « au revoir » ou « raccroche »."
+        ]
+      },
+      {
+        "type": "changed",
+        "items": [
+          "Une carte enregistrée sans limite vous demande désormais votre accord avant chaque paiement. Avant, les agents pouvaient la réutiliser sur un site approuvé sans demander.",
+          "Quand vous supprimez un agent, OpenBot supprime aussi l’historique de discussion que Claude, Pi et OpenCode conservent pour lui.",
+          "OpenBot démarre plus vite et a une nouvelle animation de démarrage. Vous pouvez désactiver l’animation dans Réglages › Apparence.",
+          "Les cartes d’une discussion ont désormais un seul design. Une carte à laquelle vous avez répondu devient une courte ligne avec votre réponse.",
+          "Les agents peuvent envoyer des fichiers de plus de 100 Mo vers des sites web dans le navigateur, comme une longue vidéo."
+        ]
+      },
+      {
+        "type": "fixed",
+        "items": [
+          "Sur un Mac qui manque de mémoire, les nouveaux messages envoyés aux agents attendent désormais dans la file. Avant, les agents pouvaient utiliser toute la mémoire jusqu’à ce que le Mac se bloque.",
+          "Une exécution de routine n’est plus perdue lorsque la base de données d’OpenBot est occupée.",
+          "Une discussion OpenCode n’échoue plus à chaque message après que le fournisseur du modèle en a refusé un.",
+          "Un fournisseur personnalisé endommagé ne masque plus tous vos autres fournisseurs personnalisés.",
+          "Quand vous sélectionnez « Refuser » sur une carte d’approbation, l’agent ne redémarre plus tout seul.",
+          "Vous pouvez envoyer vos propres fichiers vers un site web dans le navigateur d’un serveur.",
+          "Un code de connexion reçu par e-mail fonctionne maintenant pendant 60 minutes. Avant, il expirait après 10 minutes."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95.0",
     "date": "2026-12-22",
     "notices": [

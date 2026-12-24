@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { AgentSummary, SkillConversationEvent } from "@openbot/contracts/ipc";
+import { type AgentSummary, decodeLibrarySkills, type SkillConversationEvent } from "@openbot/contracts/ipc";
 import { Effect, Exit, Schema } from "effect";
 import { zipSync } from "fflate";
 import { runLocalSkillTool } from "../src/backend/agent/skill-tools";
@@ -445,6 +445,55 @@ async function main(): Promise<void> {
       assert.equal(Object.keys(await learnerLock()).length, 1);
       assert.ok(
         !(await Effect.runPromise(refreshFails.inLocalLibrary("local-skill-00000000-0000-4000-8000-000000000099"))),
+      );
+    });
+    await scenario("the library lists every accepted icon, and makes one small copy of a large one", async () => {
+      const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const png = (bytes: number, fill: number) => Buffer.concat([signature, Buffer.alloc(bytes - 8, fill)]);
+      const dataUrl = (bytes: Buffer) => `data:image/png;base64,${bytes.toString("base64")}`;
+      const icons = {
+        "icon-none": null,
+        "icon-small": png(4 * 1024, 1),
+        "icon-large": png(200 * 1024, 2),
+        "icon-kept": png(512 * 1024, 3),
+        "icon-refused": png(512 * 1024 + 1, 4),
+      };
+      const copy = png(2 * 1024, 5);
+      const iconLibrary = new LocalSkillLibrary(join(base, "icon-library"), () => []);
+      for (const [name, icon] of Object.entries(icons)) {
+        const text = `---\nname: ${name}\ndescription: Icon case.\n---\nWork.\n`;
+        const files = { "SKILL.md": new TextEncoder().encode(text), ...(icon ? { "assets/icon.png": icon } : {}) };
+        await Effect.runPromise(iconLibrary.createFromBundle(zipSync(files)));
+      }
+      const fitted: number[] = [];
+      const iconService = new SkillMarketplaceService(
+        { requestAuthorized: network, downloadAuthorized: network, resolveApiUrl: (value) => value },
+        () => [],
+        undefined,
+        iconLibrary,
+        undefined,
+        undefined,
+        (bytes) => {
+          fitted.push(bytes.length);
+          return bytes.equals(icons["icon-large"]) ? copy : null;
+        },
+      );
+      const listed = async () => {
+        const skills = decodeLibrarySkills(await Effect.runPromise(iconService.listLibrary()));
+        return Object.fromEntries(skills.map((entry) => [entry.name, entry.iconUrl ?? null]));
+      };
+      const expected = {
+        "icon-none": null,
+        "icon-small": dataUrl(icons["icon-small"]),
+        "icon-large": dataUrl(copy),
+        "icon-kept": dataUrl(icons["icon-kept"]),
+        "icon-refused": null,
+      };
+      assert.deepEqual(await listed(), expected);
+      assert.deepEqual(await listed(), expected);
+      assert.deepEqual(
+        fitted.sort((a, b) => a - b),
+        [200 * 1024, 512 * 1024],
       );
     });
   } finally {

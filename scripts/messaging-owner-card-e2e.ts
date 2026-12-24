@@ -601,6 +601,56 @@ try {
   const shown = await logged("show Proactivity", searchStart + settings.length);
   assert.ok(shown.success);
   assert.equal(JSON.parse(shown.text).status, "shown");
+  const placeStart = toolLogs().length;
+  const serverUpdateQueries = [
+    "update server",
+    "update this server now",
+    "server version",
+    "outdated server",
+    "upgrade hosted server",
+    "install server update",
+    "update the VPS",
+    "new version of the server",
+    "update OpenBot version",
+    "update OpenBot app version",
+    "update OpenBot version new models",
+  ];
+  const appUpdateQuery = "install updates automatically";
+  const providerUpdateQuery = "update Claude on the server";
+  await runCauseEffect(
+    agents.sendMessage(
+      {
+        agentId: agent.id,
+        text: `${CALL_MARK} ${[...serverUpdateQueries, appUpdateQuery, providerUpdateQuery]
+          .map((setting) => `<<ARGS${JSON.stringify({ __tool: "show_setting", setting })}ARGS>>`)
+          .join(" ")}`,
+      },
+      PERSON,
+    ),
+  );
+  for (const [index, query] of serverUpdateQueries.entries()) {
+    const match = await logged(query, placeStart + index);
+    assert.ok(match.success, query);
+    const result = JSON.parse(match.text);
+    assert.ok(
+      result.serverPlaces?.some((place: { title: string }) => place.title === "Updates"),
+      query,
+    );
+    assert.equal(result.appNames.computer.Updates.pl, translateFor("pl")("server.settings.updatesTitle"), query);
+  }
+  pass("Questions about the version of a server find Server settings > Updates and its translated names", true);
+  const appUpdate = JSON.parse((await logged(appUpdateQuery, placeStart + serverUpdateQueries.length)).text);
+  pass(
+    "A question about app updates still finds the app setting and no server place",
+    appUpdate.matches[0]?.id === "updates.auto-install" && appUpdate.serverPlaces === undefined,
+  );
+  const providerUpdate = JSON.parse(
+    (await logged(providerUpdateQuery, placeStart + serverUpdateQueries.length + 1)).text,
+  );
+  pass(
+    "A question about a provider on a server still finds Providers",
+    providerUpdate.serverPlaces.some((place: { title: string }) => place.title === "Providers"),
+  );
   const updated = await runCauseEffect(agents.readConversationFor(agent.id, PERSON.id));
   const cards = updated.messages.filter((message) => settingLinkEvent(message)?.settingId === "proactivity.enabled");
   pass("The localized names of Proactivity and Follow-ups find one setting and show one card", cards.length === 1);

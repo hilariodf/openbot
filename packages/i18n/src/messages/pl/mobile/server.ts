@@ -761,6 +761,12 @@ export const messages = {
     other: "Co {count} tury",
   },
   "mobile.server.settings.memoryReviewLoadFailed": "Nie udało się wczytać ustawienia przeglądu wspomnień.",
+  "mobile.server.settings.skillLimit": "Umiejętności na agenta",
+  "mobile.server.settings.skillLimitDescription": "Ile umiejętności może mieć każdy agent na tym serwerze.",
+  "mobile.server.settings.skillLimitLoadFailed": "Nie udało się wczytać limitu umiejętności tego serwera.",
+  "mobile.server.settings.skillLimitSaveFailed": "Nie udało się zapisać limitu umiejętności. Spróbuj ponownie.",
+  "mobile.server.settings.skillLimitUnsupported":
+    "Zaktualizuj OpenBot na tym serwerze, aby zmienić tu jego limit umiejętności.",
   "mobile.server.settings.skillLearning": "Uczenie się umiejętności",
   "mobile.server.settings.skillLearningDescription":
     "Czy agenci na tym serwerze zapisują to, czego się nauczą, jako umiejętności.",
@@ -1617,7 +1623,7 @@ export const messages = {
     "Albo użyj klucza API Anthropic. Działa bez planu Claude. Anthropic nalicza opłatę za każde żądanie na klucz.",
   "mobile.server.providers.claudePlanHint": "Logowanie do Claude wymaga planu Claude, który obejmuje Claude Code.",
   "mobile.server.providers.museKeyInUse":
-    "Muse używa tego klucza, a nie Twojego logowania. Aby używać logowania, usuń klucz.",
+    "Muse Code używa tego klucza, a nie Twojego logowania. Aby używać logowania, usuń klucz.",
   "mobile.server.providers.sectionUse": "Użycie",
   "mobile.server.providers.useProvider": "Używaj {name}",
   "mobile.server.providers.turnOnToUse": "Włącz {name}, aby go używać.",
@@ -1636,6 +1642,8 @@ export const messages = {
   "mobile.server.acpRegistry.updateFailedTitle": "Nie udało się zaktualizować agenta",
   "mobile.server.acpRegistry.removeFailedTitle": "Nie udało się usunąć środowiska",
   "mobile.server.acpRegistry.cancelFailedTitle": "Nie udało się anulować instalacji",
+  "mobile.server.customProviders.tooManyModels":
+    "Maksymalna liczba modeli w endpoincie: {max}. Edytuj ten endpoint i usuń modele, których nie potrzebujesz.",
   "mobile.server.customProviders.removeFailedTitle": "Nie udało się usunąć endpointu",
   "mobile.server.customProviders.unreadableUnnamed": "Endpoint bez nazwy",
   "mobile.server.customProviders.unreadable":
@@ -1668,7 +1676,7 @@ export const messages = {
   "mobile.server.mcp.stdioDescription": "Serwer uruchamia to polecenie na komputerze serwera.",
   "mobile.server.mcp.httpDescription": "Każdy dostawca może używać serwera MCP HTTP.",
   "mobile.server.mcp.providerLimit":
-    "Tylko Claude i Codex: inni dostawcy nie dostają serwera, który ma katalog roboczy.",
+    "Niektórzy dostawcy nie dostają tego serwera, bo nie mogą go uruchomić w katalogu roboczym.",
   "mobile.server.mcp.command": "Polecenie",
   "mobile.server.mcp.commandHint": "Tylko program. Każde następne słowo wpisz w Argumentach.",
   "mobile.server.mcp.arguments": "Argumenty",
@@ -1817,6 +1825,8 @@ export const messages = {
   "mobile.server.planLimits.window.total": "Łącznie",
   "mobile.server.planLimits.window.cursorModels": "Modele Cursor",
   "mobile.server.planLimits.window.otherModels": "Inne modele",
+  "mobile.server.planLimits.money.balance": "Saldo",
+  "mobile.server.planLimits.money.spentThisMonth": "Wydano w tym miesiącu",
   "mobile.server.settings.updates": "Aktualizacje",
   "mobile.server.settings.updateAvailable": "Dostępna aktualizacja",
   "mobile.server.route.updates": "Aktualizacje",

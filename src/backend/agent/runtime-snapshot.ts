@@ -154,6 +154,7 @@ export interface RuntimeSnapshotSources {
   attention: Pick<AttentionRegistry, "runtimeAttention">;
   usageLimits: Pick<UsageLimitGate, "limitedAgents" | "limitedModels" | "failedModels" | "agentFailedModels">;
   waitsForLimit: (agentId: string) => boolean;
+  agentsWithPoolRoom: string[];
 }
 
 export function buildRuntimeSnapshot(sources: RuntimeSnapshotSources): AgentRuntimeSnapshot {
@@ -171,6 +172,7 @@ function buildRuntimeSnapshotNow({
   attention,
   usageLimits,
   waitsForLimit,
+  agentsWithPoolRoom,
 }: RuntimeSnapshotSources): AgentRuntimeSnapshot {
   const runtimeAgents: AgentRuntimeSnapshot["agents"] = agents.map((agent) => ({
     id: agent.id,
@@ -235,6 +237,7 @@ function buildRuntimeSnapshotNow({
     usageLimitedModels: usageLimits.limitedModels(),
     failedModels: usageLimits.failedModels(),
     agentFailedModels: usageLimits.agentFailedModels(),
+    agentsWithPoolRoom,
     subagentTurns: turn.subagentTurns(agentIds),
     backgroundWork: turn.backgroundWork(agentIds),
     planSteps,

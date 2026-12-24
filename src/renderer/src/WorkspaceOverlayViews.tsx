@@ -1,7 +1,6 @@
 import type { AddedAgent, McpSignInState, ServerSummary } from "@openbot/contracts/ipc";
 import type { MarketplaceListingLink } from "@openbot/contracts/marketplace-links";
 import type { McpInstallServer } from "@openbot/contracts/mcp-install-links";
-import { MAC_APPS_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/mac-apps-limit-v1";
 import type { BrowserViewRuntime } from "@openbot/ui/features/browser/BrowserLiveView";
 import type { MarketplaceAppsBlock } from "@openbot/ui/features/marketplace/marketplace-model";
 import type { SettingsPageBack } from "@openbot/ui/features/settings/SettingsDialogShell";
@@ -27,6 +26,7 @@ import {
   remoteUpdateServer,
   serverCanAdminister,
   serverCanManageMcp,
+  serverMacAppsUnavailable,
   serverRoleCanAdminister,
   serverSupportsCapability,
 } from "./features/servers/server-capabilities";
@@ -151,11 +151,7 @@ export function MarketplaceOverlay(props: {
           open={true}
           calls={props.calls}
           macOS={props.macOS}
-          macAppsUnavailable={
-            props.server?.kind === "remote"
-              ? serverSupportsCapability(props.server, MAC_APPS_LIMIT_CAPABILITY)
-              : props.macOS === false
-          }
+          macAppsUnavailable={serverMacAppsUnavailable(props.server, props.macOS)}
           connectors={props.connectors}
           agents={manage() ? props.agents : []}
           activeAgentId={manage() ? props.activeAgentId : ""}

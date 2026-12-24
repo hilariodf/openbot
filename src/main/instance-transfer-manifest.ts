@@ -1,6 +1,7 @@
 import { isAgentProvider } from "@openbot/contracts/agent-providers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
+  FIXED_AGENT_SKILL_LIMIT,
   isAgentImportKey,
   isAgentTaskLimit,
   isAvatarHue,
@@ -53,9 +54,13 @@ const Routine = Schema.Struct({
   runs: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.routineRunsPage))),
 });
 
+const MORE_SKILLS = INPUT_LIMITS.agentSkills - FIXED_AGENT_SKILL_LIMIT;
+const MemoryInclusion = Schema.Literals(["essential", "searchable"]);
+
 const Memory = Schema.Struct({
   text: name(INPUT_LIMITS.agentMemoryText),
-  inclusion: Schema.optionalKey(Schema.Literals(["essential", "searchable"])),
+  inclusion: Schema.optionalKey(MemoryInclusion),
+  agentInclusion: Schema.optionalKey(MemoryInclusion),
 });
 
 const Agent = Schema.Struct({
@@ -76,7 +81,8 @@ const Agent = Schema.Struct({
   notifications: Schema.Boolean,
   busyMessageMode: Schema.optionalKey(guarded(isBusyMessageMode)),
   taskLimit: Schema.optionalKey(guarded(isAgentTaskLimit)),
-  skills: Schema.Array(text(512)).check(Schema.isMaxLength(INPUT_LIMITS.agentSkills)),
+  skills: Schema.Array(text(512)).check(Schema.isMaxLength(FIXED_AGENT_SKILL_LIMIT)),
+  moreSkills: Schema.optionalKey(Schema.Array(text(512)).check(Schema.isMaxLength(MORE_SKILLS))),
   files: Schema.NullOr(text(512)),
   routines: Schema.Array(Routine).check(Schema.isMaxLength(INPUT_LIMITS.agentRoutines)),
   oneTimeRoutines: Schema.optionalKey(Schema.Array(Routine).check(Schema.isMaxLength(INPUT_LIMITS.agentRoutines))),
@@ -90,7 +96,8 @@ const Agent = Schema.Struct({
     Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.agentRoutines)),
   ),
   marketplaceSource: Schema.optionalKey(Schema.Unknown),
-  catalogSkills: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.agentSkills))),
+  catalogSkills: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(FIXED_AGENT_SKILL_LIMIT))),
+  moreCatalogSkills: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(MORE_SKILLS))),
 });
 
 const Settings = Schema.Struct({
@@ -251,13 +258,14 @@ export function decodeTransferManifest(bytes: Uint8Array): { manifest: TransferM
   const keys = new Set<string>();
   const agents: TransferAgent[] = [];
   for (const [index, item] of file.agents.entries()) {
-    const agent = decodeAgent(item);
-    if (Result.isFailure(agent) || keys.has(agent.success.key) || !hasSafePaths(agent.success)) {
+    const decoded = decodeAgent(item);
+    const agent = Result.isSuccess(decoded) ? joinSkills(decoded.success) : null;
+    if (!agent || keys.has(agent.key) || !hasSafePaths(agent)) {
       warnings.push(sourceText("error.import.transferAgentInvalid", { number: index + 1 }));
       continue;
     }
-    keys.add(agent.success.key);
-    agents.push(agent.success);
+    keys.add(agent.key);
+    agents.push(agent);
   }
   let settings: TransferSettings | null = null;
   if (file.settings !== null) {
@@ -285,6 +293,34 @@ export function decodeTransferManifest(bytes: Uint8Array): { manifest: TransferM
     },
     warnings,
   };
+}
+
+export function splitSkills<T extends { slug: string }>(
+  skills: readonly string[],
+  catalogSkills: readonly T[],
+): Pick<TransferAgent, "skills" | "moreSkills"> & { catalogSkills: T[]; moreCatalogSkills?: T[] } {
+  const first = skills.slice(0, FIXED_AGENT_SKILL_LIMIT);
+  const firstSlugs = new Set(first.map(folderName));
+  const more = skills.slice(FIXED_AGENT_SKILL_LIMIT);
+  const moreCatalogSkills = catalogSkills.filter((entry) => !firstSlugs.has(entry.slug));
+  return {
+    skills: first,
+    catalogSkills: catalogSkills.filter((entry) => firstSlugs.has(entry.slug)),
+    ...(more.length > 0 ? { moreSkills: more } : {}),
+    ...(moreCatalogSkills.length > 0 ? { moreCatalogSkills } : {}),
+  };
+}
+
+function joinSkills({ moreSkills = [], moreCatalogSkills = [], ...agent }: TransferAgent): TransferAgent {
+  return {
+    ...agent,
+    skills: [...agent.skills, ...moreSkills],
+    ...(agent.catalogSkills ? { catalogSkills: [...agent.catalogSkills, ...moreCatalogSkills] } : {}),
+  };
+}
+
+function folderName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 function decodeChannels(

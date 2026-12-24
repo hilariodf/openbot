@@ -450,6 +450,10 @@ export const messages = defineMessages("server", {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Show the CRM page to owners and admins, let agents read the CRM, and sync Stripe. When you turn it off, the data stays.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Show App Studio to all members of this server. They can make apps by chat. When you turn it off, the apps stay. Members on other computers see the change when they connect again.",
+  "server.settings.appStudioLoadFailed": "Could not load the App Studio setting of this server.",
   "server.settings.backgroundCompaction": "Background compaction",
   "server.settings.backgroundCompactionDescription":
     "Claude and Pi agents prepare a compaction while they work, so a long chat does not wait for it. Each prepared compaction is one more model call.",
@@ -604,6 +608,9 @@ export const messages = defineMessages("server", {
   "server.settings.memoryReviewOff": "Off",
   "server.settings.memoryReviewTurns": { one: "Every {count} turn", other: "Every {count} turns" },
   "server.settings.memoryReviewLoadFailed": "Could not load the memory review setting.",
+  "server.settings.skillLimit": "Skills per agent",
+  "server.settings.skillLimitDescription": "How many skills each agent on this server can have.",
+  "server.settings.skillLimitLoadFailed": "Could not load the skill limit of this server.",
   "server.settings.skillLearning": "Skill learning",
   "server.settings.skillLearningDescription": "Whether agents on this server save what they learn as skills.",
   "server.settings.skillLearningAutomatic": "Automatic",
@@ -924,6 +931,7 @@ export const messages = defineMessages("server", {
   "server.update.dialog.downloadPreparing": "Preparing the download…",
   "server.update.dialog.downloadRunning": "{progress} · Agents keep working.",
   "server.update.dialog.downloadDone": "Downloaded.",
+  "server.update.dialog.downloadFailed": "The last download failed. If it fails again, contact the host administrator.",
   "server.update.dialog.restartStep": "Restart {name}",
   "server.update.dialog.restartPending": "Members lose the connection for about a minute.",
   "server.update.dialog.restartWaiting": "Waiting for {reasons} to finish.",

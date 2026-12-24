@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: пропущено записей памяти: {skipped}, потому что они пусты или длиннее {limit} символов.",
   "error.import.memoryLimit": "{name}: импортируются только первые записи памяти, не больше {limit}.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot не смог восстановить, какие воспоминания используются в каждом чате, и выбрал их заново.",
   "error.import.manifestMissing": "В экспорте должен быть {manifest}.",
   "error.import.skillFolderMissing": "{name}: в папке навыка {skill} отсутствует SKILL.md.",
   "error.import.avatarSkipped": "{name}: аватар пропущен: он должен быть PNG, JPEG или WebP не крупнее 512 КБ.",
@@ -106,6 +108,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "Схема регулярной задачи не импортирована. {reason}",
   "error.import.transferCustomAgentCommand":
     "{name}: собственные агенты не импортируются, потому что они запускают команду. Проверьте команду «{command}» и снова добавьте агента в настройках.",
+  "error.import.transferOlderSkillLimit":
+    "Более старая версия OpenBot импортирует только первые {limit} навыков каждого агента.",
   "error.import.transferSkillLimit":
     "{name}: в файле только первые {limit} из {total} навыков, потому что у агента может быть не больше {limit} навыков.",
   "error.import.transferFilesGone": "Файлы ({number}) были удалены во время экспорта, поэтому их нет в файле.",

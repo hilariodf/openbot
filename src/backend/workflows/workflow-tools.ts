@@ -803,6 +803,7 @@ function compactStep(step: WorkflowStep, nodes: ReadonlyMap<string, WorkflowNode
     ...stepLabel(node),
     status: step.status,
     ...(step.waiting ? { waitsInAgentQueue: true } : {}),
+    ...(step.startWait ? { providerDidNotStart: step.startWait } : {}),
     ...(step.branch ? { branch: step.branch } : {}),
     ...(step.error ? { error: step.error } : {}),
     ...stepOutput(step, node),

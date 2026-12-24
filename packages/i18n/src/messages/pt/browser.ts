@@ -194,6 +194,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "A janela de login está fechada. Selecione Concluído para enviar o login ou abra a janela novamente.",
   "browser.signIn.reopen": "Abrir a janela de login",
+  "browser.signIn.restart": "Recomeçar",
   "browser.signIn.sending": "Enviando para {server}…",
   "browser.signIn.sent": "Login de {site} enviado para {server}",
   "browser.signIn.notFound": "O OpenBot não encontrou um login para {site}. Entre na janela e selecione Concluído.",

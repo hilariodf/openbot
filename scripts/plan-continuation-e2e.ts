@@ -10,6 +10,7 @@ import {
   type AgentEvent,
   type BrowserSnapshot,
   type ConversationMessage,
+  type GeminiLiveEvent,
   isAgentAnswer,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
@@ -77,6 +78,8 @@ interface FakeTurn {
   noAnswer?: boolean;
   cutOff?: string;
   dropsBeforeOutput?: boolean;
+  compacts?: boolean;
+  exits?: boolean;
   delayMs?: number;
   holdUntil?: string;
   takesSteer?: boolean;
@@ -171,8 +174,15 @@ const finish = (turn) => {
     write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
   });
   const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
+  if (turn.script.exits) {
+    write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
+    return setTimeout(() => process.exit(1), 300);
+  }
   if (turn.script.cutOff) {
-    if (!turn.script.dropsBeforeOutput) write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
+    if (turn.script.compacts) {
+      write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
+      write({ method: "item/started", params: { threadId: turn.threadId, turnId: turn.turnId, item: { type: "contextCompaction", id: "compaction-" + turn.turnId } } });
+    } else if (!turn.script.dropsBeforeOutput) write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
     write({ method: "error", params: { threadId: turn.threadId, turnId: turn.turnId, willRetry: false, error: { message: turn.script.cutOff, codexErrorInfo: "other" } } });
     return write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "failed", error: { message: turn.script.cutOff } } } });
   }
@@ -428,6 +438,8 @@ function openService(dataPath = userData, vaultItems: VaultItems | null = null, 
     finishCheck,
     vaultItems,
     agentApiKeys: new AgentApiKeys(join(root, "agent-api-keys")),
+    geminiLiveKey: () => "gemini-test-key",
+    geminiLiveFetch: async () => Response.json({ name: "auth_tokens/test" }),
   });
   const events: AgentEvent[] = [];
   service.on("event", (event) => events.push(event));
@@ -1547,6 +1559,48 @@ try {
     },
   );
 
+  await check("a teammate that only acknowledges a follow-up request works once more (#18340)", async () => {
+    const { lead, worker, turnsOfWorker, toLead, idle } = await delegate("Followed", [
+      { steps: [], commands: ["fix parser"], answer: DELEGATED_RESULT },
+    ]);
+    await waitFor("the first result", () => toLead().length > 0);
+    await idle();
+    const first = current.service.listQueue(lead.id).deliveries.find((delivery) => delivery.text === DELEGATED_RESULT);
+    assert.ok(first, "The lead has the first result.");
+    const followUpResult = "Status: done\nResult: The lexer is fixed.\nEvidence: lexer.ts";
+    const followUp = plan(
+      { steps: [], answer: "Understood. I will do it now." },
+      { steps: [], commands: ["fix lexer"], answer: followUpResult },
+    );
+    const id = await send(
+      lead.id,
+      `Get the lexer fixed too. ${plan({
+        steps: [],
+        answer: "I asked the worker again.",
+        calls: [
+          {
+            tool: "send_message",
+            arguments: {
+              recipientAgentIds: [worker.id],
+              text: `${followUp} Now fix the lexer.`,
+              replyToMessageId: first.messageId,
+            },
+          },
+        ],
+      })}`,
+    );
+    assert.equal(await settled(id), "completed");
+    await waitFor("the follow-up result", () => toLead().length > 1);
+    await idle();
+    assert.deepEqual(toLead(), [DELEGATED_RESULT, followUpResult], "Only the results go back.");
+    assert.deepEqual(
+      turnsOfWorker().map((turn) => turn.text.includes(ACKNOWLEDGED_NOTE)),
+      [false, false, true],
+      "The follow-up gets one more turn, with the note.",
+    );
+    return { toLead: toLead() };
+  });
+
   await check(
     "a teammate that acknowledges two times does not continue again, and its reply goes back once",
     async () => {
@@ -2486,10 +2540,12 @@ try {
       )}`,
     );
     assert.equal(await settled(id), "completed");
+    const lateOrder = "Keep routine 60 where it is until Friday.";
     for (const index of [1, 2, 3]) {
+      const details = index === 3 ? `${"Write each move to the log with its time. ".repeat(30)}${lateOrder} ` : "";
       const status = await send(
         lead.id,
-        `Status ${index}? ${verdicts({ verdict: "done" })} ${plan({ steps: [], answer: `Mover still works (${index}).` })}`,
+        `Status ${index}? ${details}${verdicts({ verdict: "done" })} ${plan({ steps: [], answer: `Mover still works (${index}).` })}`,
       );
       assert.equal(await settled(status), "completed");
     }
@@ -2508,6 +2564,7 @@ try {
     const later = /<later-chat>\n([\s\S]*?)\n<\/later-chat>/.exec(check.text)?.[1] ?? "";
     assert.ok(!request.includes("Status"), "The request holds only the user's original message.");
     assert.ok(later.includes("user: Status 3?"), "The check sees the later chat.");
+    assert.ok(later.includes(lateOrder), "The check sees the end of a long later message of the user.");
     assert.ok(
       later.includes("assistant: Mover still works (3)."),
       "The check sees the agent's answers in the later chat.",
@@ -5410,6 +5467,183 @@ try {
       );
       assert.equal(stopLines(silent.id).length, 0, "An empty continuation shows no stop line.");
       return { turns: turnsSince(mark).length };
+    },
+  );
+
+  await check(
+    "a Gemini live voice request gets its answers once, after the finish check and the continuation",
+    async () => {
+      const stoppedNote = "The user stopped the agent before it finished.";
+      const gap = (missing: string): Verdict => ({ verdict: "continue", missing, delayMs: 3_000 });
+      const call = async (name: string) => {
+        const agent = await createAgent(name);
+        const session = await runCauseEffect(current.service.startGeminiLive(agent.id));
+        const answers: [string, string][] = [];
+        const onVoice = (event: GeminiLiveEvent) => {
+          if (event.type === "answer" && event.sessionId === session.sessionId)
+            answers.push([event.callId, event.text]);
+        };
+        current.service.on("geminiLive", onVoice);
+        const mark = loggedTurns().length;
+        const checks = loggedChecks().length;
+        return {
+          agent,
+          sessionId: session.sessionId,
+          answers,
+          turns: () => turnsSince(mark),
+          ask: (callId: string, request: string) =>
+            runCauseEffect(current.service.askGeminiLive({ sessionId: session.sessionId, callId, request, heard: [] })),
+          checkRuns: () => waitFor(`${name}: the finish check`, () => loggedChecks().length > checks),
+          said: (count: number) => waitFor(`${name}: the spoken answers`, () => answers.length >= count),
+          stop: (turnId: string | undefined) => {
+            assert.ok(turnId, `${name}: a turn ran.`);
+            return runCauseEffect(current.service.interrupt(agent.id, turnId));
+          },
+          hangUp: async () => {
+            await runCauseEffect(current.service.stopGeminiLive(session.sessionId));
+            current.service.off("geminiLive", onVoice);
+          },
+        };
+      };
+      const partOne = { steps: [], commands: ["fix a.ts"], answer: "I fixed a.ts." } satisfies FakeTurn;
+      const partTwo = { steps: [], commands: ["fix b.ts"], answer: "I fixed b.ts.", delayMs: 3_000 } satisfies FakeTurn;
+
+      const continued = await call("Voicegap");
+      await continued.ask(
+        "gap",
+        `Fix two files. ${verdicts(gap("Fix b.ts."), { verdict: "done" })} ${plan(partOne, partTwo)}`,
+      );
+      await continued.checkRuns();
+      assert.deepEqual(continued.answers, [], "The voice waits while the check runs.");
+      await waitFor("the voice continuation", () => continued.turns().length === 2);
+      assert.deepEqual(continued.answers, [], "The voice waits while the agent continues.");
+      await continued.said(1);
+      assert.deepEqual(continued.answers, [["gap", "I fixed a.ts. I fixed b.ts."]]);
+      await continued.hangUp();
+
+      const complete = await call("Voicedone");
+      await complete.ask("done", `Fix one file. ${verdicts({ verdict: "done", delayMs: 3_000 })} ${plan(partOne)}`);
+      await complete.checkRuns();
+      assert.deepEqual(complete.answers, [], "The voice waits for a check that finds nothing.");
+      await complete.said(1);
+      assert.deepEqual(complete.answers, [["done", "I fixed a.ts."]]);
+      await complete.hangUp();
+
+      const stoppedCheck = await call("Voicestopcheck");
+      await stoppedCheck.ask(
+        "stop-check",
+        `Fix some files. ${verdicts({ verdict: "continue", missing: "Fix c.ts.", delayMs: 20_000 })} ${plan(partOne)}`,
+      );
+      await stoppedCheck.checkRuns();
+      await stoppedCheck.stop(stoppedCheck.turns()[0]?.turnId);
+      await stoppedCheck.said(1);
+      assert.deepEqual(
+        stoppedCheck.answers,
+        [["stop-check", "I fixed a.ts."]],
+        "A Stop during the check gives the answer.",
+      );
+      await stoppedCheck.hangUp();
+
+      const stoppedWork = await call("Voicestopwork");
+      await stoppedWork.ask(
+        "stop-work",
+        `Fix more files. ${verdicts(gap("Fix d.ts."))} ${plan(partOne, { ...partTwo, delayMs: 20_000 })}`,
+      );
+      await waitFor("the stopped continuation", () => stoppedWork.turns().length === 2);
+      await stoppedWork.stop(stoppedWork.turns()[1]?.turnId);
+      await stoppedWork.said(1);
+      assert.deepEqual(stoppedWork.answers, [["stop-work", `I fixed a.ts. ${stoppedNote}`]]);
+      await stoppedWork.hangUp();
+
+      const joined = await call("Voicejoined");
+      await joined.ask(
+        "first",
+        `Fix the joined files. ${verdicts(gap("Fix e.ts."), { verdict: "done" })} ${plan(partOne, { ...partTwo, delayMs: 3_000, takesSteer: true })}`,
+      );
+      await waitFor("the joined continuation", () => joined.turns().length === 2);
+      await joined.ask("second", "Use tabs.");
+      await joined.said(2);
+      assert.deepEqual(
+        joined.answers,
+        [
+          ["first", "I fixed a.ts."],
+          ["second", "I fixed b.ts."],
+        ],
+        "The newer request gets the shared answer, and the first request keeps its own.",
+      );
+      await joined.hangUp();
+
+      const says = async (name: string, turns: FakeTurn[], expected: string, ...checks: Verdict[]) => {
+        const voice = await call(name);
+        await voice.ask(name, `Explain it. ${checks.length > 0 ? `${verdicts(...checks)} ` : ""}${plan(...turns)}`);
+        await voice.said(1);
+        assert.deepEqual(voice.answers, [[name, expected]], `${name}: the voice says each part once.`);
+        await voice.hangUp();
+      };
+      const whole = { steps: [], answer: "First part and the rest." } satisfies FakeTurn;
+      await says("Voicedropped", [{ steps: [], cutOff: STREAM_DROPPED }, whole], "First part and the rest.");
+      await says("Voicecut", [{ steps: [], cutOff: CUT_OFF }, whole], "First part and the rest.");
+      await says(
+        "Voicecheckedcut",
+        [partOne, { ...partTwo, delayMs: 5, cutOff: STREAM_DROPPED }, whole],
+        "I fixed a.ts. First part and the rest.",
+        { verdict: "continue", missing: "Fix f.ts." },
+        { verdict: "done" },
+      );
+      await says("Voiceexited", [{ steps: [], commands: ["read it"], exits: true }], "Done.");
+      await says(
+        "Voicecompacted",
+        [
+          { ...partOne, compacts: true, cutOff: STREAM_DROPPED },
+          { ...partTwo, delayMs: 5 },
+        ],
+        "I fixed a.ts. I fixed b.ts.",
+      );
+      await says(
+        "Voiceplanstep",
+        [
+          {
+            ...partOne,
+            steps: [
+              ["Fix a.ts", "completed"],
+              ["Fix b.ts", "inProgress"],
+            ],
+          },
+          {
+            ...partTwo,
+            delayMs: 5,
+            steps: [
+              ["Fix a.ts", "completed"],
+              ["Fix b.ts", "completed"],
+            ],
+          },
+        ],
+        "I fixed a.ts. I fixed b.ts.",
+        { verdict: "continue", missing: "Fix b.ts." },
+        { verdict: "done" },
+      );
+      await says(
+        "Voiceannounced",
+        [
+          { ...partOne, answer: "I will open the second page now." },
+          { ...partTwo, delayMs: 5 },
+        ],
+        "I fixed b.ts.",
+        { verdict: "done" },
+      );
+
+      const ended = await call("Voiceended");
+      await ended.ask("ended", `Fix the last file. ${verdicts({ verdict: "done", delayMs: 20_000 })} ${plan(partOne)}`);
+      await ended.checkRuns();
+      await runCauseEffect(current.service.stopGeminiLive(ended.sessionId));
+      await ended.stop(ended.turns()[0]?.turnId);
+      await waitFor(
+        "the agent is free after the call",
+        () => !current.service.workingAgents().some((working) => working.id === ended.agent.id),
+      );
+      assert.deepEqual(ended.answers, [], "An ended call gets no answer.");
+      await ended.hangUp();
+      return { continued: continued.answers, stopped: stoppedWork.answers, joined: joined.answers };
     },
   );
 

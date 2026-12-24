@@ -266,9 +266,9 @@ type ToolCall =
   | ({ __tool: "add_agent_folders" } & z.input<typeof addAgentFoldersToolSchema>)
   | ({ __tool: "create_agent" } & z.input<typeof createAgentToolSchema>)
   | ({ __tool: "create_section" } & z.input<typeof createSectionToolSchema>)
-  | ({ __tool: "move_section" } & z.input<typeof moveSectionToolSchema>)
+  | ({ __tool: "move_section"; revision?: number } & z.input<typeof moveSectionToolSchema>)
   | ({ __tool: "delete_section" } & z.input<typeof deleteSectionToolSchema>)
-  | ({ __tool: "assign_agent_section" } & z.input<typeof assignAgentSectionToolSchema>);
+  | ({ __tool: "assign_agent_section"; revision?: number } & z.input<typeof assignAgentSectionToolSchema>);
 
 const callText = (call: ToolCall) => `${CALL_MARK} <<ARGS${JSON.stringify(call)}ARGS>>`;
 
@@ -624,6 +624,28 @@ try {
       JSON.parse(byName.text).error.includes('"Acme"') &&
       byName.text.includes("openbot.list_sections"),
     byName.text,
+  );
+  const extraAssignKey = await sidebarCall("assign with an extra revision", {
+    __tool: "assign_agent_section",
+    agentId: editor.id,
+    sectionId: sectionId("Support"),
+    revision: beforeRefusals.revision,
+  });
+  pass(
+    "An extra key in assign_agent_section names the fields that it takes",
+    !extraAssignKey.success && extraAssignKey.text.includes("assign_agent_section takes only: agentId, sectionId."),
+    extraAssignKey.text,
+  );
+  const extraMoveKey = await sidebarCall("move a folder with an extra revision", {
+    __tool: "move_section",
+    sectionId: sectionId("Support"),
+    parentId: null,
+    revision: beforeRefusals.revision,
+  });
+  pass(
+    "An extra key in move_section names the fields that it takes",
+    !extraMoveKey.success && extraMoveKey.text.includes("move_section takes only: sectionId, parentId."),
+    extraMoveKey.text,
   );
   assert.deepEqual(sidebar.getSnapshot(), beforeRefusals);
   pass("The repeated and refused calls changed nothing", true);

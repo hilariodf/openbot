@@ -80,6 +80,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Result, Semaphore, Stream } from "effect";
 import { ProfileCreationRecovery } from "./agent/profile-creation-recovery";
+import { StudioHistory } from "./agent/studio-history";
 import { isEmptyStoredFile, isHeldTargetError, parseStoredJson, writeFileAtomically } from "./atomic-json-file";
 import { automationRoot } from "./automation-command";
 import type { AgentModelChange } from "./database/agent-roster";
@@ -263,6 +264,7 @@ export class AgentStore {
   readonly #automationRoot: string;
   readonly mcpRoot: string;
   readonly #profileCreationRecovery: ProfileCreationRecovery;
+  readonly studioHistory: StudioHistory;
   readonly #database: OpenBotDatabase;
   #state: StoredState = { version: 2, examplesInitialized: false, agents: [] };
   readonly #avatarUpdateQueue = Semaphore.makeUnsafe(1);
@@ -292,6 +294,12 @@ export class AgentStore {
     this.#database = database;
     this.#agentDefaults = agentDefaults;
     this.#agentLimit = agentLimit;
+    this.studioHistory = new StudioHistory(
+      join(userDataPath, "app-studio-history"),
+      this.#agentsRoot,
+      (id) => this.get(id),
+      () => this.#agentDefaults().commitCoAuthor,
+    );
     this.#profileCreationRecovery = new ProfileCreationRecovery(
       join(userDataPath, "agent-profile-creations"),
       this.#agentsRoot,
@@ -1122,6 +1130,7 @@ export class AgentStore {
         legacyPaths.push(join(this.#avatarsRoot, legacyId), join(this.#legacyAgentsRoot, legacyId));
       }
       for (const path of legacyPaths) yield* storedIO(() => removeAgentFiles(path));
+      yield* this.studioHistory.remove(id);
       const remaining = this.#state.agents.filter((candidate) => candidate.id !== id);
       this.#database.hardDeleteAgent(`agents:hard-delete:${randomUUID()}`, id, agent?.threadId ?? null, remaining);
       this.#state.agents = remaining;

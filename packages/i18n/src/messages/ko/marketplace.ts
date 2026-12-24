@@ -78,6 +78,8 @@ export const messages = {
   "marketplace.app.reconnect": "다시 연결",
   "marketplace.app.connectNamed": "{name} 연결",
   "marketplace.app.reconnectNamed": "{name} 다시 연결",
+  "marketplace.app.addAgent": "에이전트 추가",
+  "marketplace.app.addAgentNamed": "{name} 에이전트 추가",
   "marketplace.app.connected": "연결됨",
   "marketplace.app.attention": "확인 필요",
   "marketplace.app.partialTitle": "{name}이(가) 완료되지 않았어요",
@@ -447,7 +449,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "이 프로젝트의 결정 사항에 대해 내 노트에는 뭐라고 적혀 있어?",
   "marketplace.plugin.obsidian.prompt.save": "이 결정을 내 보관함에 새 노트로 저장해 줘.",
   "marketplace.plugin.obsidian.prompt.log": "오늘 한 작업 요약을 내 작업 로그 노트에 추가해 줘.",
-  "marketplace.plugin.obsidian.hint.apiKey": "Obsidian에서 Settings > Local REST API를 열고 API 키를 복사하세요.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'Obsidian에서 설정 > 커뮤니티 플러그인 > 탐색을 열고 Adam Coddington의 "Local REST API with MCP"를 설치한 뒤 활성화하세요. 그런 다음 플러그인 설정에서 API 키를 복사하세요.',
   "marketplace.plugin.resend.tagline": "트랜잭션 이메일",
   "marketplace.plugin.resend.description":
     "Resend를 사용하면 에이전트가 API 하나로 트랜잭션 이메일을 보내고 전송 상태를 확인할 수 있어요. Resend 대시보드의 API 키는 환경 변수 하나로 로컬 서버에 전달돼요.",

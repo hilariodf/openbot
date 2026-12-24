@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { bundlerEnvironment } from "./dev-server-command";
 import { takeWorkSlot, type WorkKind } from "./work-slots";
 
 const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
@@ -14,7 +15,7 @@ async function runWithWorkSlot(kind: WorkKind, command: string, args: readonly s
 
 export function runCommand(command: string, args: readonly string[]): Promise<number> {
   return new Promise((resolveExit, reject) => {
-    const child = spawn(command, args, { stdio: "inherit", env: process.env });
+    const child = spawn(command, args, { stdio: "inherit", env: bundlerEnvironment(process.env) });
     const forward = (signal: NodeJS.Signals) => child.kill(signal);
     for (const signal of STOP_SIGNALS) process.on(signal, forward);
     const stopForwarding = () => {

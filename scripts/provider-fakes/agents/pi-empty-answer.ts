@@ -12,6 +12,7 @@ const sessionArgument = process.argv.indexOf("--session");
 let sessionFile =
   (sessionArgument < 0 ? undefined : process.argv[sessionArgument + 1]) ??
   join(process.env.FAKE_DIR ?? process.cwd(), `pi-${process.pid}.jsonl`);
+let model = "fake/empty";
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
 
 function log(entry: RpcRecord): void {
@@ -106,7 +107,7 @@ function turn(text: string): void {
   if (blocked) assistant([], "error", blocked);
   else if (text.includes("TOO-LONG")) {
     if (!refuseTooLong(text)) done();
-  } else if (text.includes("OTHER-REFUSAL"))
+  } else if (text.includes("OTHER-REFUSAL") && model !== "fake/backup")
     assistant([], "error", '403: {"code":403,"message":"This model is not available in your region"}');
   else if (text.includes("UNREAD-BODY")) {
     if (!refuseUnreadBodyOnce()) done();
@@ -152,7 +153,7 @@ const handlers: Record<string, (command: RpcRecord) => void> = {
   get_session_stats: (command) => answer(command, { tokens: { ...usage } }),
   prompt: (command) => {
     const text = String(command.message ?? "");
-    log({ event: "prompt", text, sessionFile });
+    log({ event: "prompt", text, sessionFile, model });
     if (text.startsWith("/")) {
       answer(command, { disposition: "handled" });
       return;
@@ -164,8 +165,16 @@ const handlers: Record<string, (command: RpcRecord) => void> = {
   clear_queue: (command) => answer(command, { steering: [], followUp: [] }),
   get_messages: (command) => answer(command, { messages: [] }),
   get_available_models: (command) =>
-    answer(command, { models: [{ provider: "openrouter", id: "fake/empty", name: "Fake empty", reasoning: true }] }),
-  set_model: (command) => answer(command, { provider: "openrouter", id: "fake/empty" }),
+    answer(command, {
+      models: [
+        { provider: "openrouter", id: "fake/empty", name: "Fake empty", reasoning: true },
+        { provider: "openrouter", id: "fake/backup", name: "Fake backup", reasoning: true },
+      ],
+    }),
+  set_model: (command) => {
+    model = String(command.modelId);
+    answer(command, { provider: "openrouter", id: model });
+  },
   set_thinking_level: (command) => answer(command),
 };
 

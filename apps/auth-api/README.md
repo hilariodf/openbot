@@ -552,6 +552,11 @@ to `LANDING`. The more specific Cloudflare routes serve static files directly. T
 route takes precedence over `/app*`. A query string on `/app` stays in the browser. The browser
 continues to use the same origin for its session cookie and `/api/browser/*` requests.
 
+Cloudflare applies the one-year cache rule in `_headers` to each path under `/app-assets/assets/`, also
+to a 404. During a deployment, a location can serve the new page before its new files. Thus
+`apps/web/worker.ts` answers each request that has no file with a 404 and `no-store`, so a browser
+does not keep the failure. Requests for files that exist do not run this Worker.
+
 The production account build uses `@openbot/i18n/source-english` for API messages. It excludes
 the browser translation loader from the server router. The landing site and browser app keep
 the translated catalogs. The combined development server keeps its normal language settings.
@@ -613,7 +618,7 @@ server in the shared pool, `account` when the account cap is full.
 The production Worker runs once each 5 minutes. Each run delivers pending remote
 authorization events and cleans up hosted sites. Both are retry paths: a request
 schedules its own first attempt, so a run only repeats what failed. The midnight UTC run also deletes
-expired or consumed email challenges, expired or revoked sessions, expired or
+email challenges one day after they expire, expired or revoked sessions, expired or
 consumed team authentication tickets, and expired rate-limit records. A successful
 retention run logs only aggregate deletion counts.
 

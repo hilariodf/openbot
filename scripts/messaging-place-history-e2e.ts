@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,7 +21,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { discordDriver } from "../src/backend/messaging/discord/discord-driver";
 import { type MessagingCredentials, MessagingService } from "../src/backend/messaging/messaging-service";
-import { MessagingThreads } from "../src/backend/messaging/messaging-threads";
+import { type MessagingAnswerFile, MessagingThreads } from "../src/backend/messaging/messaging-threads";
 import {
   DiscordApiError,
   MessagingAdapterError,
@@ -42,6 +42,7 @@ const CHANNEL = "110000000000000001";
 const HIDDEN = "110000000000000002";
 const NOTES = "110000000000000003";
 const RUSSIAN = "110000000000000004";
+const HELP = "110000000000000005";
 
 interface Step {
   name: string;
@@ -109,14 +110,20 @@ const GROUP_MS = Date.now() - 90_000;
 const RUSSIAN_MESSAGES = 40;
 const RUSSIAN_TEXT = (index: number) => `Заметка ${index}.${" Команда проверяет каждый шаг плана.".repeat(42)}`;
 const RESULT_BYTES = 40_000;
-const message = (id: string, username: string, content: string) => ({
+interface MessageExtra {
+  mentions?: { id: string }[];
+  author?: { id: string; username: string; bot: boolean };
+}
+const message = (id: string, username: string, content: string, extra: MessageExtra = {}) => ({
   id,
   content,
   timestamp: new Date(Number((BigInt(id) >> 22n) + DISCORD_EPOCH_MS)).toISOString(),
   author: { id: "200000000000000001", username },
   attachments: [],
   embeds: [],
+  ...extra,
 });
+const mentioning = { mentions: [{ id: APP }] };
 const MESSAGES: Record<string, unknown[]> = {
   [CHANNEL]: [
     message(snowflake(120_000, 1), "anna", "We ship the report on Friday."),
@@ -133,7 +140,17 @@ const MESSAGES: Record<string, unknown[]> = {
   [RUSSIAN]: Array.from({ length: RUSSIAN_MESSAGES }, (_, index) =>
     message(snowflake(1_200_000 - index * 1_000, 10 + index), "olga", RUSSIAN_TEXT(index + 1)),
   ),
+  [HELP]: [
+    message(snowflake(90_000, 4), "anna", `<@${APP}> cevap ver lan`, mentioning),
+    message(snowflake(80_000, 5), "tom", "Lunch at noon?"),
+    message(snowflake(70_000, 6), "tom", `<@!${APP}>`, mentioning),
+    message(snowflake(60_000, 7), "helper", `<@${APP}> status`, {
+      ...mentioning,
+      author: { id: "200000000000000002", username: "helper", bot: true },
+    }),
+  ],
 };
+let olderSignal = false;
 
 const rest = {
   request: (input: DiscordRestRequest) =>
@@ -144,6 +161,7 @@ const rest = {
       if (input.route === `/guilds/${GUILD}/channels`)
         return Effect.succeed([
           { id: CHANNEL, type: 0, name: "general" },
+          { id: HELP, type: 0, name: "help" },
           {
             id: HIDDEN,
             type: 0,
@@ -184,6 +202,7 @@ signal.handle(
     name: "Nightly",
     channels: [
       { id: CHANNEL, type: 0, name: "general" },
+      { id: HELP, type: 0, name: "help" },
       { id: HIDDEN, type: 0, name: "board" },
       { id: NOTES, type: 0, name: "notes" },
       { id: RUSSIAN, type: 0, name: "zametki" },
@@ -192,6 +211,7 @@ signal.handle(
 );
 const signalApi = makeDiscordApi(rest, signal);
 
+let relayRefusal: DiscordApiErrorCode | null = null;
 const ingress: MessagingIngress = {
   acquire: () => () => {},
   state: () => "online",
@@ -206,9 +226,16 @@ const ingress: MessagingIngress = {
     const decoded = decodeDiscordApiRequest(JSON.parse(JSON.stringify(request)));
     const refused = (code: DiscordApiErrorCode) =>
       Effect.fail(new MessagingAdapterError({ cause: new DiscordApiError(request.op, code) }));
+    if (relayRefusal) return refused(relayRefusal);
     if (!decoded) return refused("invalid_request");
     return signalApi.call(decoded, null).pipe(
-      Effect.map((result) => decode(JSON.parse(JSON.stringify(result)))),
+      Effect.map((result) =>
+        decode(
+          JSON.parse(JSON.stringify(result), (key, value) =>
+            olderSignal && key === "mentionsOpenBot" ? undefined : value,
+          ),
+        ),
+      ),
       Effect.catch((failure) => refused(failure.code)),
     );
   },
@@ -290,9 +317,10 @@ async function call(
   args: DynamicRecord,
   turn = ROUTINE_TURN,
   agentId = AGENT,
+  files: MessagingAnswerFile[] = [],
 ) {
   const before = { requests: hostRequests.length, reads: reads.length };
-  const response = await runCauseEffect(threads.outboundTool(agentId, turn, tool, args, () => Effect.succeed([])));
+  const response = await runCauseEffect(threads.outboundTool(agentId, turn, tool, args, () => Effect.succeed(files)));
   return {
     success: response.success,
     result: record(JSON.parse(response.contentItems[0]?.text ?? "{}")),
@@ -383,6 +411,7 @@ try {
       assert.ok(listed.success, JSON.stringify(listed.result));
       assert.deepEqual(listed.result.places, [
         { id: CHANNEL, name: "#general", kind: "channel" },
+        { id: HELP, name: "#help", kind: "channel" },
         { id: NOTES, name: "#notes", kind: "channel" },
         { id: RUSSIAN, name: "#zametki", kind: "channel" },
       ]);
@@ -486,6 +515,56 @@ try {
       return read.result;
     });
 
+    await step("a call that the OpenBot service refuses does not blame Discord or the place ids", async () => {
+      const errors: string[] = [];
+      try {
+        for (const code of ["unauthorized", "unavailable"] as const) {
+          relayRefusal = code;
+          for (const [tool, args] of [
+            ["messaging_list_places", { connection }],
+            ["messaging_history", { connection, place: CHANNEL }],
+            ["messaging_post", { connection, place: CHANNEL, text: "The report is ready." }],
+          ] as const) {
+            const refused = await call(threads, tool, args);
+            const error = String(refused.result.error);
+            assert.equal(refused.success, false, `${tool} accepted a refused call.`);
+            assert.match(error, /Discord did not refuse this call/u);
+            assert.doesNotMatch(error, /The platform refused the call/u);
+            errors.push(`${code} ${tool}: ${error}`);
+          }
+        }
+      } finally {
+        relayRefusal = null;
+      }
+      return { errors };
+    });
+
+    await step("a file with text that the OpenBot service refuses is not sent a second time", async () => {
+      const report = join(root, "report.txt");
+      await writeFile(report, "All checks passed.");
+      relayRefusal = "unauthorized";
+      try {
+        const refused = await call(
+          threads,
+          "messaging_post",
+          { connection, place: CHANNEL, text: "The report is ready.", files: [report] },
+          ROUTINE_TURN,
+          AGENT,
+          [{ path: report, name: "report.txt", mimeType: "text/plain" }],
+        );
+        const error = String(refused.result.error);
+        assert.equal(refused.success, false, "A refused post was accepted.");
+        assert.match(error, /it can be done already/u);
+        assert.deepEqual(
+          refused.requests.map((request) => request.op),
+          ["upload"],
+        );
+        return { error, requests: refused.requests.length };
+      } finally {
+        relayRefusal = null;
+      }
+    });
+
     await step("wrong arguments and an unknown connection are refused before Signal", async () => {
       const cases: DynamicRecord[] = [
         { place: CHANNEL },
@@ -580,6 +659,45 @@ try {
       const routine = await call(threads, "messaging_history", { connection, place: CHANNEL, limit: 1 });
       assert.equal(routine.success, true, JSON.stringify(routine.result));
       return read.result;
+    });
+
+    await step(
+      "history marks each message that mentions OpenBot, also a message with only the mention (#21880)",
+      async () => {
+        const read = await call(threads, "messaging_history", { connection, place: HELP });
+        assert.ok(read.success, JSON.stringify(read.result));
+        const messages = Array.isArray(read.result.messages) ? read.result.messages.map(record) : [];
+        assert.deepEqual(
+          messages.map((entry) => [entry.author, entry.text, entry.mentionsOpenBot]),
+          [
+            ["anna", "cevap ver lan", true],
+            ["tom", "Lunch at noon?", false],
+            ["tom", "", true],
+            ["helper (bot)", "status", false],
+          ],
+        );
+        return { messages };
+      },
+    );
+
+    await step("history from an older Signal has no mention field, and the read still works", async () => {
+      olderSignal = true;
+      try {
+        const read = await call(threads, "messaging_history", { connection, place: HELP });
+        assert.ok(read.success, JSON.stringify(read.result));
+        const messages = Array.isArray(read.result.messages) ? read.result.messages.map(record) : [];
+        assert.deepEqual(
+          messages.map((entry) => [entry.author, entry.text, "mentionsOpenBot" in entry]),
+          [
+            ["anna", "cevap ver lan", false],
+            ["tom", "Lunch at noon?", false],
+            ["helper (bot)", "status", false],
+          ],
+        );
+        return { messages };
+      } finally {
+        olderSignal = false;
+      }
     });
 
     await step("a teammate's later answer to its own answer goes back to the external chat", async () => {

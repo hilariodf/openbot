@@ -105,6 +105,8 @@ export const messages = {
   "marketplace.app.reconnect": "Подключить заново",
   "marketplace.app.connectNamed": "Подключить {name}",
   "marketplace.app.reconnectNamed": "Подключить заново: {name}",
+  "marketplace.app.addAgent": "Добавить агента",
+  "marketplace.app.addAgentNamed": "Добавить агента: {name}",
   "marketplace.app.connected": "Подключено",
   "marketplace.app.attention": "Нужно внимание",
 
@@ -492,7 +494,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "Что сказано в моих заметках о решениях по этому проекту?",
   "marketplace.plugin.obsidian.prompt.save": "Сохраните это решение как новую заметку в моём хранилище.",
   "marketplace.plugin.obsidian.prompt.log": "Добавьте сводку сегодняшней работы в мою заметку «Журнал работы».",
-  "marketplace.plugin.obsidian.hint.apiKey": "В Obsidian откройте Settings > Local REST API и скопируйте API-ключ.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    "В Obsidian откройте Настройки > Плагины сообщества > Обзор, затем установите и включите плагин «Local REST API with MCP» (автор: Adam Coddington). Скопируйте API-ключ из настроек плагина.",
   "marketplace.plugin.resend.tagline": "Транзакционные письма",
   "marketplace.plugin.resend.description":
     "Resend позволяет агентам отправлять транзакционные письма и проверять доставку через один API. Ключ API с панели Resend передаётся локальному серверу в одной переменной среды.",

@@ -75,6 +75,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Служба учётных записей приняла другой хост.",
   "error.remote.inviteIdentityChanged": "Идентификатор хоста приглашения изменился, пока приглашение принималось.",
   "error.remote.localServerRemove": "Локальный сервер удалить нельзя.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot не может переместить файлы этого сервера в корзину. Закройте программы, которые используют эти файлы, или перезапустите компьютер, а затем повторите попытку.",
   "error.remote.desktopSetupHostUpdate":
     "Чтобы проверить настройку удалённого рабочего стола, обновите OpenBot на хосте.",
   "error.remote.desktopTestHostUpdate":

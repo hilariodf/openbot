@@ -87,6 +87,8 @@ extraResources:
     to: licenses/Cohere-Transcribe-LICENSE
   - from: build/licenses/Supertone-Supertonic-3-LICENSE
     to: licenses/Supertone-Supertonic-3-LICENSE
+  - from: build/licenses/Godot-LICENSE
+    to: licenses/Godot-LICENSE
 directories:
   output: dist
 toolsets:

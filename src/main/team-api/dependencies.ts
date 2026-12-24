@@ -3,6 +3,7 @@ import type {
   AgentModelId,
   AgentNotificationLevelsSnapshot,
   AgentProviderId,
+  AgentReasoningEffort,
   CentralAuthUser,
   DirectMessageRealtimeEvent,
   DirectTypingRealtimeEvent,
@@ -55,7 +56,9 @@ import type { AgentImportService } from "../agent-import-service";
 import type { AgentInstructionsFiles } from "../agent-instructions-files";
 import type { AgentMarketplaceService } from "../agent-marketplace-service";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
+import type { AgentSkillLimitPreferenceStore } from "../agent-skill-limit-preference-store";
 import type { AgentTemplateService } from "../agent-template-service";
+import type { AppStudioControl } from "../app-studio-preference-store";
 import type { PreviewFile } from "../attachment-previews";
 import type { BackgroundCompactionControl } from "../background-compaction-preference-store";
 import type { listBackgroundProcesses, stopBackgroundProcess } from "../background-processes";
@@ -246,6 +249,8 @@ type TeamApiAgentMethods = Pick<
 >;
 
 export type TeamApiAgents = TeamApiAgentMethods & {
+  studioHistory?: AgentService["studioHistory"];
+  studioShare?: AgentService["studioShare"];
   routineCalendarRows?: AgentService["routineCalendarRows"];
   followUps?: Pick<
     AgentService["followUps"],
@@ -552,6 +557,7 @@ interface TeamApiDefaultProvider {
 export interface ProviderDefaultSetting {
   provider: AgentProviderId | null;
   model: AgentModelId | null;
+  effort: AgentReasoningEffort | null;
 }
 
 interface TeamApiLocalServer {
@@ -594,7 +600,7 @@ export interface TeamApiAdmin {
     | "deleteLibrarySkills"
     | "localLibrary"
   >;
-  sharedTables?: Pick<AgentService, "listTables" | "deleteTable">;
+  sharedTables?: Pick<AgentService, "listTables" | "readTable" | "deleteTable">;
   marketplaceAgents?: Pick<AgentMarketplaceService, "install">;
   agentTemplates?: Pick<AgentTemplateService, "install" | "preview" | "publish" | "unpublish">;
   providers?: TeamApiProviders;
@@ -626,6 +632,7 @@ export interface TeamApiAdmin {
     delete(serverId: string): Effect.Effect<void, RemoteWorkflowError>;
   };
   memoryLimit?: AgentMemoryLimitSetting;
+  skillLimit?: AgentSkillLimitPreferenceStore;
   retention?: RetentionSetting;
   memoryReview?: MemoryReviewPreferenceStore;
   skillLearning?: SkillLearningPreferenceStore;
@@ -635,6 +642,7 @@ export interface TeamApiAdmin {
   claudeUserSetup?: ClaudeUserSetupControl;
   cacheExpiryCompaction?: CacheExpiryCompactionControl;
   backgroundCompaction?: BackgroundCompactionControl;
+  appStudio?: AppStudioControl;
   promptSuggestions?: PromptSuggestionsControl;
   voiceAudio?: Pick<VoiceAudioControl, "read" | "set">;
   mediaApprovalCredits?: MediaApprovalCreditsControl;

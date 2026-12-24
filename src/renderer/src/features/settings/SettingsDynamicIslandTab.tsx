@@ -53,6 +53,8 @@ export function SettingsDynamicIslandTab(props: SettingsDynamicIslandTabProps) {
   const i18n = useI18n();
   const isMac = () => props.platform === "darwin";
   const showKey = () => (isMac() ? "settings.notch.show.title" : "settings.notch.show.titleTopOfScreen");
+  const idleDescriptionKey = () =>
+    isMac() ? "settings.notch.idle.descriptionNotch" : "settings.notch.idle.description";
   const platform = usePlatform();
   const linux = () => props.platform === "linux";
   const screenSupport = () => (linux() && props.value.macBookNotch ? platform.appInfo()?.aboveAppsSupport : undefined);
@@ -120,7 +122,7 @@ export function SettingsDynamicIslandTab(props: SettingsDynamicIslandTabProps) {
             disabled={!props.value.macBookNotch}
             onChange={(checked) => props.onUpdateSetting("macBookNotchIdle", checked)}
             label={i18n.t("settings.notch.idle.title")}
-            description={i18n.t("settings.notch.idle.description")}
+            description={i18n.t(idleDescriptionKey())}
           />
           <SwitchField
             data-settings-row="settings.notch.displays.title"

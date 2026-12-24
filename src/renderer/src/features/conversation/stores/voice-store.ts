@@ -138,7 +138,7 @@ export interface VoiceStoreDeps {
 
 interface VoiceThreadHooks {
   openDraftKey: () => string | undefined;
-  besideDraftKey?: () => string | undefined;
+  besideDraftShown?: (key: string) => boolean;
   appendTranscript: (key: string, text: string) => void;
   send: (key: string) => Promise<void>;
   reportError: (message: string, retry?: () => void) => void;
@@ -185,7 +185,7 @@ export function createVoiceStore(deps: VoiceStoreDeps) {
       conversationOwnerId(deps.props) === agentId &&
       (deps.props.server?.id ?? "local") === serverId &&
       (deps.thread?.openDraftKey() === threadKey ||
-        (threadKey !== undefined && deps.thread?.besideDraftKey?.() === threadKey));
+        (threadKey !== undefined && deps.thread?.besideDraftShown?.(threadKey) === true));
     if (threadKey === undefined) {
       deps.setVoiceStopNotice?.(target, null);
       forgetKeptRecording(target);

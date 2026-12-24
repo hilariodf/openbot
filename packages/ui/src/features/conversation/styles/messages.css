@@ -2098,6 +2098,10 @@ button.chat-action-target:active,
   margin-inline-end: var(--openbot-space-1);
 }
 
+.pending-send-status[data-state="failed"] .pending-send-label {
+  overflow-wrap: normal;
+}
+
 .pending-send-status[data-state="waiting"] .pending-send-label {
   color: var(--openbot-text-muted);
 }

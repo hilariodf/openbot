@@ -7,6 +7,7 @@ import {
   parseBillingState,
 } from "@openbot/contracts/billing";
 import { type BillingDetails, parseBillingDetails } from "@openbot/contracts/billing-details";
+import { type ChatLink, chatLinkFromParts } from "@openbot/contracts/chat-links";
 import { type CreditMediaCatalog, parseCreditMediaCatalog } from "@openbot/contracts/credit-media";
 import {
   type CreditActivity,
@@ -206,6 +207,7 @@ import {
   isString,
   isValueArray,
 } from "@openbot/contracts/runtime-values";
+import { preferredEffort } from "./agent-decoding";
 
 export function decodeAppInfo(value: unknown): AppInfo {
   const info = decodeRecord(value, "app info");
@@ -267,7 +269,12 @@ export function decodeAppSetupState(value: unknown): AppSetupState {
   const { preferredProvider, preferredModel } = state;
   if (preferredProvider !== null && !isAgentProvider(preferredProvider)) throw new Error("Invalid preferredProvider.");
   if (preferredModel !== null && !isAgentModel(preferredModel)) throw new Error("Invalid preferredModel.");
-  return { completed: requiredBoolean(state, "completed"), preferredProvider, preferredModel };
+  return {
+    completed: requiredBoolean(state, "completed"),
+    preferredProvider,
+    preferredModel,
+    ...preferredEffort(state.preferredReasoningEffort),
+  };
 }
 
 export function decodeSetupHistory(value: unknown): SetupHistorySummary | null {
@@ -889,6 +896,12 @@ export function decodePendingEmailLink(value: unknown): EmailLink | null {
   if (!isDynamicRecord(value) || !isString(value.serverId) || !isString(value.accountId) || !isString(value.messageId))
     return null;
   return emailLinkFromParts(value.serverId, value.accountId, value.messageId);
+}
+
+export function decodePendingChatLink(value: unknown): ChatLink | null {
+  if (!isDynamicRecord(value) || !isString(value.serverId) || !isString(value.agentId)) return null;
+  if (value.threadId !== null && !isString(value.threadId)) return null;
+  return chatLinkFromParts(value.serverId, value.agentId, value.threadId);
 }
 
 export function decodePendingMarketplaceListing(value: unknown): MarketplaceListingLink | null {

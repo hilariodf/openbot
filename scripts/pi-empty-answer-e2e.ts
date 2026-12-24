@@ -24,6 +24,7 @@ const executable = join(root, "bin", "pi");
 const logPath = join(root, "pi.jsonl");
 const PROVIDER = "openrouter";
 const MODEL = "fake/empty";
+const BACKUP_MODEL = "fake/backup";
 const DISPLAY_NAME = agentProviderDescriptor(PROVIDER).displayName;
 const NO_ANSWER = sourceText("error.provider.acpNoAnswer", { provider: DISPLAY_NAME });
 const NO_ANSWER_AFTER_STEPS = sourceText("error.provider.stepsWithoutAnswer", { provider: DISPLAY_NAME });
@@ -88,7 +89,14 @@ class OpenRouterStandIn extends EventEmitter<ClientEvents> implements AgentClien
       case "account/rateLimits/read":
         return providerSync(() => decoder({ rateLimits: null, rateLimitsByLimitId: null }));
       case "model/list":
-        return providerSync(() => decoder({ data: [{ model: MODEL, displayName: "Fake empty" }] }));
+        return providerSync(() =>
+          decoder({
+            data: [
+              { model: MODEL, displayName: "Fake empty" },
+              { model: BACKUP_MODEL, displayName: "Fake backup" },
+            ],
+          }),
+        );
       default:
         return this.#real.request(method, params, decoder, timeoutMs);
     }
@@ -152,6 +160,7 @@ const report: {
   failureNotices: { stored: string[]; history: string[]; afterRestart: string[] };
   storedNoUpdateCalls: Record<string, boolean>;
   guardrail: Record<string, { status: string; error: string | null }>;
+  failover: Record<string, { status: string; model: string | null; ran: string[] }>;
   passed: boolean;
   failures: string[];
   error?: string;
@@ -160,18 +169,19 @@ const report: {
   failureNotices: { stored: [], history: [], afterRestart: [] },
   storedNoUpdateCalls: {},
   guardrail: {},
+  failover: {},
   passed: false,
   failures: [],
 };
 
-const promptEntries = (): { text: string; sessionFile: string }[] =>
+const promptEntries = (): { text: string; sessionFile: string; model: string }[] =>
   existsSync(logPath)
     ? completeLines(readFileSync(logPath, "utf8"))
         .filter(Boolean)
         .flatMap((line) => {
           const entry = JSON.parse(line);
           return entry.event === "prompt" && typeof entry.text === "string"
-            ? [{ text: entry.text, sessionFile: String(entry.sessionFile) }]
+            ? [{ text: entry.text, sessionFile: String(entry.sessionFile), model: String(entry.model) }]
             : [];
         })
     : [];
@@ -427,6 +437,48 @@ try {
   await runCauseEffect(agents.clearAgentContext(guarded.id));
   await guardedCase("the main chat after New chat", "main after new chat", "completed", null);
   await guardedCase("the blocked side thread after New chat", "side after new chat", "failed", blocked, side.id);
+
+  const refusedCases = [
+    { name: "Refused", text: "OTHER-REFUSAL with a backup", status: "completed", ran: [MODEL, BACKUP_MODEL] },
+    { name: "Blocked", text: "GUARDRAIL-TRIGGER with a backup", status: "failed", ran: [MODEL] },
+  ];
+  for (const { name, text, status, ran } of refusedCases) {
+    const refused = await runCauseEffect(
+      agents.createAgent({
+        name,
+        description: "Checks a 403 with an automatic backup model.",
+        avatarSeed: name.toLowerCase(),
+        avatarHue: null,
+        initialMessage: `First message of ${name}.`,
+        provider: PROVIDER,
+        model: MODEL,
+      }),
+    );
+    await waitFor(`the first turn of ${name} to end`, () => idle(refused.id));
+    await runCauseEffect(
+      agents.updateAgent({
+        agentId: refused.id,
+        backupModels: { automatic: true, order: [{ provider: PROVIDER, model: BACKUP_MODEL }] },
+      }),
+    );
+    const receipt = await runCauseEffect(agents.sendMessage({ agentId: refused.id, text }));
+    const deliveryId = receipt.deliveries[0]?.id;
+    if (!deliveryId) throw new Error(`"${text}" has no delivery.`);
+    const delivery = await waitFor(`the message "${text}" to settle`, () => {
+      const found = mailbox.getDelivery(deliveryId)?.delivery;
+      return found && ["completed", "failed"].includes(found.status) && idle(refused.id) ? found : null;
+    });
+    const result = {
+      status: delivery.status,
+      model: store.list().find((item) => item.id === refused.id)?.model ?? null,
+      ran: promptEntries()
+        .filter((entry) => entry.text.includes(text))
+        .map((entry) => entry.model),
+    };
+    report.failover[name] = result;
+    if (JSON.stringify(result) !== JSON.stringify({ status, model: ran.at(-1), ran }))
+      report.failures.push(`a 403 with a backup (${name}): ${JSON.stringify(result)}.`);
+  }
 
   await runCauseEffect(agents.stop());
   database.close();

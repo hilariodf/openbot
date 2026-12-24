@@ -442,6 +442,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "Tampilkan halaman CRM kepada pemilik dan admin, izinkan agen membaca CRM, dan sinkronkan Stripe. Data tetap tersimpan saat fitur ini dinonaktifkan.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "Tampilkan App Studio kepada semua anggota server ini. Mereka dapat membuat aplikasi lewat chat. Aplikasi tetap tersimpan saat fitur ini dinonaktifkan. Anggota di komputer lain melihat perubahan saat terhubung kembali.",
+  "server.settings.appStudioLoadFailed": "Tidak dapat memuat pengaturan App Studio server ini.",
   "server.settings.backgroundCompaction": "Pemadatan di latar belakang",
   "server.settings.backgroundCompactionDescription":
     "Agen Claude dan Pi menyiapkan pemadatan sambil bekerja agar obrolan panjang tidak perlu menunggu. Setiap persiapan pemadatan memerlukan satu panggilan tambahan ke model.",
@@ -596,6 +600,9 @@ export const messages = {
   "server.settings.memoryReviewOff": "Nonaktif",
   "server.settings.memoryReviewTurns": { other: "Setiap {count} giliran" },
   "server.settings.memoryReviewLoadFailed": "Gagal memuat pengaturan tinjauan memori.",
+  "server.settings.skillLimit": "Keahlian per agen",
+  "server.settings.skillLimitDescription": "Jumlah keahlian yang dapat dimiliki setiap agen di server ini.",
+  "server.settings.skillLimitLoadFailed": "Gagal memuat batas keahlian server ini.",
   "server.settings.skillLearning": "Pembelajaran keahlian",
   "server.settings.skillLearningDescription":
     "Tentukan apakah agen di server ini menyimpan hal yang dipelajari sebagai keahlian.",
@@ -923,6 +930,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "Menyiapkan unduhan…",
   "server.update.dialog.downloadRunning": "{progress} · Agen tetap bekerja.",
   "server.update.dialog.downloadDone": "Sudah diunduh.",
+  "server.update.dialog.downloadFailed": "Unduhan terakhir gagal. Jika gagal lagi, hubungi administrator host.",
   "server.update.dialog.restartStep": "Mulai ulang {name}",
   "server.update.dialog.restartPending": "Koneksi anggota terputus selama sekitar satu menit.",
   "server.update.dialog.restartWaiting": "Menunggu {reasons} selesai.",

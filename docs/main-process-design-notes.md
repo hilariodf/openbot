@@ -101,6 +101,14 @@ There is no configuration for a developer or for a packaged build:
   that server registers the other name of the same listener. The record is kept in memory, for one
   attempt. A refusal of that name at registration gets the first name again. Sign-in apps and the
   client metadata document keep `127.0.0.1`.
+- Some MCP servers name a sign-in server that publishes no OAuth metadata, and publish that metadata
+  on their own address (#20212, Hevy). When each metadata address of the named sign-in server has no
+  document, `src/backend/mcp-host-sign-in-metadata.ts` reads
+  `/.well-known/oauth-authorization-server` on the origin of the MCP server. OpenBot uses the
+  document only when its `issuer` is the named sign-in server and each of its addresses is on the
+  origin of that server. The MCP server writes the document, so without the second rule it could send
+  the client secret or the refresh token to another server. Sign-in, renewal, sign-out and the sign-in
+  offer use the same rule.
 - A second press of Sign in does not end the first sign-in (#10323). Both pages stay open, and the
   user finishes whichever page they see. Each attempt keeps its own `state`, PKCE verifier and
   client: the client that its page named, also when the other attempt registered another client

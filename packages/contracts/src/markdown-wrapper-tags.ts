@@ -1,4 +1,5 @@
 import type { Lexer, Marked, Token, TokensList } from "marked";
+import { nestedMarkdownFence } from "./chat-code-fence";
 import { lexStreamedMarkdown, rawLength, type StreamedMarkdown } from "./markdown-stream";
 
 const WRAPPER_NAMES = ["div", "p", "span"];
@@ -56,6 +57,8 @@ function fenceEnd(body: string, lineStart: number): number | undefined {
   FENCE_START.lastIndex = lineStart;
   const fence = FENCE_START.exec(body)?.[1];
   if (!fence) return undefined;
+  const nested = nestedMarkdownFence(body.slice(lineStart));
+  if (nested) return lineStart + nested.raw.length;
   let line = body.indexOf("\n", lineStart);
   while (line !== -1) {
     const next = body.indexOf("\n", line + 1);

@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name}: {skipped} memori dilewati karena kosong atau lebih panjang dari {limit} karakter.",
   "error.import.memoryLimit": "{name}: hanya {limit} memori pertama yang diimpor.",
+  "error.import.memoryInclusionReset":
+    "{name}: OpenBot tidak dapat memulihkan memori mana yang digunakan di setiap obrolan, jadi OpenBot memilihnya lagi.",
   "error.import.manifestMissing": "Ekspor harus memuat {manifest}.",
   "error.import.skillFolderMissing": "{name}: tidak ada SKILL.md di folder keahlian {skill}.",
   "error.import.avatarSkipped":
@@ -108,6 +110,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "Satu alur rutinitas tidak disertakan dalam impor. {reason}",
   "error.import.transferCustomAgentCommand":
     "{name}: agen khusus tidak diimpor karena menjalankan perintah. Periksa perintah “{command}” dan tambahkan kembali agen di Pengaturan.",
+  "error.import.transferOlderSkillLimit":
+    "Versi OpenBot yang lebih lama hanya mengimpor {limit} keahlian pertama dari setiap agen.",
   "error.import.transferSkillLimit":
     "{name}: hanya {limit} keahlian pertama dari {total} keahlian yang disertakan dalam file karena satu agen dapat memiliki {limit} keahlian.",
   "error.import.transferFilesGone":

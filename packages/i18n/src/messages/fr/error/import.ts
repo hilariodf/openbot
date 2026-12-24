@@ -18,6 +18,8 @@ export const messages = {
   "error.import.memoriesSkipped":
     "{name} : {skipped} souvenirs sont ignorés, car ils sont vides ou dépassent {limit} caractères.",
   "error.import.memoryLimit": "{name} : seuls les {limit} premiers souvenirs sont importés.",
+  "error.import.memoryInclusionReset":
+    "{name} : OpenBot n’a pas pu rétablir les souvenirs utilisés dans chaque discussion et les a choisis de nouveau.",
   "error.import.manifestMissing": "L’exportation doit contenir {manifest}.",
   "error.import.skillFolderMissing": "{name} : le dossier de compétence {skill} n’a pas de SKILL.md.",
   "error.import.avatarSkipped":
@@ -105,6 +107,8 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "L’import a laissé de côté un flux de routine. {reason}",
   "error.import.transferCustomAgentCommand":
     "{name} : les agents personnalisés ne sont pas importés, car ils exécutent une commande. Vérifiez la commande « {command} » et ajoutez de nouveau l’agent dans les réglages.",
+  "error.import.transferOlderSkillLimit":
+    "Une version plus ancienne d’OpenBot n’importe que les {limit} premières compétences de chaque agent.",
   "error.import.transferSkillLimit":
     "{name} : seules les {limit} premières de ses {total} compétences sont dans le fichier, car un agent peut avoir {limit} compétences.",
   "error.import.transferFilesGone":

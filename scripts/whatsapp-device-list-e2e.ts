@@ -25,17 +25,30 @@ const OWN = "48600100200";
 const OWN_LID = "777001";
 const CONTACT = "48600100300";
 const CONTACT_LID = "999123";
-const GROUP = "120363000000000001@g.us";
+const GROUP_ID = "120363000000000001";
+const GROUP = `${GROUP_ID}@g.us`;
+const SMALL_GROUP_ID = "120363000000000002";
+const HUGE_GROUP_ID = "120363000000000003";
+const LARGE_GROUPS_CONTEXT = "get_participating_groups_paginated";
 const OWN_PHONE = `${OWN_LID}@lid`;
 const CONTACT_PHONE = `${CONTACT_LID}@lid`;
 
 type Answer = "full" | "none" | "without-contact";
+
+type LargeGroups = "given" | "refused" | "forbidden" | "short-again" | "no-answer" | "second-request-refused";
+
+interface GroupList {
+  largeGroups: LargeGroups;
+  names: string[];
+  requests: number;
+}
 
 interface Case {
   name: string;
   to: string;
   answer: Answer;
   known?: "contact" | "own";
+  groupList?: GroupList;
   sent: boolean;
   copies: string[];
 }
@@ -76,7 +89,41 @@ const cases: Case[] = [
   },
   { name: "Message yourself, no answer", to: `${OWN}@s.whatsapp.net`, answer: "none", sent: false, copies: [] },
   { name: "group, no answer", to: GROUP, answer: "none", sent: false, copies: [] },
+  largeGroupCase("WhatsApp gives a large group at the second request", {
+    largeGroups: "given",
+    names: ["Small", "Team"],
+    requests: 1,
+  }),
+  largeGroupCase("WhatsApp refuses the second request", {
+    largeGroups: "refused",
+    names: ["Small", GROUP],
+    requests: 1,
+  }),
+  largeGroupCase("WhatsApp refuses one large group", {
+    largeGroups: "forbidden",
+    names: ["Small", GROUP],
+    requests: 1,
+  }),
+  largeGroupCase("WhatsApp gives a large group short again", {
+    largeGroups: "short-again",
+    names: ["Small", GROUP],
+    requests: 1,
+  }),
+  largeGroupCase("no answer to the second request", {
+    largeGroups: "no-answer",
+    names: ["Small", GROUP],
+    requests: 1,
+  }),
+  largeGroupCase("two requests for more than 50,000 participants, the last one refused", {
+    largeGroups: "second-request-refused",
+    names: ["Small", "Team", `${HUGE_GROUP_ID}@g.us`],
+    requests: 2,
+  }),
 ];
+
+function largeGroupCase(name: string, groupList: GroupList): Case {
+  return { name, to: GROUP, answer: "full", groupList, sent: true, copies: [CONTACT_PHONE, OWN_PHONE] };
+}
 
 function bigEndian(value: number, size: number): Uint8Array {
   const bytes = Buffer.alloc(4);
@@ -126,11 +173,34 @@ function devicesOf(jid: string): BinaryNode {
   );
 }
 
-const groupInfo = node(
-  "group",
-  [node("participant", undefined, { jid: OWN_PHONE }), node("participant", undefined, { jid: CONTACT_PHONE })],
-  { id: "120363000000000001", subject: "Team", creation: "1", s_t: "1", addressing_mode: "lid" },
-);
+function fullGroup(id: string, subject: string): BinaryNode {
+  return node(
+    "group",
+    [node("participant", undefined, { jid: OWN_PHONE }), node("participant", undefined, { jid: CONTACT_PHONE })],
+    { id, subject, creation: "1", s_t: "1", addressing_mode: "lid" },
+  );
+}
+
+function shortGroup(id: string, size: number): BinaryNode {
+  return node("group", undefined, { id, truncated: "true", size: String(size) });
+}
+
+const groupInfo = fullGroup(GROUP_ID, "Team");
+
+function participatingGroups(largeGroups: LargeGroups | undefined): BinaryNode {
+  return node("groups", [
+    fullGroup(SMALL_GROUP_ID, "Small"),
+    shortGroup(GROUP_ID, 900),
+    ...(largeGroups === "second-request-refused" ? [shortGroup(HUGE_GROUP_ID, 49_500)] : []),
+  ]);
+}
+
+function largeGroupsAnswer(largeGroups: LargeGroups | undefined, request: number): BinaryNode[] | "refused" | null {
+  if (largeGroups === "no-answer") return null;
+  if (largeGroups === "refused" || (largeGroups === "second-request-refused" && request > 1)) return "refused";
+  if (largeGroups === "forbidden") return [node("group", undefined, { id: GROUP_ID, error: "403" })];
+  return [largeGroups === "short-again" ? shortGroup(GROUP_ID, 900) : groupInfo];
+}
 
 async function run(entry: Case) {
   const root = await mkdtemp(join(tmpdir(), "openbot-whatsapp-devices-"));
@@ -150,6 +220,7 @@ async function run(entry: Case) {
   store.saveCreds();
   let answer: Answer = "full";
   let stanzas: string[][] = [];
+  let largeGroupRequests = 0;
   let socket: ReturnType<typeof makeWASocket> | undefined;
   const reply = (event: string, message: BinaryNode) => void setTimeout(() => socket?.ws.emit(event, message), 5);
   const serve = (xml: string) => {
@@ -168,7 +239,17 @@ async function run(entry: Case) {
       const users = asksDevices && answer === "without-contact" ? jids.filter(isOwn) : jids;
       respond([node("usync", [node("list", users.map(devicesOf))])]);
     } else if (xml.includes("xmlns='encrypt'") && jids.length) respond([node("list", jids.map(keysOf))]);
-    else if (xml.includes("xmlns='w:g2'")) respond([groupInfo]);
+    else if (xml.includes("<participating")) respond([participatingGroups(entry.groupList?.largeGroups)]);
+    else if (xml.includes(LARGE_GROUPS_CONTEXT)) {
+      largeGroupRequests += 1;
+      const groups = largeGroupsAnswer(entry.groupList?.largeGroups, largeGroupRequests);
+      if (groups === "refused")
+        reply(
+          `TAG:${id}`,
+          node("iq", [node("error", undefined, { code: "429", text: "rate-overlimit" })], { id, type: "error" }),
+        );
+      else if (groups) respond([node("groups", groups)]);
+    } else if (xml.includes("xmlns='w:g2'")) respond([groupInfo]);
     else respond([]);
   };
   const wire: SocketConfig["logger"] = {
@@ -199,9 +280,9 @@ async function run(entry: Case) {
       return opened;
     },
   });
-  const send = (text: string) =>
+  const send = (text: string, to = entry.to) =>
     Effect.runPromise(
-      Effect.result(session.send(entry.to, { text }).pipe(Effect.provideService(WhatsAppPostNeedsConfirmation, true))),
+      Effect.result(session.send(to, { text }).pipe(Effect.provideService(WhatsAppPostNeedsConfirmation, true))),
     );
   try {
     session.start();
@@ -218,6 +299,20 @@ async function run(entry: Case) {
         }),
       );
       await new Promise((done) => setTimeout(done, 200));
+    }
+    if (entry.groupList) {
+      assert.equal(
+        (await send("first", `${CONTACT}@s.whatsapp.net`))._tag,
+        "Success",
+        "The first message was not sent.",
+      );
+      const groups = await Effect.runPromise(session.groups());
+      assert.deepEqual(
+        groups.map((group) => group.subject ?? group.id),
+        entry.groupList.names,
+        `${entry.name}: the list has other names.`,
+      );
+      assert.equal(largeGroupRequests, entry.groupList.requests, `${entry.name}: another number of requests.`);
     }
     answer = entry.answer;
     stanzas = [];

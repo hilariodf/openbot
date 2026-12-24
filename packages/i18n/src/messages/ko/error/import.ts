@@ -17,6 +17,8 @@ export const messages = {
     '{name}: 루틴 "{routine}"은(는) 이름, 텍스트 또는 일정이 올바르지 않아서 건너뛰었어요.',
   "error.import.memoriesSkipped": "{name}: 비어 있거나 {limit}자보다 긴 메모리 {skipped}개를 건너뛰었어요.",
   "error.import.memoryLimit": "{name}: 처음 {limit}개의 메모리만 가져왔어요.",
+  "error.import.memoryInclusionReset":
+    "{name}: 모든 채팅에서 사용할 메모리를 복원하지 못해 OpenBot이 다시 선택했습니다.",
   "error.import.manifestMissing": "내보내기 파일에 {manifest}이(가) 있어야 해요.",
   "error.import.skillFolderMissing": "{name}: 스킬 폴더 {skill}에 SKILL.md가 없어요.",
   "error.import.avatarSkipped": "{name}: 아바타가 512 KB 이하의 PNG, JPEG 또는 WebP가 아니어서 건너뛰었어요.",
@@ -100,6 +102,7 @@ export const messages = {
   "error.import.transferRoutineFlowSkipped": "가져오기에서 루틴 플로우 하나를 제외했어요. {reason}",
   "error.import.transferCustomAgentCommand":
     '{name}: 커스텀 에이전트는 명령을 실행하므로 가져오지 않았어요. 명령 "{command}"을(를) 확인한 후 설정에서 에이전트를 다시 추가해 주세요.',
+  "error.import.transferOlderSkillLimit": "이전 버전의 OpenBot은 각 에이전트의 처음 {limit}개 스킬만 가져와요.",
   "error.import.transferSkillLimit":
     "{name}: 에이전트는 스킬을 {limit}개까지 가질 수 있어서, 스킬 {total}개 중 처음 {limit}개만 파일에 있어요.",
   "error.import.transferFilesGone": "내보내는 동안 파일 {number}개가 삭제되어 파일에 포함되지 않았어요.",

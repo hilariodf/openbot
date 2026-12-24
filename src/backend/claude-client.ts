@@ -103,6 +103,7 @@ import {
   ProviderModelLimitedError,
   ProviderStoppedError,
   ProviderTurnActiveError,
+  type QuietBackgroundRelease,
   RequestTimeoutError,
   reportsMissingClaudeSession,
 } from "./agent-client";
@@ -191,6 +192,7 @@ import { isQuietLine } from "./messaging/messaging-prompt";
 import { PendingServerRequests } from "./pending-server-requests";
 import type { ProcessLaunch } from "./process-launch";
 import {
+  type AccountRateLimitGroupResult,
   type AccountRateLimitsReadResult,
   type AccountRateLimitWindowResult,
   type AccountReadResult,
@@ -555,6 +557,7 @@ interface ThreadRuntime {
   liveContext: { messageId: string; usedTokens: number } | null;
   compacting: boolean;
   config: ThreadConfig;
+  modelSdkValues: ReadonlyMap<string, string>;
   queryOptions: Options;
   appliedEffort: string | undefined;
   appliedFastMode: boolean | undefined;
@@ -778,10 +781,27 @@ function lostBackgroundTaskLine(task: ClaudeBackgroundTask): string {
   return `- Background task "${label}" (task ${task.id}).`;
 }
 
-function lostBackgroundWorkNote(tasks: readonly ClaudeBackgroundTask[]): string {
+const lowMemoryStops = new Map<string, ClaudeBackgroundTask[]>();
+
+const LOW_MEMORY_STOPS_LIMIT = 1_000;
+
+function rememberLowMemoryStop(threadId: string, tasks: readonly ClaudeBackgroundTask[]): void {
+  const earlier = lowMemoryStops.get(threadId) ?? [];
+  lowMemoryStops.delete(threadId);
+  lowMemoryStops.set(threadId, [...earlier, ...tasks]);
+  for (const oldest of lowMemoryStops.keys()) {
+    if (lowMemoryStops.size <= LOW_MEMORY_STOPS_LIMIT) return;
+    lowMemoryStops.delete(oldest);
+  }
+}
+
+function lostBackgroundWorkNote(tasks: readonly ClaudeBackgroundTask[], lowMemory = false): string {
+  const cause = lowMemory
+    ? "OpenBot closed your Claude Code process while this chat was idle, because this computer was low on memory."
+    : "Your Claude Code process exited unexpectedly while this chat was idle.";
   return [
     `<${LOST_BACKGROUND_WORK_TAG}>`,
-    "OpenBot note, not a message from the user. Your Claude Code process exited unexpectedly while this chat was idle. This background work stopped, or it ended but its result did not reach you, and it does not report back on its own:",
+    `OpenBot note, not a message from the user. ${cause} This background work stopped, or it ended but its result did not reach you, and it does not report back on its own:`,
     ...tasks.map(lostBackgroundTaskLine),
     "Tell the user in one short line what stopped. Then resume or restart only the work that the user's request still needs, and wait for its result. A step possibly finished before the stop: check its result before you do it again. This note does not approve a risky action.",
     USER_LANGUAGE_LINE,
@@ -1151,7 +1171,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #takenPrompts = new Map<string, Set<string>>();
   readonly #serverRequests = new PendingServerRequests((request) => this.emit("request", request));
   readonly #modelEffortCapabilities = new Map<string, ClaudeEffortCapability>();
-  readonly #modelSdkValues = new Map<string, string>();
+  #modelSdkValues: ReadonlyMap<string, string> = new Map();
   readonly #restrictedModels = new WeakMap<ThreadRuntime, Set<string>>();
   readonly #turnContext: TurnContext;
   readonly #threadResumes = new Map<string, Deferred.Deferred<void, ProviderClientOperationError>>();
@@ -1271,8 +1291,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return Object.keys(hooks).length > 0 ? { hooks } : {};
   }
 
-  #claudeProcessSpawner(stderr: ClaudeStderrTail): Pick<ClaudeSdkLaunch, "spawnClaudeCodeProcess"> {
-    if (this.#sdkLaunch.spawnClaudeCodeProcess) return {};
+  #claudeProcessSpawner(stderr: ClaudeStderrTail): ClaudeProcessSpawner {
+    if (this.#sdkLaunch.throughWrapper)
+      return { spawnClaudeCodeProcess: (options: SpawnOptions) => launchClaudeBatch(options, stderr) };
     if (PROVIDER_PROCESS_GROUP)
       return { spawnClaudeCodeProcess: (options: SpawnOptions) => spawnClaudeProcessGroup(options, stderr) };
     const launchProcess = this.#launchProcess;
@@ -1282,12 +1303,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     };
   }
 
-  #probeProcessSpawner(): Pick<ClaudeSdkLaunch, "spawnClaudeCodeProcess"> {
+  #probeProcessSpawner(stderr: ClaudeStderrTail): ClaudeProcessSpawner {
+    if (this.#sdkLaunch.throughWrapper)
+      return { spawnClaudeCodeProcess: (options: SpawnOptions) => launchClaudeBatch(options, stderr) };
     const launchProcess = this.#launchProcess;
-    if (this.#sdkLaunch.spawnClaudeCodeProcess || !launchProcess) return {};
+    if (!launchProcess) return {};
     return {
-      spawnClaudeCodeProcess: (options: SpawnOptions) =>
-        spawnClaudeThroughLauncher(options, new ClaudeStderrTail(), launchProcess),
+      spawnClaudeCodeProcess: (options: SpawnOptions) => spawnClaudeThroughLauncher(options, stderr, launchProcess),
     };
   }
 
@@ -1338,18 +1360,24 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
 
   readonly releaseQuietBackgroundThreads = Effect.fn("ClaudeAgentClient.releaseQuietBackgroundThreads")(function* (
     this: ClaudeAgentClient,
-    quietForMs = CLAUDE_BACKGROUND_QUIET_RELEASE_MS,
+    {
+      quietForMs = CLAUDE_BACKGROUND_QUIET_RELEASE_MS,
+      tellAgent = false,
+    }: QuietBackgroundRelease & { quietForMs?: number | undefined } = {},
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const now = Date.now();
     const closed = yield* this.#threads.releaseWhere(
       (runtime) => claudeReleasePolicy(runtime) === "quiet-background" && now - runtime.lastOutputAt >= quietForMs,
     );
-    for (const runtime of closed)
+    for (const runtime of closed) {
+      const lost = tellAgent ? lostBackgroundWork(runtime) : null;
+      if (lost) rememberLowMemoryStop(runtime.id, lost.tasks);
       queryLogger.warn("Closed a Claude thread with quiet background work, because memory is low.", {
         threadId: runtime.id,
         backgroundTasks: runtime.backgroundTasks,
         quietForMinutes: Math.floor((now - runtime.lastOutputAt) / 60_000),
       });
+    }
   });
 
   readonly stopBackgroundWork = Effect.fn("ClaudeAgentClient.stopBackgroundWork")(function* (
@@ -1844,7 +1872,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return yield* readClaudeHomeSetup(directory);
   });
 
-  readonly #probeOptionsEffect = Effect.fn("ClaudeAgentClient.probeOptions")(function* (this: ClaudeAgentClient) {
+  readonly #probeOptionsEffect = Effect.fn("ClaudeAgentClient.probeOptions")(function* (
+    this: ClaudeAgentClient,
+    stderr: ClaudeStderrTail,
+  ) {
     const userSetup = this.#userSetup();
     const signInSettings: Settings = userSetup
       ? {}
@@ -1871,8 +1902,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         : null;
     const options: Options = {
       cwd: process.cwd(),
-      ...this.#sdkLaunch,
-      ...this.#probeProcessSpawner(),
+      pathToClaudeCodeExecutable: this.#sdkLaunch.executable,
+      ...this.#probeProcessSpawner(stderr),
       settingSources: userSetup ? ["user", "project", "local"] : [],
       ...(settingsFile ? { settings: settingsFile } : {}),
       mcpServers: {},
@@ -1921,7 +1952,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this: ClaudeAgentClient,
     timeoutMs: number | undefined,
   ): Effect.fn.Return<unknown[], ProviderClientOperationError, Scope.Scope> {
-    const options = yield* this.#probeOptionsEffect();
+    const stderr = new ClaudeStderrTail(this.#sdkLaunch.throughWrapper);
+    const options = yield* this.#probeOptionsEffect(stderr);
     const input = new AsyncMessageQueue();
     const claudeQuery = yield* providerSync(() =>
       this.#createQuery({
@@ -1930,7 +1962,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       }),
     );
     return yield* Effect.gen({ self: this }, function* () {
-      const discovery = providerCall(() => claudeQuery.supportedModels());
+      const discovery = providerCall(() => stderr.explain(claudeQuery.supportedModels()));
       const discovered = yield* timeoutMs === undefined
         ? discovery
         : discovery.pipe(
@@ -1978,9 +2010,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         };
       });
       this.#modelEffortCapabilities.clear();
-      this.#modelSdkValues.clear();
       for (const [id, capability] of effortCapabilities) this.#modelEffortCapabilities.set(id, capability);
-      for (const [id, value] of sdkValues) this.#modelSdkValues.set(id, value);
+      this.#modelSdkValues = sdkValues;
       for (const id of sdkValues.keys()) CLAUDE_LISTED_MODELS.add(id);
       return yield* providerSync(() => result);
     }).pipe(
@@ -1998,7 +2029,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     model: string | null,
     timeoutMs: number,
   ): Effect.fn.Return<AccountRateLimitsReadResult, ProviderClientOperationError, Scope.Scope> {
-    const options = yield* this.#probeOptionsEffect();
+    const stderr = new ClaudeStderrTail(this.#sdkLaunch.throughWrapper);
+    const options = yield* this.#probeOptionsEffect(stderr);
     const input = new AsyncMessageQueue();
     const claudeQuery = yield* providerSync(() =>
       this.#createQuery({
@@ -2009,7 +2041,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return yield* Effect.gen({ self: this }, function* () {
       const readUsage = claudeQuery.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET;
       if (!readUsage) return { rateLimits: null, rateLimitsByLimitId: null };
-      const usage = yield* providerCall(() => readUsage.call(claudeQuery, { skipBehaviors: true })).pipe(
+      const usage = yield* providerCall(() =>
+        stderr.explain(readUsage.call(claudeQuery, { skipBehaviors: true })),
+      ).pipe(
         Effect.timeoutOrElse({
           duration: timeoutMs,
           orElse: () => Effect.fail(providerFailure(new RequestTimeoutError("Claude", "account/rateLimits/read"))),
@@ -2602,12 +2636,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ...(claudeTakesPromptSnapshotFlag(this.#cli.version) ? { "system-prompt-snapshot": "off" } : {}),
       ...(mcpConfigFile ? { "mcp-config": mcpConfigFile } : {}),
     };
-    const stderr = new ClaudeStderrTail();
+    const stderr = new ClaudeStderrTail(this.#sdkLaunch.throughWrapper);
+    const modelSdkValues = this.#modelSdkValues;
     const queryOptions: Options = {
       cwd: config.cwd,
-      ...this.#sdkLaunch,
+      pathToClaudeCodeExecutable: this.#sdkLaunch.executable,
       ...this.#claudeProcessSpawner(stderr),
-      ...(config.model ? { model: this.#sdkModel(config.model) } : {}),
+      ...(config.model ? { model: this.#sdkModel(config.model, modelSdkValues) } : {}),
       ...(appliedEffort ? { effort: appliedEffort } : {}),
       ...(resume ? { resume: threadId, ...drop } : { sessionId: threadId, title: CLAUDE_SESSION_TITLE }),
       systemPrompt: config.profileGeneration
@@ -2668,6 +2703,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       liveContext: null,
       compacting: false,
       config,
+      modelSdkValues,
       queryOptions,
       appliedEffort,
       appliedFastMode: undefined,
@@ -3042,7 +3078,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       this.#emitModelFollowed(runtime, requestedModel, runtime.config.model);
     const modelChanged = Boolean(requestedModel && requestedModel !== runtime.config.model && !knownRestricted);
     if (requestedModel && modelChanged) {
-      const restricted = yield* providerCall(() => runtime.query.setModel(this.#sdkModel(requestedModel))).pipe(
+      const restricted = yield* providerCall(() =>
+        runtime.query.setModel(this.#sdkModel(requestedModel, runtime.modelSdkValues)),
+      ).pipe(
         Effect.as(false),
         Effect.catch((failure) => {
           if (runtime.config.model && organizationRestrictsModel(failure.cause)) return Effect.succeed(true);
@@ -3082,8 +3120,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const dropsNotes = command ? isCompactCommand(text) : text.startsWith("/");
     const lost = dropsNotes ? undefined : this.#lostWork.get(threadId);
     if (lost) this.#lostWork.delete(threadId);
+    const stopped = dropsNotes ? undefined : lowMemoryStops.get(threadId);
+    if (stopped) lowMemoryStops.delete(threadId);
     const context = [
       ...(lost ? [lostBackgroundWorkNote(lost.work.tasks)] : []),
+      ...(stopped ? [lostBackgroundWorkNote(stopped, true)] : []),
       ...this.#turnContext.take(threadId, params, dropsNotes),
     ];
     takePrompt(runtime, turnId);
@@ -3246,7 +3287,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (!preparation?.ready || !copyId || !copyFile || !copy || !cut) return null;
     const runtime = this.#threads.get(threadId);
     const config = runtime?.config ?? this.#threads.released(threadId);
-    if (!config || this.#lostWork.has(threadId) || (runtime && claudeThreadBusy(runtime))) return null;
+    if (!config || this.#lostWork.has(threadId) || lowMemoryStops.has(threadId)) return null;
+    if (runtime && claudeThreadBusy(runtime)) return null;
     const effort = runtime ? runtime.appliedEffort : this.#resolveEffort(config.model, config.effort);
     if (config.model !== preparation.model || effort !== preparation.effort) {
       yield* this.discardPreparedCompaction(threadId);
@@ -5250,15 +5292,16 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return capability.defaultEffort;
   }
 
-  #agentModel(sdkModel: string): string {
-    for (const [id, value] of this.#modelSdkValues) if (value === sdkModel) return id;
+  #agentModel(sdkModel: string, modelSdkValues: ReadonlyMap<string, string>): string {
+    for (const [id, value] of modelSdkValues) if (value === sdkModel) return id;
     return encodedAfterProvider(sdkModel);
   }
 
   #followRestrictedModel(runtime: ThreadRuntime, requested: string, effective: string): void {
     const current = runtime.config.model;
-    if (!current || claudeModelKey(requested) !== claudeModelKey(this.#sdkModel(current))) return;
-    const model = this.#agentModel(effective);
+    if (!current || claudeModelKey(requested) !== claudeModelKey(this.#sdkModel(current, runtime.modelSdkValues)))
+      return;
+    const model = this.#agentModel(effective, runtime.modelSdkValues);
     if (model === current) return;
     queryLogger.warn("Claude uses another model, because the organization restricts the thread's model.");
     runtime.config.model = model;
@@ -5284,16 +5327,21 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
-  #sdkModel(model: string): string {
+  #sdkModel(model: string, modelSdkValues: ReadonlyMap<string, string>): string {
     const providerModel = listedModelValue(model);
     return (
-      this.#modelSdkValues.get(model) ??
+      modelSdkValues.get(model) ??
       (CLAUDE_LISTED_MODELS.has(model) || providerModel !== model ? providerModel : normalizeClaudeModel(model))
     );
   }
 }
 
-type ClaudeSdkLaunch = Pick<Options, "pathToClaudeCodeExecutable" | "spawnClaudeCodeProcess">;
+interface ClaudeSdkLaunch {
+  readonly executable: string;
+  readonly throughWrapper: boolean;
+}
+
+type ClaudeProcessSpawner = Pick<Options, "spawnClaudeCodeProcess">;
 
 const BROWSER_PERSON_TOOLS: ReadonlySet<string> = new Set(
   ["request_takeover", "submit_secret"].map((tool) => `mcp__${OPENBOT_BROWSER_NAMESPACE}__${tool}`),
@@ -5384,6 +5432,7 @@ const writeClaudeFlagSettings = Effect.fn("ClaudeAgentClient.writeFlagSettings")
 
 const CLAUDE_ALWAYS_LOADED_OPENBOT_TOOLS: ReadonlySet<string> = new Set([
   ROUTINE_NO_UPDATE_TOOL,
+  "acknowledge_request",
   "start_task",
   "message_task",
 ]);
@@ -5562,9 +5611,7 @@ function npmClaudeProgram(wrapper: string): string | undefined {
 function claudeSdkLaunch(executable: string): ClaudeSdkLaunch {
   const { windowsVerbatimArguments } = cliSpawnTarget(executable, []);
   const path = windowsVerbatimArguments ? npmClaudeProgram(executable) : undefined;
-  const launch: ClaudeSdkLaunch = { pathToClaudeCodeExecutable: path ?? executable };
-  if (windowsVerbatimArguments && !path) launch.spawnClaudeCodeProcess = launchClaudeBatch;
-  return launch;
+  return { executable: path ?? executable, throughWrapper: windowsVerbatimArguments && !path };
 }
 
 function stopOnSdkAbort(child: SpawnedProcess & { kill(): boolean }, signal: AbortSignal): SpawnedProcess {
@@ -5579,15 +5626,17 @@ function stopOnSdkAbort(child: SpawnedProcess & { kill(): boolean }, signal: Abo
   return child;
 }
 
-function launchClaudeBatch(options: SpawnOptions): SpawnedProcess {
+function launchClaudeBatch(options: SpawnOptions, stderr: ClaudeStderrTail): SpawnedProcess {
   const { command, args, windowsVerbatimArguments } = cliSpawnTarget(options.command, options.args);
   const batch = spawn(command, args, {
     env: options.env,
     cwd: options.cwd,
     windowsVerbatimArguments,
     windowsHide: true,
-    stdio: ["pipe", "pipe", "ignore"],
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  batch.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+  batch.stderr.on("error", () => {});
   const terminate = batch.kill.bind(batch);
   let stopStarted = false;
   batch.kill = (signal) => {
@@ -5609,9 +5658,16 @@ const CLAUDE_STDERR_TAIL_CHARS = 2_048;
 
 const CLAUDE_PROCESS_EXIT = /^Claude Code process (?:exited with code|terminated by signal) [^.]*$/;
 
+const CLAUDE_SETTINGS_FILE_UNREADABLE = /\bSettings file not found: [^\n]*claude-settings/u;
+
 class ClaudeStderrTail {
   #text = "";
   readonly #decoder = new StringDecoder("utf8");
+  readonly #throughWrapper: boolean;
+
+  constructor(throughWrapper: boolean) {
+    this.#throughWrapper = throughWrapper;
+  }
 
   push(chunk: Buffer): void {
     this.#text += this.#decoder.write(chunk);
@@ -5620,8 +5676,14 @@ class ClaudeStderrTail {
 
   addTo(error: unknown): unknown {
     if (!(error instanceof Error) || !CLAUDE_PROCESS_EXIT.test(error.message)) return error;
+    if (this.#throughWrapper && CLAUDE_SETTINGS_FILE_UNREADABLE.test(this.#text))
+      return new Error(sourceText("error.provider.claudeCannotReadOpenBotFiles"), { cause: error });
     const text = redactText(this.#text).slice(-CLAUDE_STDERR_TAIL_CHARS).trim();
     return text ? new Error(`${error.message}. stderr: ${text}`, { cause: error }) : error;
+  }
+
+  explain<A>(operation: Promise<A>): Promise<A> {
+    return operation.catch((error: unknown) => Promise.reject(this.addTo(error)));
   }
 }
 
@@ -5689,6 +5751,7 @@ function claudeRateLimits(value: unknown, model: string | null): AccountRateLimi
   return {
     rateLimits: { limitId: "claude", primary, secondary, ...(credits ? { credits } : {}) },
     rateLimitsByLimitId: null,
+    modelWindows: claudeModelWindows(rateLimits),
     ...(modelScoped === undefined && claudeHasOwnWeeklyLimit(model) ? { modelWindowUnknown: true } : {}),
   };
 }
@@ -5698,6 +5761,21 @@ const CLAUDE_WEEK_MINS = 10_080;
 const CLAUDE_BUCKET_FILLER_WORDS = new Set(["only", "model", "models"]);
 
 const claudeModelScopedNames = new Set<string>();
+
+function claudeModelWindows(rateLimits: DynamicRecord): AccountRateLimitGroupResult[] {
+  const scoped = Array.isArray(rateLimits.model_scoped) ? rateLimits.model_scoped : [];
+  return [
+    { name: "Sonnet", value: rateLimits.seven_day_sonnet },
+    ...scoped.map((value) => ({ name: isDynamicRecord(value) ? value.display_name : null, value })),
+  ].flatMap(({ name, value }) => {
+    const window = claudeUsageWindow(value, CLAUDE_WEEK_MINS);
+    if (!window || !isString(name)) return [];
+    const words = claudeNameWords(name).filter((word) => !CLAUDE_BUCKET_FILLER_WORDS.has(word));
+    return words.some((word) => !/^\d+$/.test(word))
+      ? [{ name, models: [words.join(" ")], primary: null, secondary: window }]
+      : [];
+  });
+}
 
 function claudeWeeklyKeys(model: string | null): string[] {
   const name = model?.toLowerCase() ?? "";

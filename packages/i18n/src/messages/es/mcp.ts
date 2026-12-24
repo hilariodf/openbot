@@ -9,8 +9,7 @@ export const messages = {
   "mcp.connect.getKey": "Obtener clave",
   "mcp.connect.useKey": "Usar una clave de API en su lugar",
   "mcp.connect.useSignIn": "Iniciar sesión en su lugar",
-  "mcp.connect.keyDescription":
-    "Pega una credencial de tu cuenta de {name}. OpenBot se conecta con ella y la guarda en {host}.",
+  "mcp.connect.keyDescription": "Pega la credencial de {name}. OpenBot se conecta con ella y la guarda en {host}.",
   "mcp.connect.thisComputer": "este equipo",
   "mcp.connect.noCredentialDescription":
     "{name} no solicita credenciales. OpenBot se conecta una vez para ver qué herramientas ofrece.",
@@ -52,7 +51,7 @@ export const messages = {
   "mcp.status.didNotStart": "No se inició",
   "mcp.status.unreachable": "Inaccesible",
   "mcp.server.providerLimitNote":
-    "Solo Claude y Codex: un servidor con un directorio de trabajo no se proporciona a los otros proveedores.",
+    "Algunos proveedores no reciben este servidor, porque no pueden iniciarlo en un directorio de trabajo.",
   "mcp.server.runtimeDownloading":
     "Descargando el entorno de ejecución usado para iniciar servidores STDIO. Es posible que no puedan iniciarse hasta que termine.",
   "mcp.server.runtimeDownloadingProgress":
@@ -90,7 +89,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "Eliminar variable transferida {position}",
   "mcp.panel.workingDirectory": "Directorio de trabajo",
   "mcp.panel.workingDirectoryDescription":
-    "Los agentes de Claude y Codex y la prueba de conexión inician el servidor aquí. Déjalo vacío para proporcionar este servidor a todos los proveedores: los demás proveedores no pueden establecer un directorio, por lo que omiten los servidores que indican uno.",
+    "Los agentes y la prueba de conexión inician el servidor aquí. Déjalo vacío para proporcionar este servidor a todos los proveedores: algunos proveedores no pueden establecer un directorio, por lo que omiten los servidores que indican uno.",
   "mcp.panel.endpointTitle": "Endpoint",
   "mcp.panel.endpointDescription": "Todos los proveedores pueden usar un servidor MCP HTTP.",
   "mcp.panel.serverUrl": "URL del servidor",
@@ -114,6 +113,13 @@ export const messages = {
   "mcp.panel.useAddress": "Usar esta dirección",
   "mcp.panel.signInTo": "Iniciar sesión en {name}",
   "mcp.panel.noSignInNeeded": "{name} no necesita iniciar sesión. Ya funciona.",
+  "mcp.panel.signInAppNeeded":
+    "El servidor de inicio de sesión no puede registrar OpenBot como aplicación. Para iniciar sesión, añade una app de inicio de sesión en la sección App de inicio de sesión.",
+  "mcp.panel.signInAppNeededTools": {
+    one: "El servidor responde y tiene {count} herramienta. Su servidor de inicio de sesión no puede registrar OpenBot como aplicación. Para iniciar sesión, añade una app de inicio de sesión en la sección App de inicio de sesión.",
+    other:
+      "El servidor responde y tiene {count} herramientas. Su servidor de inicio de sesión no puede registrar OpenBot como aplicación. Para iniciar sesión, añade una app de inicio de sesión en la sección App de inicio de sesión.",
+  },
   "mcp.panel.signInWaiting": {
     one: "Completa el inicio de sesión en tu navegador. OpenBot deja de esperar después de {count} minuto.",
     other: "Completa el inicio de sesión en tu navegador. OpenBot deja de esperar después de {count} minutos.",

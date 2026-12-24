@@ -7,11 +7,16 @@ import { join, resolve } from "node:path";
 import { Boom } from "@hapi/boom";
 import {
   DEFAULT_WHATSAPP_FAILURE_NOTICES,
+  decodeHostWhatsAppOverview,
   type MessagingConnection,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   type WhatsAppLinkState,
 } from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
+import {
+  WHATSAPP_CONNECTOR_CODECS,
+  WHATSAPP_CONNECTOR_ROUTES,
+} from "@openbot/contracts/team-protocol/whatsapp-connector-v1";
 import { sourceText, sourceTranslateFor, type TranslatedLocale } from "@openbot/i18n/source";
 import { registerSecretValue } from "@openbot/logging";
 import {
@@ -66,6 +71,7 @@ import { RoutineResultStore } from "../src/backend/routine-results/routine-resul
 import { createRoutineResults, resultText } from "../src/backend/routine-results/routine-results";
 import { SidebarLayoutStore } from "../src/backend/sidebar-layout-store";
 import { parseStartWhatsAppLinkInput, parseWhatsAppSenderInput } from "../src/main/ipc/messaging-inputs";
+import { decodeWhatsAppOverviewReply } from "../src/preload/messaging-decoding";
 
 const reactionsOnly = process.argv.includes("--reactions-only");
 const OUT = resolve(
@@ -597,10 +603,17 @@ interface HistoryRead {
     author: string;
     sentAt: string;
     text: string;
-    files?: { name: string; path?: string }[];
+    files?: { name: string; path?: string; note?: string }[];
     direction?: "incoming" | "outgoing";
   }[];
   note: string;
+}
+
+const DOWNLOAD_FAILED_NOTE = "not saved: the download failed; the sender can send it again";
+
+function savedFileNote(agents: AgentService, chat: string, messageId: string): string | undefined {
+  return agents.messaging.history.recent(connectionId(agents), chat, null, 200).find((entry) => entry.id === messageId)
+    ?.files?.[0]?.note;
 }
 
 async function readHistory(
@@ -2649,6 +2662,10 @@ async function run() {
           agents.messaging.history.recent(id, GROUP, null, 200).find((entry) => entry.id === messageId)?.text;
         phone.current().receive([fileMessage("IN-KEEP-1", "first.txt"), fileMessage("IN-KEEP-2", "second.txt")]);
         await until(() => savedText("IN-KEEP-2"), "the two saved file messages");
+        await until(
+          () => savedFileNote(agents, GROUP, "IN-KEEP-1") && savedFileNote(agents, GROUP, "IN-KEEP-2"),
+          "the notes of the two failed downloads",
+        );
         const folder = runtime.filesPath(id);
         mkdirSync(folder, { recursive: true });
         const first = join(folder, "copy-first.txt");
@@ -2701,7 +2718,7 @@ async function run() {
     );
 
     await step(
-      "saved history: a group message without a mention is saved with its file, and query and before find it",
+      "saved history: a group message without a mention is saved with its file, a file that was not saved has the reason, and query and before find it",
       async () => {
         const id = connectionId(agents);
         const fileMessage: WAMessage = {
@@ -2712,11 +2729,21 @@ async function run() {
           messageTimestamp: Math.floor(Date.now() / 1_000),
           pushName: "Ewa",
         };
-        phone.current().receive([fileMessage]);
-        await until(
-          () => agents.messaging.history.recent(id, GROUP, null, 50).some((entry) => entry.id === "IN-FILE"),
-          "the saved file message",
-        );
+        const largeMessage: WAMessage = {
+          key: { remoteJid: GROUP, fromMe: false, id: "IN-LARGE", participant: `${FRIEND}@s.whatsapp.net` },
+          message: {
+            documentMessage: { fileName: "IMG_0001.MOV", mimetype: "video/quicktime", fileLength: 600 * 1024 ** 2 },
+          },
+          messageTimestamp: Math.floor(Date.now() / 1_000),
+          pushName: "Ewa",
+        };
+        phone.current().receive([fileMessage, largeMessage]);
+        await until(() => savedFileNote(agents, GROUP, "IN-FILE"), "the note of the failed download");
+        assert.equal(received(agents, GROUP, "IN-LARGE"), false, "A group message without a mention started work.");
+        const large = await readHistory(agents, { place: GROUP, query: "IMG_0001" });
+        assert.deepEqual(large.messages[0]?.files, [
+          { name: "IMG_0001.MOV", note: "not saved: larger than the 100 MB limit" },
+        ]);
         assert.equal(received(agents, GROUP, "IN-FILE"), false, "A group message without a mention started work.");
         const all = await readHistory(agents, { place: GROUP });
         const texts = all.messages.map((entry) => entry.text);
@@ -2729,7 +2756,7 @@ async function run() {
         );
         const byAuthor = await readHistory(agents, { place: GROUP, query: "ewa plan" });
         assert.equal(byAuthor.messages.length, 1, "The query did not match the author and the text.");
-        assert.deepEqual(byAuthor.messages[0]?.files, [{ name: "plan.pdf" }]);
+        assert.deepEqual(byAuthor.messages[0]?.files, [{ name: "plan.pdf", note: DOWNLOAD_FAILED_NOTE }]);
         const early = await readHistory(agents, { place: GROUP, before: "2000-01-01T00:00:00Z" });
         assert.equal(early.messages.length, 0, "before did not limit the read.");
         const late = await readHistory(agents, { place: GROUP, before: "2999-01-01T00:00:00+02:00" });
@@ -4411,6 +4438,61 @@ async function run() {
       assert.equal(phone.reactedTo(quiet.key.id), false, "A number with reactions off got a reaction.");
       return { quietReactions: 0 };
     });
+
+    await step(
+      "overview: a long profile name and a saved sender out of the limits keep the number and its Disconnect (#22774)",
+      async () => {
+        const id = connectionId(agents);
+        const store = agents.messaging.store;
+        const before = store.connection(id);
+        assert.ok(before, "No WhatsApp connection row.");
+        const longName = "Ł".repeat(400);
+        const lidSender = "999124@lid";
+        const longSender = "48600100999";
+        const emojiName = `${"a".repeat(255)}😀`;
+        store.updateConnection(id, {
+          workspaceName: `${longName} (+•••••••0200)`,
+          orchestratorAgentId: null,
+          lastErrorCode: "invalid_token",
+        });
+        store.addAllowedSender(id, { id: lidSender, kind: "contact", name: "LID contact" });
+        store.addAllowedSender(id, { id: longSender, kind: "contact", name: emojiName });
+        try {
+          const overview = messaging.whatsappOverview();
+          const codec = WHATSAPP_CONNECTOR_CODECS.get(WHATSAPP_CONNECTOR_ROUTES.overview);
+          assert.ok(codec, "No Team API codec for the WhatsApp overview.");
+          const views = {
+            desktop: decodeWhatsAppOverviewReply(overview),
+            teamApi: decodeHostWhatsAppOverview(codec.response(200, overview)),
+          };
+          for (const [surface, view] of Object.entries(views)) {
+            const row = view.connections.find((candidate) => candidate.workspaceId === OWNER);
+            assert.ok(row, `${surface}: the number is not in the overview, so Disconnect does not show.`);
+            assert.ok(row.workspaceName.length <= 256, `${surface}: the number name is not cut.`);
+            assert.ok(row.workspaceName.startsWith("ŁŁŁ"), `${surface}: the number name was lost.`);
+            const senders = view.accounts.find((account) => account.workspaceId === OWNER)?.allowedSenders ?? [];
+            assert.ok(!senders.some((sender) => sender.id === lidSender), `${surface}: a sender with a bad id shows.`);
+            assert.equal(
+              senders.find((sender) => sender.id === longSender)?.name,
+              "a".repeat(255),
+              `${surface}: a long name is not cut before its emoji.`,
+            );
+          }
+          return {
+            name: views.desktop.connections[0]?.workspaceName.length,
+            senders: views.teamApi.accounts[0]?.allowedSenders.length,
+          };
+        } finally {
+          store.removeAllowedSender(id, lidSender);
+          store.removeAllowedSender(id, longSender);
+          store.updateConnection(id, {
+            workspaceName: before.workspaceName,
+            orchestratorAgentId: before.orchestratorAgentId,
+            lastErrorCode: before.lastErrorCode,
+          });
+        }
+      },
+    );
 
     await step(
       "saved history: the messages stay after a restart, and one older than 90 days goes with its file",

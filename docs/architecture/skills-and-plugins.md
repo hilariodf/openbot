@@ -17,6 +17,7 @@ A skill follows the [Agent Skills specification](https://agentskills.io/specific
 | `<workspace>/.gemini/skills/` | the user, the agent | Gemini |
 | `<workspace>/.cursor/skills/` | the user, the agent | Cursor |
 | `<workspace>/.cline/skills/`, `<workspace>/.clinerules/skills/` | the user, the agent | Cline |
+| `<workspace>/.omp/skills/`, `<workspace>/.agent/skills/` | the user, the agent | a custom agent that runs `omp` (Oh My Pi), which also reads `.agents/skills/`, `.claude/skills/`, `.codex/skills/` and `.opencode/skills/`. OpenBot lists these two folders only for such an agent |
 | `~/.agents/skills/` | the user | Codex, Grok, OpenCode, Cursor, Cline, Pi; Claude through OpenBot (see below) |
 | `~/.claude/skills/` | the user | Claude Code, OpenCode, Grok, Cursor |
 | `~/.codex/skills/`, `~/.config/opencode/skills/` | the user | Codex, OpenCode |
@@ -36,9 +37,9 @@ Marketplace keeps the limit of 200 files and 10 MB (`apps/auth-api/src/server/sk
 the account Worker expands it in 128 MB of memory, and older apps refuse a larger download. The
 GitHub preview lists the first 200 files, because the released Team API codec permits no more.
 
-`src/main/skill-folder-discovery.ts` lists all other skills in the seven workspace folders as
+`src/main/skill-folder-discovery.ts` lists all other skills in the workspace skill folders as
 `workspace` skills. The list is read-only: OpenBot never writes, moves or deletes these folders, and
-they do not count toward the agent's skill limit. A folder without `SKILL.md` is not a skill. A
+they do not count toward the agent's skill limit (`agent-skill-limit-v1` in [servers.md](servers.md)). A folder without `SKILL.md` is not a skill. A
 skill gets a `problem` when its `SKILL.md` does not follow the specification, or when it is in a
 folder that the agent's provider does not read. An agent keeps its workspace when its provider
 changes, so a skill in `.agents/skills` stops working after a change to Claude Code. A skill with a
@@ -206,7 +207,9 @@ has a key with that name for the agent, the agent then reads the Vault key, and 
 `bitwarden:` and Proton Pass ids with `proton:`. Existing 1Password ids stay unchanged. The
 router reads 1Password and Bitwarden from their services, and one source for each driver of the
 password-manager engine (see [integrations](integrations.md#password-managers-on-a-joined-server)). A failed list stops automatic account selection
-rather than hiding a source and selecting a different account. Main returns only connection state
+rather than hiding a source and selecting a different account. A password manager that is not
+connected gives no list. When no login fits, `list_logins` names the sources that OpenBot read in
+`checked`, so the agent can say that a manager outside this list is not connected. Main returns only connection state
 through the local Bitwarden IPC group. The shared panel is used in desktop Marketplace and server
 settings.
 
@@ -233,7 +236,10 @@ connected, `McpGateway.enabled()` adds the `openbot-github` server (`api.githubc
 and `mcpAuthorization()` gives it a fresh bearer at each hand-off. An enabled server that the user added
 with the name `github` wins. For `gh` and `git`, the service writes the token to
 `<userData>/provider-state/github` (mode 0600), and each provider gets `GH_CONFIG_DIR` and a
-`GIT_CONFIG_*` credential helper that reads that file. The environment holds only paths, never the
+`GIT_CONFIG_*` credential helper that reads that file. The helper settings are in
+`GIT_CONFIG_PARAMETERS`. Claude on macOS and Linux gets them in `GIT_CONFIG_COUNT`, because its sandbox
+replaces `GIT_CONFIG_PARAMETERS`. That form has an empty value, which Windows drops when a program
+restores its environment, so git then stops. The environment holds only paths, never the
 token. The helper gives the `openbotgit[bot]` token for a repository that has one. For other
 repositories, it first asks the git credential helpers that the computer had before (with the
 original `GH_CONFIG_DIR` and no prompts), and gives the connector's user token only when they have

@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "使用量の上限に達しました。{model} に切り替えました。",
   "status.agent.modelSwitchedForLimitStartedWork":
     "作業の開始後に使用量の上限に達したため、バックアップモデルの順番で最初に使える {model} で作業を続けました。",
+  "status.agent.modelSwitchedForLowUsage":
+    "{previous} の使用量の残りが {percent}% 以下です。{model} に切り替えました。",
+  "status.agent.modelReturnedWithoutBackup": "使える予備モデルがありません。{model} に戻しました。",
   "status.agent.modelReturnedAfterLimit": "使用量の上限が解除されました。{model} に戻しました。",
   "status.agent.modelTriedAfterLimit":
     "{model} に戻して再試行します。使用量の上限が解除されたかどうかは、プロバイダーが示していません。",
@@ -31,6 +34,7 @@ export const messages = {
     "スキップ: 前回の実行は OpenBot を実行しているコンピューターの空きを待っています",
   "status.agent.routineSkippedRunWaitsProvider": "スキップ: 前回の実行はプロバイダーの起動を待っています",
   "status.agent.routineSkippedUsageLimit": "スキップ: 使用量の上限に達しました",
+  "status.agent.routineSkippedNotRunning": "スキップ: OpenBot が起動していませんでした",
   "status.agent.modelSwitchedForError": "プロバイダーのエラーが発生しました。{model} に切り替えました。",
   "status.agent.modelSwitchedForNoAnswer": "{previous} が回答なしでターンを終了しました。{model} に切り替えました。",
   "status.agent.modelSwitchedForSpentBalance":
@@ -143,6 +147,13 @@ export const messages = {
     "Web を検索できませんでした。実行中の検索が多すぎます。1 分後にもう一度頼んでください。",
   "status.agent.meetSearchFailed":
     "Web 検索が完了しませんでした。もう一度頼んでください。また失敗する場合は、サーバーの設定 → プロバイダーで ChatGPT を確認してください。",
+  "status.agent.meetStepCamera": "アバターカメラを準備しています。",
+  "status.agent.meetStepOpen": "会議を開いています。",
+  "status.agent.meetStepName": "ゲスト名 {guest} を入力しています。",
+  "status.agent.meetStepRequest": "{guest} として Google Meet への参加をリクエストしています。",
+  "status.agent.meetNotStarted": "Google Meet の通話を開始できませんでした。数分後にもう一度お試しください。",
+  "status.agent.meetStoppedAt": "Google Meet は次の手順で停止しました: {detail}",
+  "status.agent.meetStoppedWaiting": "{guest} が参加を待っている間に Google Meet が停止しました。",
   "status.agent.browserOpening": "Web ページを開いています…",
   "status.agent.browserReading": "Web ページを読み取っています…",
   "status.agent.browserClicking": "Web ページをクリックしています…",

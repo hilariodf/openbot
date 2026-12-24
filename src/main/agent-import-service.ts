@@ -102,6 +102,7 @@ export interface AgentImportSkills {
     agentId: string;
     skillId: string;
     revision: number;
+    pastLimit: true;
   }): Effect.Effect<unknown, SkillMarketplaceFailure>;
 }
 
@@ -766,7 +767,7 @@ export class AgentImportService {
               if (current && !context.reviseSkills) {
                 warnings.push(sourceText("error.import.skillKept", { name: source.name, skill: skill.slug }));
                 yield* this.skills
-                  .installLocal({ agentId: agent.id, skillId: current.id, revision: current.version })
+                  .installLocal({ agentId: agent.id, skillId: current.id, revision: current.version, pastLimit: true })
                   .pipe(Effect.mapError((error) => archiveFailure(error.cause)))
                   .pipe(Effect.uninterruptible);
                 continue;
@@ -792,6 +793,7 @@ export class AgentImportService {
                         agentId: agent.id,
                         skillId: revision.id,
                         revision: revision.version,
+                        pastLimit: true,
                       })
                       .pipe(Effect.mapError((error) => archiveFailure(error.cause)))
                       .pipe(Effect.uninterruptible);

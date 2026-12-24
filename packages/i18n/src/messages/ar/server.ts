@@ -407,6 +407,10 @@ export const messages = {
   "server.settings.experimentalCrm": "CRM",
   "server.settings.experimentalCrmDescription":
     "اعرض صفحة CRM للمالكين والمسؤولين، واسمح للوكلاء بقراءة CRM، وزامن Stripe. عند إيقافه تبقى البيانات.",
+  "server.settings.appStudio": "App Studio",
+  "server.settings.appStudioDescription":
+    "اعرض App Studio لجميع أعضاء هذا الخادم. يمكنهم صنع التطبيقات عبر الدردشة. عند إيقافه تبقى التطبيقات. يرى الأعضاء على أجهزة الكمبيوتر الأخرى التغيير عندما يتصلون مرة أخرى.",
+  "server.settings.appStudioLoadFailed": "تعذر تحميل إعداد App Studio لهذا الخادم.",
   "server.settings.backgroundCompaction": "الضغط في الخلفية",
   "server.settings.backgroundCompactionDescription":
     "يُعِدّ وكلاء Claude وPi الضغط أثناء عملهم، فلا تنتظره المحادثة الطويلة. كل ضغط مُعَدّ هو استدعاء إضافي للنموذج.",
@@ -569,6 +573,9 @@ export const messages = {
     other: "كل {count} دور",
   },
   "server.settings.memoryReviewLoadFailed": "تعذّر تحميل إعداد مراجعة الذاكرة.",
+  "server.settings.skillLimit": "المهارات لكل وكيل",
+  "server.settings.skillLimitDescription": "عدد المهارات التي يمكن أن يمتلكها كل وكيل على هذا الخادم.",
+  "server.settings.skillLimitLoadFailed": "تعذّر تحميل حد المهارات لهذا الخادم.",
   "server.settings.skillLearning": "تعلّم المهارات",
   "server.settings.skillLearningDescription": "هل يحفظ الوكلاء على هذا الخادم ما يتعلمونه كمهارات.",
   "server.settings.skillLearningAutomatic": "تلقائي",
@@ -944,6 +951,7 @@ export const messages = {
   "server.update.dialog.downloadPreparing": "جارٍ التحضير للتنزيل…",
   "server.update.dialog.downloadRunning": "{progress} · يواصل الوكلاء العمل.",
   "server.update.dialog.downloadDone": "تم التنزيل.",
+  "server.update.dialog.downloadFailed": "فشل التنزيل الأخير. إذا فشل مرة أخرى، فتواصل مع مسؤول المضيف.",
   "server.update.dialog.restartStep": "إعادة تشغيل {name}",
   "server.update.dialog.restartPending": "يفقد الأعضاء الاتصال لمدة دقيقة تقريبًا.",
   "server.update.dialog.restartWaiting": "بانتظار انتهاء {reasons}.",

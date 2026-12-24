@@ -348,15 +348,13 @@ export const readOpenCodeRefusal = Effect.fn("OpenCode.readRefusal")(function* (
   } satisfies AcpProviderRefusal;
 });
 
-const TruncatedReply = Schema.Struct({
-  finish: Schema.Literal("length"),
-  tokens: Schema.Struct({
-    input: Schema.Finite,
-    output: Schema.Finite,
-    reasoning: Schema.Finite,
-    cache: Schema.Struct({ read: Schema.Finite, write: Schema.Finite }),
-  }),
+const StoredTokens = Schema.Struct({
+  input: Schema.Finite,
+  output: Schema.Finite,
+  reasoning: Schema.Finite,
+  cache: Schema.Struct({ read: Schema.Finite, write: Schema.Finite }),
 });
+const TruncatedReply = Schema.Struct({ finish: Schema.Literal("length"), tokens: StoredTokens });
 
 export const readOpenCodeTruncatedReplyTokens = Effect.fn("OpenCode.readTruncatedReplyTokens")(function* (
   sessionId: string,
@@ -379,6 +377,46 @@ export const readOpenCodeTruncatedReplyTokens = Effect.fn("OpenCode.readTruncate
   if (Option.isNone(reply)) return null;
   const { input, output, reasoning, cache } = reply.value.tokens;
   return input + output + reasoning + cache.read + cache.write;
+});
+
+const SESSION_TREE_COST_QUERY = `WITH RECURSIVE tree(id) AS (
+  SELECT ? UNION SELECT child.id FROM session_v2 child JOIN tree ON child.parent_id = tree.id
+) SELECT sum(cost) AS cost FROM session_v2 WHERE id IN (SELECT id FROM tree)`;
+const decodeStepTokens = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({ tokens: StoredTokens })));
+
+export const readOpenCodeTurnUsage = Effect.fn("OpenCode.readTurnUsage")(function* (
+  sessionId: string,
+  sinceMs: number,
+  env: NodeJS.ProcessEnv,
+) {
+  const databasePath = openCodeDatabasePath(env);
+  if (!databasePath) return null;
+  const stored = yield* Effect.try({
+    try: () =>
+      readOpenCodeDatabase(databasePath, (database) => ({
+        steps: database
+          .prepare("SELECT data FROM session_message WHERE session_id = ? AND time_created >= ? AND type = 'assistant'")
+          .all(sessionId, sinceMs),
+        session: database.prepare(SESSION_TREE_COST_QUERY).get(sessionId),
+      })),
+    catch: (cause) => new OpenCodeUsageFailed({ cause }),
+  }).pipe(Effect.orElseSucceed(() => null));
+  if (!stored) return null;
+  const steps = stored.steps.flatMap((row) => Option.toArray(decodeStepTokens(row.data)));
+  if (steps.length === 0) return null;
+  const total = (count: (tokens: typeof StoredTokens.Type) => number) =>
+    steps.reduce((sum, step) => sum + count(step.tokens), 0);
+  const sessionCost = stored.session?.cost;
+  return {
+    usage: {
+      inputTokens: total((tokens) => tokens.input),
+      outputTokens: total((tokens) => tokens.output),
+      thoughtTokens: total((tokens) => tokens.reasoning),
+      cachedReadTokens: total((tokens) => tokens.cache.read),
+      cachedWriteTokens: total((tokens) => tokens.cache.write),
+    },
+    sessionCost: typeof sessionCost === "number" && Number.isFinite(sessionCost) ? sessionCost : null,
+  };
 });
 
 interface AuthFileApiKey {

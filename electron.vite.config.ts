@@ -10,10 +10,13 @@ import { markDevActivityOnEdit } from "./scripts/dev-activity-vite-plugin";
 import { holdElectronUntilServicesReady } from "./scripts/dev-services-ready-vite-plugin";
 import { devWorktree } from "./scripts/dev-worktree-vite-plugin";
 import { latin1Source } from "./scripts/latin1-source-vite-plugin";
+import { studioStarterPages } from "./scripts/studio-starters-vite-plugin";
+import { threeGameLibraryAsset } from "./scripts/three-game-library-vite-plugin";
 
 const rendererPort = readRendererPort(process.env.OPENBOT_DEV_RENDERER_PORT);
 
 delete process.env.MIMALLOC_PURGE_DELAY;
+delete process.env.MIMALLOC_ALLOW_THP;
 
 const UNBUNDLED_MAIN_PACKAGES = new Set([
   "@1password/sdk",
@@ -47,6 +50,8 @@ export default defineConfig({
     define: perfProbesDefine,
     plugins: [
       benchBuildMarker(),
+      threeGameLibraryAsset(resolve(".")),
+      studioStarterPages(resolve(".")),
       pdfCMapFiles(),
       languageCatalogsOnDisk(),
       databaseHostImportsEffect(),
@@ -64,6 +69,7 @@ export default defineConfig({
           "voice-transcription-host": resolve("src/main/voice-transcription-host.ts"),
           "voice-speech-host": resolve("src/main/voice-speech-host.ts"),
           "process-launcher-host": resolve("src/main/process-launcher-host.ts"),
+          "studio-history-worker": resolve("src/backend/agent/studio-history-worker.ts"),
           "usage-report-worker": resolve("src/backend/database/usage-report-worker.ts"),
           "conversation-search-worker": resolve("src/backend/database/conversation-search-worker.ts"),
           "main-stall-stack-worker": resolve("src/main/main-stall-stack-worker.ts"),

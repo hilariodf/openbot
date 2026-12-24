@@ -400,6 +400,8 @@ export const messages = defineMessages("settings", {
   "settings.notch.xwayland.restart": "Restart",
   "settings.notch.idle.title": "Show idle island",
   "settings.notch.idle.description": "Show the OpenBot logo and greeting when no status is active.",
+  "settings.notch.idle.descriptionNotch":
+    "Show the OpenBot logo and greeting when no status is active. On a display with a notch, move the pointer onto the notch to see them.",
   "settings.notch.displays.title": "Show on additional displays",
   "settings.notch.displays.description": "Show Dynamic Island on connected external displays.",
   "settings.notch.haptics.title": "Haptic feedback",
@@ -971,6 +973,10 @@ export const messages = defineMessages("settings", {
   "settings.voice.talkKey.recording": "Press the keys",
   "settings.voice.talkKey.refused": "Add one more key",
   "settings.voice.talkKey.reset": "Reset",
+  "settings.voice.talkKey.typesNote":
+    "This key types text. It does not start talking while the cursor is in a text box. Add one more key, such as Ctrl, or reset it.",
+  "settings.voice.talkKey.pressesNote":
+    "This key types text and presses buttons. It does not start talking while the cursor is in a text box or on a button. Add one more key, such as Ctrl, or reset it.",
   "settings.tab.keyboard.title": "Keyboard",
   "settings.tab.keyboard.description": "Change the keyboard shortcuts on this device.",
   "settings.tab.readAloud.title": "Read aloud",

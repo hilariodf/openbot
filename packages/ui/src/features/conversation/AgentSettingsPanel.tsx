@@ -172,6 +172,7 @@ export interface AgentSettingsPanelProps {
   busyMessageDefaultIsHost?: boolean;
   backupModelsEditable?: boolean;
   backupModelEffortEditable?: boolean;
+  backupSwitchPercentEditable?: boolean;
   folders?: AgentFolderCalls | undefined;
   usageLimited?: ((choice: AgentModelChoice) => boolean) | undefined;
   providerFailed?: ((choice: AgentModelChoice) => boolean) | undefined;
@@ -1600,6 +1601,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                   workspaceOnly: workspaceAccessEnforced(props.agent),
                 }}
                 picker={backupModelPicker()}
+                switchPercentEditable={props.backupSwitchPercentEditable}
                 onChange={(next) => void saveBackupModels(next)}
               />
             </Show>

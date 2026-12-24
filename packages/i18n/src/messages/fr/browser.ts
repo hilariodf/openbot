@@ -198,6 +198,7 @@ export const messages = {
   "browser.signIn.windowClosed":
     "La fenêtre de connexion est fermée. Sélectionnez Terminé pour envoyer la connexion, ou ouvrez à nouveau la fenêtre.",
   "browser.signIn.reopen": "Ouvrir la fenêtre de connexion",
+  "browser.signIn.restart": "Recommencer",
   "browser.signIn.sending": "Envoi vers {server}…",
   "browser.signIn.sent": "Connexion à {site} envoyée à {server}",
   "browser.signIn.notFound":

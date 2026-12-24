@@ -8,6 +8,8 @@ export interface FilesPort {
         OpenBotDesktopApi["storage"],
         | "getRemovableRuntimes"
         | "removeRemovableRuntimes"
+        | "getGameEngineBytes"
+        | "removeGameEngine"
         | "getMachineMetrics"
         | "getDisk"
         | "getLibraryFolders"

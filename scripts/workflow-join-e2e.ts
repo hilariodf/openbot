@@ -62,6 +62,51 @@ const GRAPH: WorkflowGraph = {
   strokes: [],
 };
 
+const BRANCH: WorkflowGraph = {
+  nodes: [
+    { id: "topic", kind: "prompt", at: { x: 0, y: 0 }, fields: { text: "A new invoice" } },
+    { id: "gate", kind: "condition", at: { x: 300, y: 0 }, fields: { rule: "Stop now?" } },
+    { id: "notes", kind: "prompt", at: { x: 300, y: 300 }, fields: { text: "Send the picture" } },
+    { id: "stop", kind: "output", at: { x: 600, y: 0 }, fields: { target: "notify" } },
+    { id: "send", kind: "output", at: { x: 600, y: 300 }, fields: { target: "notify" } },
+    { id: "merge", kind: "output", at: { x: 600, y: 600 }, fields: { target: "notify" } },
+  ],
+  edges: [
+    { id: "topic>gate", from: "topic", to: "gate", type: "text" },
+    { id: "gate.yes>stop", from: "gate", to: "stop", type: "text", branch: "yes" },
+    { id: "gate.no>send", from: "gate", to: "send", type: "text", branch: "no" },
+    { id: "notes>send", from: "notes", to: "send", type: "text" },
+    { id: "gate.yes>merge", from: "gate", to: "merge", type: "text", branch: "yes" },
+    { id: "gate.no>merge", from: "gate", to: "merge", type: "text", branch: "no" },
+    { id: "notes>merge", from: "notes", to: "merge", type: "text" },
+  ],
+  strokes: [],
+};
+
+const NO_CONDITION_EDGE: WorkflowGraph = {
+  ...BRANCH,
+  edges: BRANCH.edges.filter((edge) => edge.id !== "gate.no>send"),
+};
+
+const TWO_TRIGGERS: WorkflowGraph = {
+  nodes: [
+    { id: "daily", kind: "trigger", at: { x: 0, y: 0 }, fields: { trigger: "manual" } },
+    { id: "weekly", kind: "trigger", at: { x: 0, y: 300 }, fields: { trigger: "manual" } },
+    { id: "notes", kind: "prompt", at: { x: 0, y: 600 }, fields: { text: "Look for news" } },
+    { id: "sort", kind: "output", at: { x: 300, y: 300 }, fields: { target: "notify" } },
+    { id: "research", kind: "llm", at: { x: 300, y: 600 }, fields: { prompt: "Parse board B" } },
+    { id: "write", kind: "llm", at: { x: 600, y: 0 }, fields: { prompt: "Parse board B" } },
+  ],
+  edges: [
+    { id: "daily>write", from: "daily", to: "write", type: "text" },
+    { id: "weekly>sort", from: "weekly", to: "sort", type: "text" },
+    { id: "weekly>research", from: "weekly", to: "research", type: "text" },
+    { id: "notes>research", from: "notes", to: "research", type: "text" },
+    { id: "research>write", from: "research", to: "write", type: "text" },
+  ],
+  strokes: [],
+};
+
 const NAMED_EDGES = {
   brief: { id: "brief>writer", from: "brief", to: "writer", type: "text" as const },
   style: { id: "style>writer", from: "style", to: "writer", type: "text" as const },
@@ -86,6 +131,7 @@ const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-join-"));
 let database = new OpenBotDatabase(directory);
 let service: WorkflowsHandle | null = null;
 let generations = 0;
+let conditionReply = "yes";
 
 async function open() {
   database = new OpenBotDatabase(directory);
@@ -101,6 +147,7 @@ async function open() {
       sendHandoff: () => Effect.fail({ cause: new Error("No agent step runs in this test.") }),
       stopDelivery: () => Effect.void,
       generateText: (request) => {
+        if (request.prompt.startsWith("You judge one condition")) return Effect.succeed(conditionReply);
         if (request.prompt.includes("Count the jobs")) {
           report.joinPrompts.push(request.prompt);
           return Effect.succeed("Counted");
@@ -292,6 +339,56 @@ try {
     "after a reconnect, each input still carries the name of its own step",
     report.namedPrompts.length === 2 && report.namedPrompts[1]?.includes(NAMED_RECONNECTED) === true,
     report.namedPrompts,
+  );
+
+  const stepStates = async (title: string, graph: WorkflowGraph, end = "done", fromNodeId?: string) => {
+    const branched = await runCauseEffect(workflows.create({ title }));
+    const workflowId = branched.summary.id;
+    const branchSaved = await runCauseEffect(
+      workflows.saveGraph({ workflowId, baseRevision: branched.revision, graph }),
+    );
+    check(`the graph "${title}" saves`, branchSaved.ok, branchSaved);
+    const started = (
+      await runCauseEffect(
+        workflows.startRun({ workflowId, requestId: title, ...(fromNodeId === undefined ? {} : { fromNodeId }) }),
+      )
+    ).run;
+    check(`the run of "${title}" ends as ${end}`, (await ended(workflows, started.id)) === end);
+    const done = (await runCauseEffect(workflows.run(started.id))).steps;
+    return new Map(done.map((each) => [each.nodeId, each.status]));
+  };
+  const onYes = await stepStates("Yes branch", BRANCH);
+  check(
+    "a prompt input does not start a step after the branch that the condition did not take",
+    onYes.get("send") === "skipped" && onYes.get("stop") === "done" && onYes.get("merge") === "done",
+    Object.fromEntries(onYes),
+  );
+  conditionReply = "no";
+  const onNo = await stepStates("No branch", BRANCH);
+  check(
+    "the step with a prompt input runs after the branch that the condition took",
+    onNo.get("send") === "done" && onNo.get("stop") === "skipped" && onNo.get("merge") === "done",
+    Object.fromEntries(onNo),
+  );
+  conditionReply = "maybe";
+  const undecided = await stepStates("No clear answer", BRANCH, "failed");
+  check(
+    "a prompt input does not start a step when the condition gave no answer",
+    undecided.get("gate") === "failed" && ["stop", "send", "merge"].every((id) => undecided.get(id) === "skipped"),
+    Object.fromEntries(undecided),
+  );
+  conditionReply = "yes";
+  const unconnected = await stepStates("No line from the condition", NO_CONDITION_EDGE);
+  check(
+    "a step with no line from the condition does not wait for it",
+    unconnected.get("send") === "done" && unconnected.get("stop") === "done",
+    Object.fromEntries(unconnected),
+  );
+  const daily = await stepStates("Two triggers", TWO_TRIGGERS, "done", "daily");
+  check(
+    "a prompt still starts a step that another trigger also feeds",
+    daily.get("research") === "done" && daily.get("write") === "done" && !daily.has("sort"),
+    Object.fromEntries(daily),
   );
 
   report.passed = true;

@@ -246,6 +246,7 @@ const report: {
   };
   summaryRequests?: { beforeContinue: number; afterContinue: number };
   summaryHold?: { startMs: number };
+  summaryRestores?: { name: string; changed: number; from: number; to: number; version: number }[];
   checks: { name: string; passed: boolean }[];
   notices?: { code: string; message: string }[];
   history?: {
@@ -1196,6 +1197,108 @@ try {
     writeFileSync(release, "");
     await settled(channelId);
     channels().memories.deleteByText(channelId, scopedMemory.text);
+
+    const roomId = randomUUID();
+    const store = channels().store;
+    await runCauseEffect(
+      channels().command(
+        {
+          type: "save",
+          operationId: randomUUID(),
+          channelId: roomId,
+          draft: {
+            name: "long-room",
+            title: "",
+            instructions: "",
+            members: [{ agentId: lead.id }],
+            leadAgentId: lead.id,
+          },
+        },
+        PERSON,
+      ),
+    );
+    store.update(store.get(roomId), {
+      messages: Array.from({ length: 20 }, (_, index) => ({
+        id: `long-room-${index + 1}`,
+        channelId: roomId,
+        taskId: null,
+        author: { kind: "member", ...PERSON },
+        sequence: 0,
+        superseded: false,
+        message: {
+          id: `long-room-${index + 1}`,
+          text: `Fact ${index + 1}.`,
+          author: "user",
+          source: "user",
+          createdAt: new Date().toISOString(),
+          status: "completed",
+        },
+      })),
+    });
+    const restores: NonNullable<typeof report.summaryRestores> = [];
+    report.summaryRestores = restores;
+    const change = (name: string, sequence: number, apply: (message: ChannelMessage) => void) => {
+      const message = messages(roomId).find((item) => item.sequence === sequence);
+      assert.ok(message, `The room has no message ${sequence}.`);
+      const from = store.summary(roomId);
+      apply(message);
+      const to = store.summary(roomId);
+      restores.push({
+        name,
+        changed: sequence,
+        from: from.throughSequence,
+        to: to.throughSequence,
+        version: to.version,
+      });
+      return { from, to };
+    };
+    const edit = (message: ChannelMessage) =>
+      void store.update(store.get(roomId), {
+        messages: [{ ...message, message: { ...message.message, text: `${message.message.text} Edited.` } }],
+      });
+    const remove = (message: ChannelMessage) => void store.deleteMessage(store.get(roomId), message);
+    const summarizeThrough = (...ends: number[]) => {
+      for (const throughSequence of ends)
+        store.saveSummary(roomId, {
+          version: store.summary(roomId).version + 1,
+          throughSequence,
+          text: `Summary through ${throughSequence}.`,
+        });
+    };
+    const hasSummary = (throughSequence: number) =>
+      store.summary(roomId).throughSequence === throughSequence &&
+      store.summary(roomId).text === (throughSequence ? `Summary through ${throughSequence}.` : "");
+
+    summarizeThrough(5, 10, 15, 20);
+    const recent = change("edit", 18, edit);
+    pass("An edit goes back to the newest summary before the message", hasSummary(15));
+    pass("The restored summary has a new version", recent.to.version > recent.from.version);
+    change("second edit", 12, edit);
+    pass("A second edit goes back further", hasSummary(10));
+    summarizeThrough(16);
+    change("edit after a restore", 16, edit);
+    pass("An edit does not bring back a summary with the text from before an older edit", hasSummary(10));
+    change("deletion", 7, remove);
+    pass("A deletion goes back to the newest summary before the message", hasSummary(5));
+    summarizeThrough(10, 15, 20);
+    const together = messages(roomId).filter((item) => item.sequence === 17 || item.sequence === 13);
+    store.update(store.get(roomId), {
+      messages: together.reverse().map((item) => ({ ...item, message: { ...item.message, text: "Edited together." } })),
+    });
+    pass("Two changed messages go back to before the older one", hasSummary(10));
+    const rebuilt = JSON.stringify(store.summary(roomId));
+    store.rebuild(roomId);
+    pass("A rebuild gives the same summary", JSON.stringify(store.summary(roomId)) === rebuilt);
+    change("edit of the first message", 1, edit);
+    pass("An edit before each summary starts from the first message", hasSummary(0));
+    summarizeThrough(15);
+    change("edit after a full reset", 9, edit);
+    pass("A summary from before a full reset does not come back", hasSummary(0));
+
+    summarizeThrough(5, 10);
+    await runCauseEffect(channels().clearContext(roomId, PERSON, { busy: () => false, end: () => Effect.void }));
+    change("deletion before New chat", 8, remove);
+    pass("A deletion before New chat does not bring back the cleared summary", hasSummary(0));
   }
   report.passed = true;
 } catch (error) {

@@ -21,6 +21,11 @@ export const messages = {
   "error.team.activeInviteLimit": "Bir ana makinede en fazla {limit} etkin davet olabilir.",
   "error.team.inviteInvalid": "Bu davet geçerli değil ya da süresi geçmiş.",
   "error.team.inviteEmailMismatch": "Bu davet başka bir e-posta adresine ait.",
+  "error.team.inviteEmailRateLimited": {
+    one: "OpenBot şu anda daha fazla e-posta gönderemiyor. {count} dakika bekleyin, ardından daveti yeniden gönderin.",
+    other:
+      "OpenBot şu anda daha fazla e-posta gönderemiyor. {count} dakika bekleyin, ardından daveti yeniden gönderin.",
+  },
   "error.team.memberDisabled": "Bu ekip üyesi devre dışı.",
   "error.team.memberLimit": "Bir ana makinede en fazla {limit} üye olabilir.",
   "error.team.accountNotMember": "Bu OpenBot hesabı ekibin üyesi değil.",
@@ -160,6 +165,7 @@ export const messages = {
   "error.team.hostKeyRotationUnsupported": "Bu bağlantı sunucu anahtarı değişikliğini desteklemiyor.",
   "error.team.localServersUnsupported": "Bu bağlantı bu bilgisayardaki sunucuları desteklemiyor.",
   "error.team.routineResultsUnsupported": "Bu bağlantı rutin hedeflerini desteklemiyor.",
+  "error.team.agentSkillLimitUnsupported": "Bu bağlantı ajanların beceri sınırını desteklemiyor.",
   "error.team.agentMemoryLimitUnsupported": "Bu bağlantı ajanların bellek sınırını desteklemiyor.",
   "error.team.retentionUnsupported": "Bu bağlantı veri saklama ayarlarını desteklemiyor.",
   "error.team.agentMemoryArchiveUnsupported": "Bu sunucu bellekleri arşivleyemiyor. Sunucuyu güncelleyin.",
@@ -174,6 +180,7 @@ export const messages = {
   "error.team.claudeCompactWindowUnsupported": "Bu bağlantı Claude sıkıştırma boyutunu desteklemiyor.",
   "error.team.contextCompactionSizesUnsupported": "Bu bağlantı bu sağlayıcının sıkıştırma boyutunu desteklemiyor.",
   "error.team.cacheExpiryCompactionUnsupported": "Bu bağlantı önbelleğin süresi dolmadan sıkıştırmayı desteklemiyor.",
+  "error.team.appStudioUnsupported": "Bu bağlantı App Studio ayarını desteklemiyor.",
   "error.team.backgroundCompactionUnsupported": "Bu bağlantı arka planda sıkıştırmayı desteklemiyor.",
   "error.team.promptSuggestionsUnsupported": "Bu bağlantı sonraki mesaj önerilerini desteklemiyor.",
   "error.team.mediaApprovalCreditsUnsupported": "Bu bağlantı kredi onay sınırını desteklemiyor.",

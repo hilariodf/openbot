@@ -15,6 +15,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 import { sourceText } from "@openbot/i18n/source";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { agentLaunchPath, isExecutable, isWindowsRunnable, windowsPathExtensions } from "./cli";
+import { withDockerInit } from "./docker-init";
 import { causeHelpers } from "./effect-boundary";
 import { isMissingFileError } from "./file-errors";
 import type { McpOperationError } from "./mcp-effects";
@@ -190,7 +191,11 @@ export const usableMcpServer = Effect.fnUntraced(function* (
   return {
     config,
     command,
-    args: [...config.args],
+    args: yield* withDockerInit(command, config.args, {
+      ...process.env,
+      ...mcpEnvironment(config),
+      ...(path ? { PATH: path } : {}),
+    }),
     workingDirectory: expandHomePath(config.workingDirectory),
     path,
     url: "",
@@ -414,12 +419,33 @@ export function grokMcpServerName(name: string): string {
   return /^[A-Za-z_]/u.test(joined) ? joined : `_${joined}`;
 }
 
+function ownMcpConnectionUrl(url: string, owner: readonly string[]): string {
+  const id = createHash("sha256").update(JSON.stringify(owner)).digest("hex").slice(0, 16);
+  return `${url}${url.includes("#") ? "-" : "#"}connection-${id}`;
+}
+
+export type AcpStdioRelay = "all" | "working-directory" | "none" | "confined";
+
+export function relaysAcpStdioServer(relay: AcpStdioRelay, server: Exclude<AcpMcpServer, { type: "http" }>): boolean {
+  return relay === "all" || (relay === "working-directory" && server.cwd !== undefined);
+}
+
+function workingDirectoryDrop(name: string, relay: AcpStdioRelay): McpServerDrop {
+  return {
+    name,
+    reason: "working_directory_unsupported",
+    detail:
+      relay === "confined" ? sourceText("error.backend.mcpWorkingDirectoryConfined") : WORKING_DIRECTORY_UNSUPPORTED,
+  };
+}
+
 export function acpMcpServers(
   servers: readonly UsableMcpServer[],
   own: readonly string[] = [],
   form?: (name: string) => string,
-  relaysStdio = false,
+  relay: AcpStdioRelay = "none",
   limit = Number.POSITIVE_INFINITY,
+  connectionOwner: readonly string[] | null = null,
 ): McpHandoff<AcpMcpServer[]> {
   const entries: AcpMcpServer[] = [];
   const dropped: McpServerDrop[] = [];
@@ -447,12 +473,8 @@ export function acpMcpServers(
       continue;
     }
     if (config.transport === "stdio") {
-      if (config.workingDirectory && !relaysStdio) {
-        dropped.push({
-          name: config.name,
-          reason: "working_directory_unsupported",
-          detail: WORKING_DIRECTORY_UNSUPPORTED,
-        });
+      if (config.workingDirectory && (relay === "none" || relay === "confined")) {
+        dropped.push(workingDirectoryDrop(config.name, relay));
         continue;
       }
       entries.push({
@@ -466,7 +488,10 @@ export function acpMcpServers(
       entries.push({
         type: "http",
         name,
-        url: server.url,
+        url:
+          connectionOwner && !server.proxied
+            ? ownMcpConnectionUrl(server.url, [config.id, ...connectionOwner])
+            : server.url,
         headers: Object.entries(mcpHandoffHeaders(server)).map(([name, value]) => ({ name, value })),
       });
     }

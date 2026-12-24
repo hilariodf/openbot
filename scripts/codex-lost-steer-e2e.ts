@@ -221,6 +221,7 @@ interface TeammateMessage {
 }
 
 const OWN_TURN_REQUEST = "One more request.";
+const CHANNEL_CONTEXT_KEPT = /work in channels keeps its earlier context/;
 
 const report: {
   cases: CaseReport[];
@@ -514,7 +515,7 @@ try {
   };
   await runCauseEffect(store.updateAgent({ agentId: recipient.id, allowNewChat: true }));
   const newChatAsked = (status: string) =>
-    waitFor("the start_new_chat result", () => toolResults().some((text) => text.includes(`"status":"${status}"`)));
+    waitFor("the start_new_chat result", () => toolResults().find((text) => text.includes(`"status":"${status}"`)));
   const reply = { replyToMessageId: result.messageId, text: "Here is what you need." };
   const resultsFor = (agentId: string) =>
     agents
@@ -551,7 +552,7 @@ try {
     if (turn === "new-chat") {
       await setControl({ mode: "teammate", newChatFor: recipient.id });
       await runCauseEffect(agents.sendMessage({ agentId: asker.id, text: "ASK-TEAMMATE now." }));
-      await newChatAsked("waiting");
+      assert.match(await newChatAsked("waiting"), CHANNEL_CONTEXT_KEPT, `${name}: channel work is not named`);
       await idle(asker.id);
     }
     const sent = await sendAs(asker.id, recipient.id, request);
@@ -577,6 +578,23 @@ try {
   await releaseAll();
 
   busyMessageMode = "steer";
+  await sendAs(asker.id, recipient.id, { ...reply, text: "HOLD-TURN for a follow-up request.", expectsReply: true });
+  await running(recipient.id);
+  const duringFollowUp = await runCauseEffect(
+    agents.sendMessage({ agentId: recipient.id, text: "Message during a follow-up request." }),
+  );
+  await waitFor("the message to wait for the follow-up request", () =>
+    agents
+      .listQueue(recipient.id)
+      .deliveries.some(
+        (delivery) =>
+          delivery.id === duringFollowUp.deliveries[0]?.id &&
+          delivery.status === "queued" &&
+          delivery.steerFallback === "steer-failed",
+      ),
+  );
+  await releaseAll();
+
   const chat = async () => (await runCauseEffect(agents.readConversation(recipient.id))).messages;
   const resets = async () => (await chat()).filter(isContextResetMarker).length;
   const askForOwnNewChat = async <T>(start: () => Promise<T>) => {
@@ -660,6 +678,7 @@ try {
         runCauseEffect(agents.sendMessage({ agentId: asker.id, text: "ASK-TEAMMATE now." })),
       );
       assert.match(asked.toolResult, /"status":"started"/, `${name}: the teammate's new chat did not start at once`);
+      assert.match(asked.toolResult, CHANNEL_CONTEXT_KEPT, `${name}: channel work is not named`);
     }
     await releaseAll();
     report.newChats.push({ name, toolResult, personTurnKept: null, order: [] });

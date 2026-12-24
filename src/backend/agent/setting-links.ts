@@ -508,6 +508,10 @@ const MEMBERS_SECTION: NameKeys = {
   computer: "server.settings.membersTitle",
   phone: "mobile.server.settings.members",
 };
+const PERMISSIONS_SECTION: NameKeys = {
+  computer: "server.settings.rolesTitle",
+  phone: "mobile.server.route.roles",
+};
 const REMOTE_DESKTOP_SECTION: NameKeys = {
   computer: "server.settings.desktopTitle",
   phone: "mobile.app.route.remoteDesktop",
@@ -531,6 +535,10 @@ const AGENT_DEFAULTS_SECTION: NameKeys = {
   phone: "mobile.server.route.agents",
 };
 const MEMORY_SECTION: NameKeys = { computer: "server.settings.memoryTitle", phone: "mobile.server.route.agents" };
+const UPDATES_SECTION: NameKeys = {
+  computer: "server.settings.updatesTitle",
+  phone: "mobile.server.settings.updates",
+};
 
 interface ServerPlaceEntry extends SettingLinkEntry {
   section?: NameKeys;
@@ -554,8 +562,28 @@ const SERVER_TERMS = ["server", "computer", "machine", "device", "laptop", "macb
 const OWN_COMPUTER_TERMS = ["computer", "machine", "laptop", "macbook", "imac", "mac", "pc"];
 const COMPUTER_SHARING_TERMS = ["share", "sharing", "let", "allow", "connect", "user"];
 const PEOPLE_TERMS = ["team", "people", "person", "member", "friend", "colleague", "coworker", "family"];
+const withPlurals = (words: readonly string[]) => words.flatMap((word) => [word, `${word}s`]);
+const AGENT_PERMISSION_WORDS = [...withPlurals(["role", "permission", "member"]), "visibility"];
+const PERMITTED_PEOPLE_WORDS = [
+  ...withPlurals([...PEOPLE_TERMS, "user", "client", "customer", "guest", "employee", "partner", "student"]),
+  ...withPlurals(["husband", "spouse", "parent", "kid", "child"]),
+  "wife",
+  "children",
+  "staff",
+  "someone",
+  "somebody",
+  "who",
+  "invite",
+  "invited",
+  "invitation",
+  "everyone",
+  "restrict",
+  "restricted",
+];
 const REMOTE_DESKTOP_TOOLS = ["sunshine", "moonlight", "vnc", "rdp"];
 const REMOTE_DESKTOP_ACTIONS = ["control", "screen"];
+const UPDATE_WORDS = ["update", "updating", "upgrade", "version", "latest", "newest", "outdated"];
+const UPDATED_ON_SERVER_WORDS = ["openbot", "model", "models"];
 
 const SERVER_PLACES: readonly ServerPlaceEntry[] = [
   {
@@ -648,6 +676,19 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
         query.some((term) => hits(term, ["connection", "endpoint", "app", "apps"]))),
   },
   {
+    title: "Permissions",
+    section: PERMISSIONS_SECTION,
+    place: `On a computer: ${SERVER_SETTINGS} > Permissions. To give a role to a member: Server settings > Members > the role menu beside the person's name > Roles. On the phone app: the server's Server settings > Permissions, and Members > the member > Roles.`,
+    about:
+      "Only the owner or an admin; a member asks the owner. Chooses which agents the members see and use: No access, Can view, Can chat or Can manage for each agent. An agent with no level under Everyone is Can manage for all members. A member gets the highest access of Everyone and of their roles; owners and admins can use all agents. To let a person use only one agent: under Everyone, set each agent that shows there to No access, then select Add agents and add all the others, also that one, with No access. This changes all members, so give the others a role for the agents that they need. Then select Create role, name it, select Add agents, choose the one agent with Can chat, and give the role to the person in Members. The person must have the server role Member, not Admin, and no role that gives other agents.",
+    words: [...AGENT_PERMISSION_WORDS, ...PERMITTED_PEOPLE_WORDS].join(" "),
+    matchesQuery: (query) =>
+      query.some((term) => AGENT_PERMISSION_WORDS.includes(term)) ||
+      (query.some((term) => PERMITTED_PEOPLE_WORDS.includes(term)) &&
+        query.some((term) => ["agent", "agents", "server", "servers"].includes(term))),
+    shownBesideOthers: true,
+  },
+  {
     title: "Use my Claude Code setup",
     section: PROVIDERS_SECTION,
     place: `On a computer: ${SERVER_SETTINGS} > Providers > Claude > Use my Claude Code setup.`,
@@ -708,6 +749,18 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
       "Only the owner or an admin; a member asks the owner. How often agents of the server look back over their chats in the background to save lasting facts and to find skills. Off stops this background review and its skill suggestions; agents still save a memory when the user asks.",
     words: "memory memories review background remember facts turns interval",
     foundWithoutServerWord: ["review", "background"],
+  },
+  {
+    title: "Updates",
+    section: UPDATES_SECTION,
+    place: `For a joined server, on a computer (also in a browser at openbot.run/app): ${SERVER_SETTINGS} > Updates > Check for updates, then Update when idle. On the phone app: the server's Server settings > Updates, with the same buttons. In the desktop app on the computer that runs the server, use OpenBot Settings > Updates instead.`,
+    about:
+      "Updates OpenBot on the server that runs the agents. The app on the user's computer has its own version and its own updates, so after an app update the server can still be on an old version, without new features and models. An owner or an admin updates the server; a member can request an update when idle if the server allows it, or asks the owner. The restart disconnects the members for a short time. When a server cannot update itself, such as one in Docker, the page says what to do on its host.",
+    words: UPDATE_WORDS.join(" "),
+    matchesQuery: (query) =>
+      query.some((term) => hits(term, UPDATE_WORDS)) &&
+      query.some((term) => hits(term, SERVER_TERMS) || UPDATED_ON_SERVER_WORDS.includes(term)),
+    shownBesideOthers: true,
   },
   {
     title: "Switch server",

@@ -1,10 +1,11 @@
 import type { HostPhase } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { HostedServerTicker } from "./hosted-server-ticker";
+import { jitteredPollDelay } from "./remote-server-host-directory";
 import type { RemoteWorkflowError } from "./remote-service-effects";
 
 const CHECK_INTERVAL_MS = 5_000;
-const START_RETRY_DELAYS_MS = [10_000, 30_000, 60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000];
+const START_RETRY_DELAYS_MS = [10_000, 30_000, 60_000];
 const RETRY_PHASES: ReadonlySet<HostPhase> = new Set(["error", "idle", "unconfigured"]);
 
 export interface HostedServerStartRetryOptions {
@@ -37,7 +38,7 @@ export class HostedServerStartRetry extends HostedServerTicker {
     if (!RETRY_PHASES.has(phase) || now < this.#nextStartAt) return;
     const delay = START_RETRY_DELAYS_MS[Math.min(this.#startFailures, START_RETRY_DELAYS_MS.length - 1)] ?? 0;
     this.#startFailures += 1;
-    this.#nextStartAt = now + delay;
+    this.#nextStartAt = now + jitteredPollDelay(delay);
     yield* this.#options.startHost();
   });
 }

@@ -65,6 +65,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "账户服务接受了另一台主机。",
   "error.remote.inviteIdentityChanged": "接受邀请期间，邀请中的主机身份发生了变化。",
   "error.remote.localServerRemove": "无法移除本地服务器。",
+  "error.remote.localServerTrashFailed":
+    "OpenBot 无法将此服务器的文件移到回收站。请关闭使用这些文件的程序，或重启电脑，然后重试。",
   "error.remote.desktopSetupHostUpdate": "请在主机上更新 OpenBot，以检查远程桌面设置。",
   "error.remote.desktopTestHostUpdate": "请在主机上更新 OpenBot，以测试远程桌面设置。",
   "error.remote.viewerProxyUnavailable": "本地的远程查看器代理无法使用。",

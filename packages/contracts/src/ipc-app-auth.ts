@@ -1,7 +1,7 @@
 import type { InstallerProviderId, ManagedProviderId, ManagedToolRuntimeId } from "./agent-providers";
 import type { FollowUpPreferences } from "./follow-up-preferences";
 import type { AboveAppsSupport } from "./ipc-agent-dock";
-import type { AgentModelId, AvatarColor } from "./ipc-agent-identity";
+import type { AgentModelId, AgentReasoningEffort, AvatarColor } from "./ipc-agent-identity";
 import type { AgentProviderId } from "./ipc-agent-status";
 import { integerInRange, isFiniteNumber, isIdentifier } from "./ipc-bounded-values";
 import { decodeRecord, nullableNumber, requiredBoolean, requiredNumber, requiredString } from "./ipc-decoding";
@@ -155,11 +155,13 @@ export interface AppSetupState {
   completed: boolean;
   preferredProvider: AgentProviderId | null;
   preferredModel: AgentModelId | null;
+  preferredReasoningEffort?: AgentReasoningEffort;
 }
 
 export interface SaveSetupInput {
   preferredProvider: AgentProviderId;
   preferredModel: AgentModelId | null;
+  preferredReasoningEffort?: AgentReasoningEffort;
 }
 
 export const SETUP_HISTORY_PROVIDERS = ["claude", "codex", "antigravity"] as const satisfies readonly AgentProviderId[];
@@ -273,7 +275,7 @@ export interface SetupAgentSuggestions {
   agents: SetupAgentSuggestion[];
 }
 
-export type HostDefaultProvider = Pick<AppSetupState, "preferredProvider" | "preferredModel">;
+export type HostDefaultProvider = Omit<AppSetupState, "completed">;
 
 export interface AnalyticsPreference {
   enabled: boolean;

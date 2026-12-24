@@ -15,7 +15,7 @@ const workspace = {
   agents: [],
   connections: [],
   busy: false,
-  onConnectWorkspace: fn(),
+  onConnectWorkspace: fn(async () => "connected" as const),
   onDisconnectWorkspace: fn(),
   onDisconnectAll: fn(),
   onReconnect: fn(),

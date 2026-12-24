@@ -19,6 +19,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "已達到用量上限。已切換到 {model}。",
   "status.agent.modelSwitchedForLimitStartedWork":
     "工作開始後已達到用量上限，因此已在備用模型先後順序中第一個可用的 {model} 上繼續工作。",
+  "status.agent.modelSwitchedForLowUsage": "{previous} 的剩餘用量不超過 {percent}%。已切換到 {model}。",
+  "status.agent.modelReturnedWithoutBackup": "沒有可用的備用模型。已切換回 {model}。",
   "status.agent.modelReturnedAfterLimit": "用量上限已結束。已切換回 {model}。",
   "status.agent.modelTriedAfterLimit": "已切換回 {model} 以重試。供應商未顯示用量上限是否已結束。",
   "status.agent.routineSkippedRunOpen": "已跳過：上一次執行尚未結束",
@@ -29,6 +31,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsComputer": "已跳過：上一次執行在等待執行 OpenBot 的電腦空出資源",
   "status.agent.routineSkippedRunWaitsProvider": "已跳過：上一次執行在等待供應商啟動",
   "status.agent.routineSkippedUsageLimit": "已跳過：已達到使用額度上限",
+  "status.agent.routineSkippedNotRunning": "已跳過：OpenBot 當時未在執行",
   "status.agent.modelSwitchedForError": "供應商出錯。已切換到 {model}。",
   "status.agent.modelSwitchedForNoAnswer": "{previous} 結束本輪對話時沒有給出回答。已切換到 {model}。",
   "status.agent.modelSwitchedForSpentBalance":
@@ -127,6 +130,13 @@ export const messages = {
   "status.agent.meetSearchBusy": "我無法搜尋網頁。正在執行的搜尋過多。請一分鐘後再讓我搜尋。",
   "status.agent.meetSearchFailed":
     "網頁搜尋未完成。請再讓我搜尋一次。如果仍然失敗，請在「伺服器選項 > 供應商」中檢查 ChatGPT。",
+  "status.agent.meetStepCamera": "正在準備頭像攝像頭。",
+  "status.agent.meetStepOpen": "正在開啟會議。",
+  "status.agent.meetStepName": "正在輸入訪客名稱 {guest}。",
+  "status.agent.meetStepRequest": "正在以 {guest} 的身份請求加入 Google Meet。",
+  "status.agent.meetNotStarted": "Google Meet 通話未能開始。請幾分鐘後重試。",
+  "status.agent.meetStoppedAt": "Google Meet 在此步驟停止：{detail}",
+  "status.agent.meetStoppedWaiting": "{guest} 等待加入時，Google Meet 已停止。",
   "status.agent.browserOpening": "正在開啟網頁…",
   "status.agent.browserReading": "正在讀取網頁…",
   "status.agent.browserClicking": "正在點選網頁…",

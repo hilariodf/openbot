@@ -19,7 +19,6 @@ import {
   customProviderOfModel,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   DEFAULT_PROVIDER_ACCOUNT_ID,
-  isTeammateRequest,
   localVoiceModelBytes,
   type QueueSnapshot,
   queueHoldWorker,
@@ -93,7 +92,7 @@ import { createComposerResize } from "./composer-resize";
 import { useConversationController } from "./conversation-controller-context";
 import { composerDraftKey } from "./conversation-keys";
 import { useConversationViewScope } from "./conversation-scope";
-import { appsToConnect } from "./marketplace-app-state";
+import { appsToConnect, conversationMacAppsUnavailable } from "./marketplace-app-state";
 import { suggestionForLatestTurn } from "./prompt-suggestions";
 import { isMissingAttachmentUpload } from "./restored-draft-attachments";
 import { composerUploadFiles } from "./stores/attachment-upload-store";
@@ -115,6 +114,8 @@ export function ConversationComposer() {
     retryUpload,
     awaitingReplies,
     dismissAwaitingReplies,
+    shownTeammateThread,
+    toggleTeammateThread,
     stopAwaitingReply,
     openWaitingAgent,
     composerFocusRequest,
@@ -214,6 +215,7 @@ export function ConversationComposer() {
           connectors: props.connectors,
           plugins: marketplacePluginsForServer(props.server),
           mcpServers: mcpServers(),
+          macAppsUnavailable: conversationMacAppsUnavailable(props),
           t,
         })
       : [],
@@ -313,7 +315,7 @@ export function ConversationComposer() {
       : undefined;
   const newChat = () => {
     const start = startNewMainChat();
-    return props.agent && start ? { agent: props.agent, start } : undefined;
+    return props.agent && start ? { agent: props.agent, start, working: Boolean(props.activeTurnId) } : undefined;
   };
   const newChatMenuItem = () => {
     const action = newChat();
@@ -594,9 +596,13 @@ export function ConversationComposer() {
     const email = status?.accounts?.find((account) => account.id === agentAccountId())?.email ?? status?.email;
     return JSON.stringify([props.agent?.provider, agentAccountId(), email]);
   };
+  const poolHasRoom = () => {
+    const agentId = props.agent?.id;
+    return agentId !== undefined && props.poolHasRoom?.(agentId) === true;
+  };
   const usageNotice = () => {
     const limit = usageExhausted();
-    if (!limit?.covers || signInRequired()) return null;
+    if (!limit?.covers || signInRequired() || poolHasRoom()) return null;
     const chat = currentChatConversationKey() ?? "";
     return dismissedUsageLimits[usageNoticeAccount()]?.[chat] === limit.key ? null : limit;
   };
@@ -736,6 +742,9 @@ export function ConversationComposer() {
                 onDismiss={dismissAwaitingReplies}
                 onOpenAgent={openWaitingAgent}
                 onOpenChannel={channel ? undefined : props.onOpenChannel}
+                onOpenThread={channel ? undefined : props.onSelectAgent}
+                onShowThread={channel || !props.teammateThreads ? undefined : toggleTeammateThread}
+                shownThreadId={shownTeammateThread()?.taskId}
                 onSteer={
                   props.activeTurnId && !channel && steers() && !steerRefused() ? props.onSteerQueuedMessage : undefined
                 }
@@ -786,7 +795,9 @@ export function ConversationComposer() {
                       )}
                       agentRequestRuns={props.queue?.deliveries.some(
                         (delivery) =>
-                          isTeammateRequest(delivery) &&
+                          delivery.sender.kind === "agent" &&
+                          delivery.sender.agentId !== delivery.recipientAgentId &&
+                          delivery.expectsReply !== false &&
                           (delivery.status === "starting" || delivery.status === "running"),
                       )}
                       onRunAsTask={props.threads?.onRunQueuedMessage}

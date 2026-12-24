@@ -173,6 +173,7 @@ const ROUTINE_STOP_KEYS: ReadonlySet<string> = new Set([
   "error.agent.routineRestarted",
   "error.provider.lowMemoryStopped",
   "error.provider.lowMemoryStoppedHosted",
+  "error.provider.lowMemoryStoppedComputer",
 ]);
 
 export function isRoutineStopReason(error: string): boolean {

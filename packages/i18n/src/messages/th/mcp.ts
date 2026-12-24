@@ -9,7 +9,7 @@ export const messages = {
   "mcp.connect.getKey": "รับคีย์",
   "mcp.connect.useKey": "ใช้ API key แทน",
   "mcp.connect.useSignIn": "ลงชื่อเข้าใช้แทน",
-  "mcp.connect.keyDescription": "วางข้อมูลรับรองจากบัญชี {name} ของคุณ OpenBot จะใช้เชื่อมต่อและเก็บไว้บน {host}",
+  "mcp.connect.keyDescription": "วางข้อมูลรับรองสำหรับ {name} OpenBot จะใช้เชื่อมต่อและเก็บไว้บน {host}",
   "mcp.connect.thisComputer": "คอมพิวเตอร์เครื่องนี้",
   "mcp.connect.noCredentialDescription": "{name} ไม่ต้องใช้ข้อมูลรับรอง OpenBot จะเชื่อมต่อหนึ่งครั้งเพื่อดูว่ามีเครื่องมือใดบ้าง",
   "mcp.connect.connect": "เชื่อมต่อ",
@@ -42,7 +42,7 @@ export const messages = {
   "mcp.status.noAnswer": "ไม่มีการตอบกลับ",
   "mcp.status.didNotStart": "เริ่มไม่สำเร็จ",
   "mcp.status.unreachable": "เข้าถึงไม่ได้",
-  "mcp.server.providerLimitNote": "Claude และ Codex เท่านั้น: เซิร์ฟเวอร์ที่มีไดเรกทอรีทำงานจะไม่ถูกส่งให้ผู้ให้บริการอื่น",
+  "mcp.server.providerLimitNote": "ผู้ให้บริการบางรายจะไม่ได้รับเซิร์ฟเวอร์นี้ เพราะเริ่มเซิร์ฟเวอร์ในไดเรกทอรีทำงานไม่ได้",
   "mcp.server.runtimeDownloading": "กำลังดาวน์โหลดรันไทม์ที่ใช้เริ่มเซิร์ฟเวอร์ STDIO เซิร์ฟเวอร์อาจเริ่มไม่ได้จนกว่าจะดาวน์โหลดเสร็จ",
   "mcp.server.runtimeDownloadingProgress":
     "กำลังดาวน์โหลดรันไทม์ที่ใช้เริ่มเซิร์ฟเวอร์ STDIO ({percent}%) เซิร์ฟเวอร์อาจเริ่มไม่ได้จนกว่าจะดาวน์โหลดเสร็จ",
@@ -79,7 +79,7 @@ export const messages = {
   "mcp.panel.removePassthroughVariable": "ลบตัวแปรที่ส่งผ่าน {position}",
   "mcp.panel.workingDirectory": "ไดเรกทอรีทำงาน",
   "mcp.panel.workingDirectoryDescription":
-    "เอเจนต์ Claude และ Codex รวมถึงการทดสอบการเชื่อมต่อจะเริ่มเซิร์ฟเวอร์ที่นี่ เว้นว่างไว้เพื่อให้ผู้ให้บริการทุกรายใช้เซิร์ฟเวอร์นี้ได้ เนื่องจากผู้ให้บริการอื่นตั้งไดเรกทอรีไม่ได้ จึงข้ามเซิร์ฟเวอร์ที่ระบุไดเรกทอรีไว้",
+    "เอเจนต์และการทดสอบการเชื่อมต่อจะเริ่มเซิร์ฟเวอร์ที่นี่ เว้นว่างไว้เพื่อให้ผู้ให้บริการทุกรายใช้เซิร์ฟเวอร์นี้ได้ เนื่องจากผู้ให้บริการบางรายตั้งไดเรกทอรีไม่ได้ จึงข้ามเซิร์ฟเวอร์ที่ระบุไดเรกทอรีไว้",
   "mcp.panel.endpointTitle": "ปลายทาง",
   "mcp.panel.endpointDescription": "ผู้ให้บริการทุกรายใช้เซิร์ฟเวอร์ MCP แบบ HTTP ได้",
   "mcp.panel.serverUrl": "URL ของเซิร์ฟเวอร์",
@@ -102,6 +102,12 @@ export const messages = {
   "mcp.panel.useAddress": "ใช้ที่อยู่นี้",
   "mcp.panel.signInTo": "ลงชื่อเข้าใช้ {name}",
   "mcp.panel.noSignInNeeded": "{name} ไม่ต้องลงชื่อเข้าใช้ ใช้งานได้เลย",
+  "mcp.panel.signInAppNeeded":
+    "เซิร์ฟเวอร์ลงชื่อเข้าใช้ลงทะเบียน OpenBot เป็นแอปไม่ได้ หากต้องการลงชื่อเข้าใช้ ให้เพิ่มแอปลงชื่อเข้าใช้ในส่วนแอปลงชื่อเข้าใช้",
+  "mcp.panel.signInAppNeededTools": {
+    other:
+      "เซิร์ฟเวอร์ตอบกลับและมีเครื่องมือ {count} รายการ เซิร์ฟเวอร์ลงชื่อเข้าใช้ลงทะเบียน OpenBot เป็นแอปไม่ได้ หากต้องการลงชื่อเข้าใช้ ให้เพิ่มแอปลงชื่อเข้าใช้ในส่วนแอปลงชื่อเข้าใช้",
+  },
   "mcp.panel.signInWaiting": { other: "ลงชื่อเข้าใช้ในเบราว์เซอร์ให้เสร็จ OpenBot จะหยุดรอหลังจาก {count} นาที" },
   "mcp.panel.signInWaitingOn": { other: "กำลังเปิดหน้าลงชื่อเข้าใช้บน {host} OpenBot จะหยุดรอหลังจาก {count} นาที" },
   "mcp.panel.addSignInApp": "เพิ่มแอปลงชื่อเข้าใช้",

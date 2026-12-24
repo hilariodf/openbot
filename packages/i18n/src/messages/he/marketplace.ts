@@ -112,6 +112,8 @@ export const messages = {
   "marketplace.app.reconnect": "חיבור מחדש",
   "marketplace.app.connectNamed": "חיבור {name}",
   "marketplace.app.reconnectNamed": "חיבור מחדש של {name}",
+  "marketplace.app.addAgent": "הוספת סוכן",
+  "marketplace.app.addAgentNamed": "הוספת סוכן ל-{name}",
   "marketplace.app.connected": "מחובר",
   "marketplace.app.attention": "דורש תשומת לב",
   "marketplace.app.partialTitle": "{name} אינו שלם",
@@ -465,7 +467,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "מה ההערות שלי אומרות על ההחלטות בפרויקט הזה?",
   "marketplace.plugin.obsidian.prompt.save": "שמור את ההחלטה הזו כהערה חדשה בכספת שלי.",
   "marketplace.plugin.obsidian.prompt.log": "הוסף סיכום של עבודת היום להערה Work log שלי.",
-  "marketplace.plugin.obsidian.hint.apiKey": "ב-Obsidian, יש לפתוח Settings > Local REST API ולהעתיק את מפתח ה-API.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'ב-Obsidian, יש לפתוח הגדרות > תוספים קהילתיים > עיון, ואז להתקין ולהפעיל את "Local REST API with MCP" מאת Adam Coddington. יש להעתיק את מפתח ה-API מהגדרות התוסף.',
   "marketplace.plugin.resend.tagline": "אימייל טרנזקציוני",
   "marketplace.plugin.resend.description":
     "Resend מאפשר לסוכנים לשלוח אימייל טרנזקציוני ולבדוק מסירה דרך API אחד. מפתח API מלוח הבקרה של Resend מועבר לשרת המקומי כמשתנה סביבה אחד.",

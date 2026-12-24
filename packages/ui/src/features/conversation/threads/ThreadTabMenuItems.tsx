@@ -1,8 +1,9 @@
 import { Archive, ArchiveRestore, ContextMenu, PanelRight, PencilLine, Trash2 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
+import { CopyChatLinkItems } from "../../chat-links/CopyChatLinkItems";
 import { TabCloseMenu } from "./TabCloseMenu";
-import { type ThreadHeaderProps, threadBusy } from "./thread-types";
+import { MAIN_THREAD_ID, type ThreadHeaderProps, threadBusy } from "./thread-types";
 
 export function ThreadTabMenuItems(props: {
   header: ThreadHeaderProps;
@@ -22,7 +23,14 @@ export function ThreadTabMenuItems(props: {
   const canMoveToSide = () => isSide() && props.header.onMoveToSide !== undefined;
   const canRemove = () => isSide() && (props.header.onArchive !== undefined || canDelete());
   const canRestore = () => target()?.kind === "archived" && props.header.onArchive !== undefined;
-  const hasOtherActions = () => props.onRename !== undefined || canMoveToSide() || canRemove() || canRestore();
+  const linkTarget = () => {
+    const links = props.header.chatLinks;
+    const agentId = props.header.agentId;
+    if (!links || agentId === undefined || target()?.kind === "draft") return undefined;
+    return { links, agentId, threadId: props.threadId === MAIN_THREAD_ID ? null : props.threadId };
+  };
+  const hasOtherActions = () =>
+    props.onRename !== undefined || canMoveToSide() || linkTarget() !== undefined || canRemove() || canRestore();
   return (
     <>
       <Show when={props.onRename}>
@@ -42,6 +50,17 @@ export function ThreadTabMenuItems(props: {
           <span>{t("conversation.threads.toSide")}</span>
         </ContextMenu.Item>
         <ContextMenu.Separator />
+      </Show>
+      <Show when={linkTarget()}>
+        {(link) => (
+          <>
+            <CopyChatLinkItems
+              links={link().links}
+              onCopy={(form) => link().links.copy(link().agentId, link().threadId, form)}
+            />
+            <ContextMenu.Separator />
+          </>
+        )}
       </Show>
       <TabCloseMenu
         nested={hasOtherActions()}
