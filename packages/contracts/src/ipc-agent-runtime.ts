@@ -241,9 +241,17 @@ export interface AgentRuntimeSnapshot {
   usageLimits?: Array<{ agentId: string; resetsAt: number | null }>;
   usageLimitedModels?: AgentModelChoice[];
   failedModels?: AgentModelChoice[];
+  agentFailedModels?: AgentFailedModel[];
+  agentsWithPoolRoom?: string[];
   subagentTurns?: Array<{ agentId: string; turnId: string }>;
   backgroundWork?: Array<{ agentId: string; taskId: string | null; since: number }>;
   planSteps?: AgentRuntimePlanStep[];
+}
+
+export type AgentFailedModel = AgentModelChoice & { agentId: string };
+
+export function isAgentFailedModel(value: unknown): value is AgentFailedModel {
+  return isDynamicRecord(value) && isIdentifier(value.agentId) && isAgentModelChoice(value);
 }
 
 export interface AgentRuntimePlanStep {
@@ -335,6 +343,14 @@ export function isAgentRuntimeSnapshot(value: unknown): value is AgentRuntimeSna
       (Array.isArray(value.failedModels) &&
         value.failedModels.length <= INPUT_LIMITS.agents &&
         value.failedModels.every(isAgentModelChoice))) &&
+    (value.agentFailedModels === undefined ||
+      (Array.isArray(value.agentFailedModels) &&
+        value.agentFailedModels.length <= INPUT_LIMITS.hostAgents &&
+        value.agentFailedModels.every(isAgentFailedModel))) &&
+    (value.agentsWithPoolRoom === undefined ||
+      (Array.isArray(value.agentsWithPoolRoom) &&
+        value.agentsWithPoolRoom.length <= INPUT_LIMITS.hostAgents &&
+        value.agentsWithPoolRoom.every(isIdentifier))) &&
     (value.subagentTurns === undefined ||
       (Array.isArray(value.subagentTurns) &&
         value.subagentTurns.length <= INPUT_LIMITS.hostAgents &&

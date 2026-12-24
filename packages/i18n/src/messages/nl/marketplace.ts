@@ -79,6 +79,8 @@ export const messages = {
   "marketplace.app.reconnect": "Opnieuw koppelen",
   "marketplace.app.connectNamed": "{name} koppelen",
   "marketplace.app.reconnectNamed": "{name} opnieuw koppelen",
+  "marketplace.app.addAgent": "Agent toevoegen",
+  "marketplace.app.addAgentNamed": "Agent voor {name} toevoegen",
   "marketplace.app.connected": "Gekoppeld",
   "marketplace.app.attention": "Actie nodig",
   "marketplace.app.partialTitle": "{name} is niet compleet",
@@ -307,7 +309,7 @@ export const messages = {
   "marketplace.plugin.figma.prompt.handoff": "Draag het checkout-bestand over: toon schermen, componenten en stijlen.",
   "marketplace.plugin.figma.prompt.audit": "Controleer dit bestand op inconsistente witruimte en kleurgebruik.",
   "marketplace.plugin.figma.prompt.assets": "Exporteer de marketingiconen op 2x voor de app-bundel.",
-  "marketplace.plugin.paper.tagline": "Ontwerpcanvas op basis van HTML en CSS",
+  "marketplace.plugin.paper.tagline": "Gebruikt Paper Desktop",
   "marketplace.plugin.paper.description":
     "Met Paper kunnen agents het ontwerpbestand lezen en schrijven dat open is in Paper Desktop: artboards, selecties, berekende stijlen, JSX en tokens inspecteren, en frames, tekst en stijlen maken of wijzigen. Installeer Paper Desktop, open het één keer en open een bestand voordat je begint. OpenBot start de Paper CLI die Paper Desktop installeert. Paper heeft geen sleutel nodig. Schrijftools wijzigen het open bestand, dus controleer elke wijziging voordat je die goedkeurt.",
   "marketplace.plugin.paper.app":
@@ -318,6 +320,13 @@ export const messages = {
     "Gebruik de stijlen in deze repository en ontwerp een instellingenpagina in Paper.",
   "marketplace.plugin.paper.prompt.tokens":
     "Toon de designtokens in het open Paper-bestand en vergelijk ze met ons thema.",
+  "marketplace.plugin.paperCloud.tagline": "Zonder Paper Desktop",
+  "marketplace.plugin.paperCloud.description":
+    "Met Paper kunnen agents je Paper-ontwerpbestanden lezen en schrijven: artboards, selecties, berekende stijlen, JSX en tokens inspecteren, en frames, tekst en stijlen maken of wijzigen. Log in met je Paper-account. OpenBot maakt verbinding met de externe MCP-server van Paper, dus je hebt geen Paper Desktop nodig, ook niet als je agents op een server draaien. Paper noemt deze server early access. Schrijftools wijzigen je bestand, dus controleer elke wijziging voordat je die goedkeurt.",
+  "marketplace.plugin.paperCloud.app":
+    "Leest en schrijft je Paper-bestanden, via de externe MCP-server van Paper. Elke gebruiker logt in met een eigen Paper-account.",
+  "marketplace.plugin.paperCloud.prompt.tokens":
+    "Toon de designtokens in mijn Paper-bestand en vergelijk ze met ons thema.",
   "marketplace.plugin.higgsfield.tagline": "AI-afbeeldingen, -video's en -audio",
   "marketplace.plugin.higgsfield.description":
     "Met Higgsfield maken agents afbeeldingen, video's, personages en audio met Higgsfield-modellen zoals Seedance, Kling, Veo en MiniMax Hailuo, controleren ze het creditsaldo en bladeren ze door de Asset Library. Resultaten worden opgeslagen in de Higgsfield Assets van de gebruiker. Elke gebruiker meldt zich in de browser aan bij een eigen Higgsfield-account. Elke generatie gebruikt credits van dat account tegen het standaardtarief, ook met een onbeperkt abonnement.",
@@ -469,7 +478,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.save": "Sla deze beslissing op als nieuwe notitie in mijn kluis.",
   "marketplace.plugin.obsidian.prompt.log":
     "Voeg een samenvatting van het werk van vandaag toe aan mijn notitie Work log.",
-  "marketplace.plugin.obsidian.hint.apiKey": "Open in Obsidian Settings > Local REST API en kopieer de API-sleutel.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'Open in Obsidian Instellingen > Communityplug-ins > Doorbladeren en installeer en activeer "Local REST API with MCP" van Adam Coddington. Kopieer de API-sleutel uit de instellingen van de plug-in.',
   "marketplace.plugin.resend.tagline": "Transactionele e-mail",
   "marketplace.plugin.resend.description":
     "Met Resend kunnen agents transactionele e-mail versturen en de bezorging controleren via één API. Een API-sleutel uit het Resend-dashboard gaat als één omgevingsvariabele naar de lokale server.",

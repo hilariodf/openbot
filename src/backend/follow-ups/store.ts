@@ -1,5 +1,10 @@
 import { type FollowUpPreferences, isFollowUpPreferences } from "@openbot/contracts/follow-up-preferences";
 import {
+  ATTENTION_LEVELS,
+  FOLLOW_UP_CALENDAR_ISSUES,
+  type FollowUpMailboxSource,
+} from "@openbot/contracts/team-protocol/follow-up-controls-v1";
+import {
   defaultFollowUpSettings,
   FOLLOW_UP_ISSUES,
   type FollowUpItem,
@@ -34,6 +39,7 @@ const Signal = Schema.Struct({
   attempts: Schema.optional(Schema.Int),
   mail: Schema.NullOr(Mail),
   mailReview: Schema.optional(Schema.Struct({ key: Schema.String, answer: Schema.String })),
+  result: Schema.optional(Schema.Boolean),
 });
 export type FollowUpSignal = typeof Signal.Type;
 
@@ -64,6 +70,7 @@ const Entry = Schema.Struct({
   ),
   reviewedThrough: Schema.optional(Schema.String),
   mail: Schema.NullOr(Mail),
+  calendar: Schema.optional(Schema.Struct({ calendarId: Schema.String, eventId: Schema.String })),
   wait: Schema.optional(ReplyWatch),
   notified: Schema.Boolean,
   notifiedAt: Schema.optional(Schema.String),
@@ -118,7 +125,31 @@ const Post = Schema.Struct({
 });
 export type FollowUpPostRecord = typeof Post.Type;
 
+const MailboxSource = Schema.Struct({
+  mailboxId: Schema.String,
+  agentId: Schema.String,
+  providerKey: Schema.NullOr(Schema.String),
+});
+
+const CalendarSource = Schema.Struct({
+  calendarId: Schema.String,
+  agentId: Schema.String,
+  providerKey: Schema.String,
+  nextCheck: Schema.String,
+  issue: Schema.NullOr(Schema.Literals(FOLLOW_UP_CALENDAR_ISSUES)),
+});
+export type FollowUpCalendar = typeof CalendarSource.Type;
+
 const State = Schema.Struct({
+  attention: Schema.optional(Schema.Literals(ATTENTION_LEVELS)),
+  mailboxes: Schema.optional(Schema.Array(MailboxSource)),
+  calendars: Schema.optional(Schema.Array(CalendarSource)),
+  cleared: Schema.optional(
+    Schema.Struct({
+      at: Schema.String,
+      items: Schema.Array(Schema.Struct({ entry: Entry, updatedAt: Schema.String })),
+    }),
+  ),
   posts: Schema.optional(Schema.Array(Post)),
   parked: Schema.optional(Parked),
   unwatched: Schema.optional(Schema.Array(Unwatched)),
@@ -163,6 +194,20 @@ export function initialState(timezone?: string | null): FollowUpState {
     reviews: 0,
     alertDay: "",
   };
+}
+
+export function mailPairs(state: Pick<FollowUpState, "settings" | "mailboxes">): FollowUpMailboxSource[] {
+  const { mailboxId, mailAgentId } = state.settings;
+  const first = mailboxId && mailAgentId ? [{ mailboxId, agentId: mailAgentId }] : [];
+  return [...first, ...(state.mailboxes ?? []).map(({ mailboxId, agentId }) => ({ mailboxId, agentId }))];
+}
+
+export function readsMailbox(
+  state: Pick<FollowUpState, "settings" | "mailboxes">,
+  mailboxId: string | undefined,
+  agentId: string,
+) {
+  return mailPairs(state).some((pair) => pair.mailboxId === mailboxId && pair.agentId === agentId);
 }
 
 export class FollowUpStore {
@@ -230,10 +275,25 @@ export class FollowUpStore {
         .prepare(
           `SELECT member_id FROM proactive_follow_ups
            WHERE json_extract(state_json,'$.settings.enabled') = 1
-           AND json_extract(state_json,'$.settings.mailboxId') = ?
+           AND (json_extract(state_json,'$.settings.mailboxId') = ? OR EXISTS (
+             SELECT 1 FROM json_each(state_json,'$.mailboxes') WHERE json_extract(value,'$.mailboxId') = ?))
            AND EXISTS (SELECT 1 FROM json_each(state_json,'$.settings.topics') WHERE value = 'waiting')`,
         )
-        .all(id),
+        .all(id, id),
+    ).map((row) => requiredStringColumn(row, "member_id"));
+  }
+
+  openItemMembers(agentId: string): string[] {
+    return databaseRows(
+      this.database.connection
+        .prepare(
+          `SELECT member_id FROM proactive_follow_ups
+           WHERE json_extract(state_json,'$.settings.enabled') = 1
+           AND EXISTS (SELECT 1 FROM json_each(state_json,'$.items')
+             WHERE json_extract(value,'$.item.agentId') = ? AND json_extract(value,'$.item.state') = 'open'
+             AND json_extract(value,'$.item.source') = 'chat')`,
+        )
+        .all(agentId),
     ).map((row) => requiredStringColumn(row, "member_id"));
   }
 

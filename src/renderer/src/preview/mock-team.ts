@@ -302,15 +302,6 @@ export function createMockTeam(
       return () => presenceListeners.delete(receive);
     },
     listDirectThreads: async () => clone(directThreads),
-    readDirectConversation: async (memberId) =>
-      clone(
-        directSnapshots[memberId] ?? {
-          threadId: `direct-${memberId}`,
-          otherMemberId: memberId,
-          messages: [],
-          revision: 0,
-        },
-      ),
     readDirectConversationPage: async (input) => {
       if (!input.anchor || input.anchor.type === "latest") {
         emit(latestDirectConversationListeners, input.memberId);
@@ -413,6 +404,11 @@ export function createMockTeam(
     },
     rotateIdentityKey: async () => {
       hostStatus = { ...hostStatus, message: sourceText("status.host.keyRotated") };
+      emitHostStatus(hostStatus);
+      return clone(hostStatus);
+    },
+    startNewIdentity: async () => {
+      hostStatus = { ...hostStatus, serverId: crypto.randomUUID() };
       emitHostStatus(hostStatus);
       return clone(hostStatus);
     },

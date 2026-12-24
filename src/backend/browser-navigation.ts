@@ -1,4 +1,5 @@
 import type { BrowserTarget } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import type { WebContents } from "electron";
 import { type BrowserOperationError, browserFailure, browserSync } from "./browser-effects";
@@ -9,13 +10,36 @@ const ERR_ABORTED = -3;
 const SUCCESSOR_TIMEOUT_MS = 10_000;
 
 class NavigationTimeoutError extends Error {
-  constructor(readonly committed: boolean) {
+  constructor(
+    readonly committed: boolean,
+    readonly nextDocumentPending: boolean,
+  ) {
     super(NAVIGATION_TIMED_OUT);
   }
 }
 
+class PageKeptOpenError extends Error {
+  constructor() {
+    super(sourceText("error.backend.browserPageKeptOpen"));
+  }
+}
+
+export function isPageKeptOpen(failure: BrowserOperationError): boolean {
+  return failure.cause instanceof PageKeptOpenError;
+}
+
+export function isTabClosedDuringNavigation(failure: BrowserOperationError): boolean {
+  return failure.cause instanceof Error && failure.cause.message === TAB_CLOSED;
+}
+
 export function isCommittedNavigationTimeout(failure: BrowserOperationError): boolean {
   return failure.cause instanceof NavigationTimeoutError && failure.cause.committed;
+}
+
+export function isSlowShownPage(failure: BrowserOperationError): boolean {
+  return (
+    failure.cause instanceof NavigationTimeoutError && failure.cause.committed && !failure.cause.nextDocumentPending
+  );
 }
 
 export type CommittedPageAtDeadline = "stop" | "keep";
@@ -100,6 +124,7 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
       let timer: NodeJS.Timeout | undefined;
       const cleanup = () => {
         clearTimeout(timer);
+        contents.off("will-prevent-unload", willPreventUnload);
         contents.off("did-start-navigation", didStartNavigation);
         contents.off("did-navigate", didNavigate);
         contents.off("did-stop-loading", didStopLoading);
@@ -116,12 +141,15 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
         else resume(Effect.void);
       };
       const complete = () => {
-        finish(timedOut ? new NavigationTimeoutError(committed) : undefined);
+        finish(timedOut ? new NavigationTimeoutError(committed, documentPending) : undefined);
       };
       const supersededBy = (code: unknown) => {
         if (code !== ERR_ABORTED || timedOut || !successorStarted || !contents.isLoading()) return false;
         if (timer === undefined) startDeadline(SUCCESSOR_TIMEOUT_MS);
         return true;
+      };
+      const willPreventUnload = () => {
+        if (!started) finish(new PageKeptOpenError());
       };
       const didStartNavigation = (_event: unknown, _url: string, isInPlace: boolean, isMainFrame: boolean) => {
         if (!isMainFrame) return;
@@ -152,12 +180,15 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
         }
         if (supersededBy(code)) return;
         finish(
-          timedOut ? new NavigationTimeoutError(committed) : new Error(`Navigation failed (${code}): ${description}`),
+          timedOut
+            ? new NavigationTimeoutError(committed, documentPending)
+            : new Error(`Navigation failed (${code}): ${description}`),
         );
       };
       const destroyed = () => {
         finish(new Error(TAB_CLOSED));
       };
+      contents.on("will-prevent-unload", willPreventUnload);
       contents.on("did-start-navigation", didStartNavigation);
       contents.on("did-navigate", didNavigate);
       contents.on("did-stop-loading", didStopLoading);
@@ -205,7 +236,7 @@ const watchNavigation = Effect.fn("Browser.watchNavigation")(
                   if (!contents.isLoading()) complete();
                   return;
                 }
-                finish(timedOut ? new NavigationTimeoutError(committed) : error);
+                finish(timedOut ? new NavigationTimeoutError(committed, documentPending) : error);
               }),
           );
         }

@@ -119,6 +119,8 @@ export const messages = {
   "marketplace.app.reconnect": "إعادة الربط",
   "marketplace.app.connectNamed": "ربط {name}",
   "marketplace.app.reconnectNamed": "إعادة ربط {name}",
+  "marketplace.app.addAgent": "إضافة وكيل",
+  "marketplace.app.addAgentNamed": "إضافة وكيل لـ {name}",
   "marketplace.app.connected": "متصل",
   "marketplace.app.attention": "يحتاج إلى انتباه",
   "marketplace.app.partialTitle": "{name} غير مكتمل",
@@ -330,7 +332,7 @@ export const messages = {
   "marketplace.plugin.figma.prompt.handoff": "سلّم ملف الدفع: اعرض الشاشات والمكونات والأنماط.",
   "marketplace.plugin.figma.prompt.audit": "دقّق هذا الملف بحثًا عن تباعد وألوان غير متسقة.",
   "marketplace.plugin.figma.prompt.assets": "استخرج أيقونات التسويق بدقة 2x لحزمة التطبيق.",
-  "marketplace.plugin.paper.tagline": "لوحة تصميم مبنية على HTML وCSS",
+  "marketplace.plugin.paper.tagline": "يستخدم Paper Desktop",
   "marketplace.plugin.paper.description":
     "يتيح Paper للوكلاء قراءة ملف التصميم المفتوح في Paper Desktop والكتابة فيه: فحص لوحات الرسم والتحديدات والأنماط المحسوبة وJSX والرموز المميزة، وإنشاء الإطارات والنصوص والأنماط أو تغييرها. ثبّت Paper Desktop، وافتحه مرة واحدة، وافتح ملفًا قبل البدء. يشغّل OpenBot واجهة Paper CLI التي يثبّتها Paper Desktop. لا يحتاج Paper إلى مفتاح. تغيّر أدوات الكتابة الملف المفتوح، لذا راجع كل عملية كتابة قبل الموافقة عليها.",
   "marketplace.plugin.paper.app":
@@ -338,6 +340,12 @@ export const messages = {
   "marketplace.plugin.paper.prompt.implement": "نفّذ إطار Paper المحدد في قاعدة الشيفرة هذه، وفق أعراف الشيفرة لدينا.",
   "marketplace.plugin.paper.prompt.codeToDesign": "استخدم الأنماط في هذا المستودع وصمّم صفحة إعدادات في Paper.",
   "marketplace.plugin.paper.prompt.tokens": "اعرض رموز التصميم في ملف Paper المفتوح وقارنها بسمتنا.",
+  "marketplace.plugin.paperCloud.tagline": "من دون Paper Desktop",
+  "marketplace.plugin.paperCloud.description":
+    "يتيح Paper للوكلاء قراءة ملفات تصميم Paper الخاصة بك والكتابة فيها: فحص لوحات الرسم والتحديدات والأنماط المحسوبة وJSX والرموز المميزة، وإنشاء الإطارات والنصوص والأنماط أو تغييرها. سجّل الدخول بحساب Paper. يتصل OpenBot بخادم Paper MCP البعيد، لذلك لا تحتاج إلى Paper Desktop، حتى عندما يعمل وكلاؤك على خادم. يصف Paper هذا الخادم بأنه وصول مبكر. تغيّر أدوات الكتابة ملفك، لذا راجع كل عملية كتابة قبل الموافقة عليها.",
+  "marketplace.plugin.paperCloud.app":
+    "يقرأ ملفات Paper الخاصة بك ويكتب فيها، عبر خادم Paper MCP البعيد. يسجّل كل مستخدم الدخول بحساب Paper الخاص به.",
+  "marketplace.plugin.paperCloud.prompt.tokens": "اعرض رموز التصميم في ملف Paper الخاص بي وقارنها بسمتنا.",
   "marketplace.plugin.higgsfield.tagline": "صور وفيديو وصوت بالذكاء الاصطناعي",
   "marketplace.plugin.higgsfield.description":
     "يتيح Higgsfield للوكلاء إنشاء الصور والفيديو والشخصيات والصوت بنماذج Higgsfield مثل Seedance وKling وVeo وMiniMax Hailuo، والتحقق من رصيد الأرصدة، وتصفح Asset Library. تُحفظ النتائج في Assets الخاصة بالمستخدم في Higgsfield. يسجّل كل مستخدم الدخول إلى حسابه في Higgsfield عبر المتصفح. كل عملية إنشاء تستهلك أرصدة ذلك الحساب بالسعر القياسي، حتى في الخطة غير المحدودة.",
@@ -474,7 +482,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "ماذا تقول ملاحظاتي عن القرارات في هذا المشروع؟",
   "marketplace.plugin.obsidian.prompt.save": "احفظ هذا القرار كملاحظة جديدة في خزنتي.",
   "marketplace.plugin.obsidian.prompt.log": "أضف ملخصًا لعمل اليوم إلى ملاحظة Work log.",
-  "marketplace.plugin.obsidian.hint.apiKey": "في Obsidian، افتح Settings > Local REST API وانسخ مفتاح API.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'في Obsidian، افتح الإعدادات > إضافات المجتمع > تصفّح، ثم ثبّت "Local REST API with MCP" من Adam Coddington وفعّلها. انسخ مفتاح API من إعدادات الإضافة.',
   "marketplace.plugin.resend.tagline": "البريد الإلكتروني للمعاملات",
   "marketplace.plugin.resend.description":
     "يتيح Resend للوكلاء إرسال رسائل البريد الإلكتروني للمعاملات والتحقق من التسليم عبر واجهة API واحدة. يُمرَّر مفتاح API من لوحة تحكم Resend إلى الخادم المحلي كمتغير بيئة واحد.",

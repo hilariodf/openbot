@@ -76,6 +76,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Le service de compte a accepté un autre hôte.",
   "error.remote.inviteIdentityChanged": "L’identité de l’hôte de l’invitation a changé pendant son acceptation.",
   "error.remote.localServerRemove": "Le serveur local ne peut pas être supprimé.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot ne peut pas placer les fichiers de ce serveur dans la corbeille. Fermez les programmes qui utilisent ces fichiers ou redémarrez l’ordinateur, puis réessayez.",
   "error.remote.desktopSetupHostUpdate":
     "Mettez à jour OpenBot sur l’hôte pour vérifier la configuration du bureau à distance.",
   "error.remote.desktopTestHostUpdate":
@@ -186,6 +188,8 @@ export const messages = {
   "error.remote.sessionNotActive": "La session distante n’est pas active.",
   "error.remote.accountSessionEnded": "La session du compte est terminée.",
   "error.remote.hostOffline": "L’hôte est hors ligne.",
+  "error.remote.ownerSignedOutHere":
+    "Ce serveur est sur cet ordinateur. Il ne fonctionne que lorsque le compte de son propriétaire est connecté à OpenBot ici. Connectez-vous avec le compte du propriétaire pour l’ouvrir.",
   "error.remote.sessionEnded": "La session distante est terminée.",
   "error.remote.ticketInvalidOrExpired": "Le ticket distant n’est pas valide ou a expiré.",
   "error.remote.signalInvalidMessage": "Signal a renvoyé un message non valide.",
@@ -230,6 +234,8 @@ export const messages = {
   "error.remote.hostRefused": "L’hôte a refusé la demande ({status}).",
   "error.remote.formUnavailable": "Ce formulaire n’est plus disponible.",
   "error.remote.hostedServerRemoval": "Utilisez « Facturation » pour supprimer un serveur hébergé.",
+  "error.remote.hostInUseElsewhere":
+    "Une autre copie d’OpenBot utilise ce serveur en ce moment. Quittez OpenBot sur l’autre ordinateur ou réessayez dans 10 minutes.",
   "error.remote.hostRemoved": "Le propriétaire a retiré ce serveur du compte.",
   "error.remote.ownerTransferSelf":
     "Vous êtes déjà propriétaire de ce serveur. Saisissez l'e-mail du nouveau propriétaire.",

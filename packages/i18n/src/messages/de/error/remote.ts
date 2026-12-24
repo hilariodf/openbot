@@ -74,6 +74,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Der Kontodienst hat einen anderen Host akzeptiert.",
   "error.remote.inviteIdentityChanged": "Die Identität des Einladungshosts wurde während der Annahme geändert.",
   "error.remote.localServerRemove": "Der lokale Server kann nicht entfernt werden.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot kann die Dateien dieses Servers nicht in den Papierkorb verschieben. Schließe die Programme, die diese Dateien verwenden, oder starte den Computer neu. Versuche es dann erneut.",
   "error.remote.desktopSetupHostUpdate":
     "Aktualisiere OpenBot auf dem Host, um die Remote-Desktop-Einrichtung zu prüfen.",
   "error.remote.desktopTestHostUpdate":
@@ -186,6 +188,8 @@ export const messages = {
   "error.remote.sessionNotActive": "Die entfernte Sitzung ist nicht aktiv.",
   "error.remote.accountSessionEnded": "Die Kontositzung wurde beendet.",
   "error.remote.hostOffline": "Der Host ist offline.",
+  "error.remote.ownerSignedOutHere":
+    "Dieser Server läuft auf diesem Computer. Er läuft nur, solange sein Inhaberkonto hier in OpenBot angemeldet ist. Melde dich mit dem Inhaberkonto an, um ihn zu öffnen.",
   "error.remote.sessionEnded": "Die entfernte Sitzung wurde beendet.",
   "error.remote.ticketInvalidOrExpired": "Das entfernte Ticket ist ungültig oder abgelaufen.",
   "error.remote.signalInvalidMessage": "Signal hat eine ungültige Nachricht zurückgegeben.",
@@ -233,6 +237,8 @@ export const messages = {
   "error.remote.hostRefused": "Der Host hat die Anfrage abgelehnt ({status}).",
   "error.remote.formUnavailable": "Dieses Formular ist nicht mehr verfügbar.",
   "error.remote.hostedServerRemoval": "Lösche einen gehosteten Server unter „Abrechnung“.",
+  "error.remote.hostInUseElsewhere":
+    "Eine andere Kopie von OpenBot verwendet diesen Server gerade. Beende OpenBot auf dem anderen Computer oder versuche es in 10 Minuten erneut.",
   "error.remote.hostRemoved": "Der Eigentümer hat diesen Server aus dem Konto entfernt.",
   "error.remote.ownerTransferSelf":
     "Dieser Server gehört bereits dir. Gib die E-Mail-Adresse des neuen Eigentümers ein.",

@@ -10,6 +10,7 @@ import {
   decodeContextCompactionSizeUpdate,
   decodeHostAgentLimit,
   decodeHostAgentMemoryLimit,
+  decodeHostAgentSkillLimit,
   decodeHostBrowsingMemory,
   decodeHostMemoryReview,
   decodeHostPersonality,
@@ -25,9 +26,12 @@ import {
   decodeMachineAlertSettings,
   decodePromptCacheTtlSetting,
   decodeProviderModelVisibility,
+  decodeRetentionPolicy,
+  decodeRetentionPreview,
   decodeServerAuditLog,
   decodeSetVoiceAudioInput,
   decodeVoiceAudioSetting,
+  FIXED_AGENT_SKILL_LIMIT,
   type HostAgentLimitInput,
   type HostPersonality,
   type HostSharedInstructions,
@@ -36,6 +40,7 @@ import {
   type HostUpdateStatus,
   type HostVoiceModelChange,
   hostAgentMemoryLimit,
+  hostAgentSkillLimit,
   hostBrowsingMemory,
   hostMemoryReview,
   hostRemoteChatContent,
@@ -61,6 +66,7 @@ import {
   parseProviderModelVisibilityChange,
   parseProviderModelVisibilityProvider,
   parseSignalHomeChoice,
+  type RetentionPolicy,
   type ServerAuditLog,
   type ServerAuditName,
   type ServerSummary,
@@ -75,6 +81,15 @@ import {
   AGENT_MEMORY_LIMIT_CAPABILITY,
   AGENT_MEMORY_LIMIT_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-memory-limit-v1";
+import {
+  AGENT_SKILL_LIMIT_CAPABILITY,
+  AGENT_SKILL_LIMIT_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-skill-limit-v1";
+import {
+  APP_STUDIO_SETTING_CAPABILITY,
+  APP_STUDIO_SETTING_ROUTES,
+  decodeAppStudioResponse,
+} from "@openbot/contracts/team-protocol/app-studio-setting-v1";
 import {
   BACKGROUND_COMPACTION_CAPABILITY,
   BACKGROUND_COMPACTION_ROUTES,
@@ -187,6 +202,7 @@ import {
   REMOTE_CHAT_CONTENT_CAPABILITY,
   REMOTE_CHAT_CONTENT_ROUTES,
 } from "@openbot/contracts/team-protocol/remote-chat-content-v1";
+import { RETENTION_CAPABILITY, RETENTION_ROUTES } from "@openbot/contracts/team-protocol/retention-v1";
 import { SERVER_AUDIT_CAPABILITY, SERVER_AUDIT_ROUTES } from "@openbot/contracts/team-protocol/server-audit-v1";
 import { SKILL_LEARNING_CAPABILITY, SKILL_LEARNING_ROUTES } from "@openbot/contracts/team-protocol/skill-learning-v1";
 import {
@@ -198,6 +214,8 @@ import { Effect, Result } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { type AgentAccessStore, agentAccessSnapshot } from "../agent-access-store";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
+import type { AgentSkillLimitPreferenceStore } from "../agent-skill-limit-preference-store";
+import type { AppStudioControl } from "../app-studio-preference-store";
 import type { BackgroundCompactionControl } from "../background-compaction-preference-store";
 import type { BrowsingMemoryPreferenceStore } from "../browsing-memory-preference-store";
 import type { CacheExpiryCompactionControl } from "../cache-expiry-compaction-preference-store";
@@ -221,6 +239,7 @@ import { acceptEmpty, decodeHostReleaseStatusFromHost, type ResponseDecoder } fr
 import type { RemoteRequestInit } from "../remote-server-client";
 import { predatesRemoteChatContent } from "../remote-server-summaries";
 import type { RemoteWorkflowError } from "../remote-service-effects";
+import type { RetentionSetting } from "../retention-policy-store";
 import type { ServerAuditStore } from "../server-audit-store";
 import { parseServerPersonality, type ServerPersonalityPreferenceStore } from "../server-personality-preference-store";
 import {
@@ -230,7 +249,12 @@ import {
 import { parseServerTimezone, type ServerTimezonePreferenceStore } from "../server-timezone-preference-store";
 import type { SkillLearningPreferenceStore } from "../skill-learning-preference-store";
 import type { VoiceAudioControl } from "../voice-audio-preference-store";
-import { parseAgentMemoryLimitPreference, parseHostUpdateSettings, parseMemoryReviewPreference } from "./app-inputs";
+import {
+  parseAgentMemoryLimitPreference,
+  parseAgentSkillLimitPreference,
+  parseHostUpdateSettings,
+  parseMemoryReviewPreference,
+} from "./app-inputs";
 import type { IpcGroupHandlers } from "./define-ipc-group";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import { parseHostIdentity } from "./server-inputs";
@@ -264,6 +288,8 @@ interface HostAdminIpcDependencies {
   serverPersonality: Pick<ServerPersonalityPreferenceStore, "get" | "set">;
   serverSharedInstructions: Pick<ServerSharedInstructionsPreferenceStore, "get" | "set">;
   agentMemoryLimit: AgentMemoryLimitSetting;
+  agentSkillLimit: AgentSkillLimitPreferenceStore;
+  retention: RetentionSetting;
   memoryReview: MemoryReviewPreferenceStore;
   skillLearning: SkillLearningPreferenceStore;
   browsingMemory: BrowsingMemoryPreferenceStore;
@@ -273,6 +299,7 @@ interface HostAdminIpcDependencies {
   claudeUserSetup: ClaudeUserSetupControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
   backgroundCompaction: BackgroundCompactionControl;
+  appStudio: AppStudioControl;
   promptSuggestions: PromptSuggestionsControl;
   voiceAudio: Pick<VoiceAudioControl, "read" | "set">;
   mediaApprovalCredits: MediaApprovalCreditsControl;
@@ -302,6 +329,8 @@ export function hostAdminIpcHandlers({
   serverPersonality,
   serverSharedInstructions,
   agentMemoryLimit,
+  agentSkillLimit,
+  retention,
   memoryReview,
   skillLearning,
   browsingMemory,
@@ -311,6 +340,7 @@ export function hostAdminIpcHandlers({
   claudeUserSetup,
   cacheExpiryCompaction,
   backgroundCompaction,
+  appStudio,
   promptSuggestions,
   voiceAudio,
   mediaApprovalCredits,
@@ -389,6 +419,19 @@ export function hostAdminIpcHandlers({
       throw new Error(sourceText("error.team.agentMemoryLimitUnsupported"));
     return runCauseEffect(remoteServers.request(serverId, route, decodeHostAgentMemoryLimit, { method: "POST", body }));
   }
+  function remoteSkillLimit(serverId: string, route: string, body: { limit?: number }) {
+    return runCauseEffect(remoteServers.request(serverId, route, decodeHostAgentSkillLimit, { method: "POST", body }));
+  }
+  function remoteRetention<T>(
+    serverId: string,
+    route: string,
+    decode: (value: unknown) => T,
+    body: Record<string, never> | RetentionPolicy,
+  ): Promise<T> {
+    if (!remoteServers.supportsCapability(serverId, RETENTION_CAPABILITY))
+      throw new Error(sourceText("error.team.retentionUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, route, decode, { method: "POST", body: { ...body } }));
+  }
   function remoteMemoryReview(serverId: string, route: string, body: { interval?: number }) {
     if (!remoteServers.supportsCapability(serverId, MEMORY_REVIEW_CAPABILITY))
       throw new Error(sourceText("error.team.memoryReviewUnsupported"));
@@ -447,6 +490,11 @@ export function hostAdminIpcHandlers({
     return runCauseEffect(
       remoteServers.request(serverId, route, decodeBackgroundCompactionResponse, { method: "POST", body }),
     );
+  }
+  function remoteAppStudio(serverId: string, route: string, body: { enabled?: boolean }) {
+    if (!remoteServers.supportsCapability(serverId, APP_STUDIO_SETTING_CAPABILITY))
+      throw new Error(sourceText("error.team.appStudioUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, route, decodeAppStudioResponse, { method: "POST", body }));
   }
   function remotePromptSuggestions(serverId: string, route: string, body: { enabled?: boolean }) {
     if (!remoteServers.supportsCapability(serverId, PROMPT_SUGGESTION_CAPABILITY))
@@ -729,6 +777,35 @@ export function hostAdminIpcHandlers({
           hostAgentMemoryLimit(await runCauseEffect(agentMemoryLimit.set(parseAgentMemoryLimitPreference({ limit })))),
         remote: (limit, serverId) => remoteMemoryLimit(serverId, AGENT_MEMORY_LIMIT_ROUTES.update, { limit }),
       }),
+      getAgentSkillLimit: scopedQueryHandler({
+        local: () => hostAgentSkillLimit(agentSkillLimit.get()),
+        remote: async (serverId) =>
+          remoteServers.supportsCapability(serverId, AGENT_SKILL_LIMIT_CAPABILITY)
+            ? remoteSkillLimit(serverId, AGENT_SKILL_LIMIT_ROUTES.settings, {})
+            : { limit: FIXED_AGENT_SKILL_LIMIT, choices: [] },
+      }),
+      setAgentSkillLimit: scopedHandler(parseAgentSkillLimitCount, {
+        local: async (limit) =>
+          hostAgentSkillLimit(await runCauseEffect(agentSkillLimit.set(parseAgentSkillLimitPreference({ limit })))),
+        remote: (limit, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, AGENT_SKILL_LIMIT_CAPABILITY))
+            throw new Error(sourceText("error.team.agentSkillLimitUnsupported"));
+          return remoteSkillLimit(serverId, AGENT_SKILL_LIMIT_ROUTES.update, { limit });
+        },
+      }),
+      getRetention: scopedQueryHandler({
+        local: () => retention.get(),
+        remote: (serverId) => remoteRetention(serverId, RETENTION_ROUTES.settings, decodeRetentionPolicy, {}),
+      }),
+      setRetention: scopedHandler(decodeRetentionPolicy, {
+        local: (policy) => runCauseEffect(retention.set(policy)),
+        remote: (policy, serverId) => remoteRetention(serverId, RETENTION_ROUTES.update, decodeRetentionPolicy, policy),
+      }),
+      previewRetention: scopedHandler(decodeRetentionPolicy, {
+        local: (policy) => runCauseEffect(retention.preview(policy)),
+        remote: (policy, serverId) =>
+          remoteRetention(serverId, RETENTION_ROUTES.preview, decodeRetentionPreview, policy),
+      }),
       getMemoryReview: scopedQueryHandler({
         local: () => hostMemoryReview(memoryReview.get()),
         remote: (serverId) => remoteMemoryReview(serverId, MEMORY_REVIEW_ROUTES.settings, {}),
@@ -814,6 +891,14 @@ export function hostAdminIpcHandlers({
         local: (enabled) => runCauseEffect(backgroundCompaction.set(enabled)),
         remote: (enabled, serverId) =>
           remoteBackgroundCompaction(serverId, BACKGROUND_COMPACTION_ROUTES.update, { enabled }),
+      }),
+      getAppStudio: scopedQueryHandler({
+        local: () => appStudio.get(),
+        remote: (serverId) => remoteAppStudio(serverId, APP_STUDIO_SETTING_ROUTES.settings, {}),
+      }),
+      setAppStudio: scopedHandler(parseAppStudio, {
+        local: (enabled) => runCauseEffect(appStudio.set(enabled)),
+        remote: (enabled, serverId) => remoteAppStudio(serverId, APP_STUDIO_SETTING_ROUTES.update, { enabled }),
       }),
       getPromptSuggestions: scopedQueryHandler({
         local: () => promptSuggestions.get(),
@@ -943,6 +1028,11 @@ function parseBackgroundCompaction(value: unknown): boolean {
   return value;
 }
 
+function parseAppStudio(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new Error("Invalid App Studio setting.");
+  return value;
+}
+
 function parsePromptSuggestions(value: unknown): boolean {
   if (typeof value !== "boolean") throw new Error("Invalid prompt suggestions setting.");
   return value;
@@ -989,6 +1079,12 @@ function parseProviderEnvironmentUpdate(value: unknown): ProviderEnvironmentUpda
 
 function parsePromptCacheTtl(value: unknown): PromptCacheTtl {
   if (!isPromptCacheTtl(value)) throw new Error("Prompt cache time is required.");
+  return value;
+}
+
+function parseAgentSkillLimitCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
+    throw new Error("Agent skill limit is required.");
   return value;
 }
 

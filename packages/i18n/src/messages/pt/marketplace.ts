@@ -90,6 +90,8 @@ export const messages = {
   "marketplace.app.reconnect": "Reconectar",
   "marketplace.app.connectNamed": "Conectar {name}",
   "marketplace.app.reconnectNamed": "Reconectar {name}",
+  "marketplace.app.addAgent": "Adicionar agente",
+  "marketplace.app.addAgentNamed": "Adicionar agente para {name}",
   "marketplace.app.connected": "Conectado",
   "marketplace.app.attention": "Requer atenção",
   "marketplace.app.partialTitle": "{name} não está completo",
@@ -322,7 +324,7 @@ export const messages = {
     "Faça o handoff do arquivo de checkout: liste telas, componentes e estilos.",
   "marketplace.plugin.figma.prompt.audit": "Audite este arquivo quanto a uso inconsistente de espaçamento e cores.",
   "marketplace.plugin.figma.prompt.assets": "Extraia os ícones de marketing em 2x para o pacote do app.",
-  "marketplace.plugin.paper.tagline": "Canvas de design construído em HTML e CSS",
+  "marketplace.plugin.paper.tagline": "Usa o Paper Desktop",
   "marketplace.plugin.paper.description":
     "O Paper permite que agentes leiam e escrevam o arquivo de design aberto no Paper Desktop: inspecionar artboards, seleções, estilos computados, JSX e tokens, e criar ou mudar frames, textos e estilos. Instale o Paper Desktop, abra-o uma vez e abra um arquivo antes de começar. O OpenBot inicia a CLI do Paper que o Paper Desktop instala. O Paper não precisa de chave. As ferramentas de escrita alteram o arquivo aberto, então revise cada escrita antes de aprová-la.",
   "marketplace.plugin.paper.app":
@@ -332,6 +334,13 @@ export const messages = {
   "marketplace.plugin.paper.prompt.codeToDesign":
     "Use os estilos deste repositório e desenhe uma página de configurações no Paper.",
   "marketplace.plugin.paper.prompt.tokens": "Liste os design tokens do arquivo Paper aberto e compare com nosso tema.",
+  "marketplace.plugin.paperCloud.tagline": "Sem o Paper Desktop",
+  "marketplace.plugin.paperCloud.description":
+    "O Paper permite que agentes leiam e escrevam seus arquivos de design do Paper: inspecionar artboards, seleções, estilos computados, JSX e tokens, e criar ou mudar frames, textos e estilos. Entre com sua conta do Paper. O OpenBot se conecta ao servidor MCP remoto do Paper, então você não precisa do Paper Desktop, também quando seus agentes rodam em um servidor. O Paper chama este servidor de acesso antecipado. As ferramentas de escrita alteram seu arquivo, então revise cada escrita antes de aprová-la.",
+  "marketplace.plugin.paperCloud.app":
+    "Lê e escreve seus arquivos do Paper, através do servidor MCP remoto do Paper. Cada usuário entra com a própria conta do Paper.",
+  "marketplace.plugin.paperCloud.prompt.tokens":
+    "Liste os design tokens do meu arquivo Paper e compare com nosso tema.",
   "marketplace.plugin.higgsfield.tagline": "Imagens, vídeos e áudio com IA",
   "marketplace.plugin.higgsfield.description":
     "O Higgsfield permite que agentes gerem imagens, vídeos, personagens e áudio com modelos do Higgsfield como Seedance, Kling, Veo e MiniMax Hailuo, consultem o saldo de créditos e naveguem pela Asset Library. Os resultados são salvos nos Assets do Higgsfield do usuário. Cada usuário entra na própria conta do Higgsfield pelo navegador. Cada geração usa créditos dessa conta na tarifa padrão, também em um plano ilimitado.",
@@ -480,7 +489,8 @@ export const messages = {
   "marketplace.plugin.obsidian.prompt.recall": "O que minhas notas dizem sobre as decisões deste projeto?",
   "marketplace.plugin.obsidian.prompt.save": "Salve esta decisão como uma nova nota no meu cofre.",
   "marketplace.plugin.obsidian.prompt.log": "Adicione um resumo do trabalho de hoje à minha nota Registro de trabalho.",
-  "marketplace.plugin.obsidian.hint.apiKey": "No Obsidian, abra Settings > Local REST API e copie a chave de API.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'No Obsidian, abra Configurações > Plugins da comunidade > Procurar e instale e ative "Local REST API with MCP", de Adam Coddington. Copie a chave de API nas configurações do plugin.',
   "marketplace.plugin.resend.tagline": "E-mail transacional",
   "marketplace.plugin.resend.description":
     "O Resend permite que agentes enviem e-mails transacionais e verifiquem a entrega por uma única API. Uma chave de API do painel do Resend é passada ao servidor local como uma variável de ambiente.",

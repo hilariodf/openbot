@@ -16,6 +16,7 @@ export const messages = {
   "extension.browser.shareTabs": "Udostępniaj karty przeglądarki",
   "extension.browser.shareTabsDescription":
     "Pozwól agentom widzieć tytuły otwartych kart i adresy stron bez parametrów zapytania oraz pytać przed użyciem karty.",
+  "extension.browser.action.select": "Wybierz opcję w {detail}",
   "extension.signIn.withApp": "Wyślij do moich aplikacji OpenBot",
   "extension.signIn.appDescription": "Wyślemy prośbę o logowanie do OpenBot na Twoim komputerze i telefonie.",
   "extension.signIn.email": "E-mail",
@@ -29,6 +30,8 @@ export const messages = {
   "extension.signIn.expiredTitle": "Prośba wygasła",
   "extension.signIn.expiredBody": "Nikt nie odpowiedział w ciągu 5 minut. Nikt się nie zalogował.",
   "extension.signIn.rateLimited": "Za dużo próśb o logowanie. Spróbuj ponownie za {minutes} min.",
+  "extension.signIn.appHint":
+    "Prośbę dostają tylko aplikacje OpenBot z wpisanym adresem e-mail. W OpenBot sprawdź adres w Ustawienia → Profil. Jeśli prośby o logowanie są tam wstrzymane, kliknij Włącz ponownie.",
   "extension.obsidian.open": "Otwórz czat",
   "extension.obsidian.ask": "Zapytaj o zaznaczony tekst",
   "extension.obsidian.service": "Adres URL usługi kont",

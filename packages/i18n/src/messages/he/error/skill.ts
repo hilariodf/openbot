@@ -3,9 +3,9 @@ import type { messages as source } from "../../en/error/skill";
 
 export const messages = {
   "error.skill.symlinks": "חבילות מיומנות אינן יכולות להכיל קישורים סמליים.",
-  "error.skill.expandedTooLarge": "המיומנות המורחבת חייבת להיות קטנה מ-10 MB.",
+  "error.skill.expandedTooLarge": "המיומנות המורחבת חייבת להיות קטנה מ-{limit} MB.",
   "error.skill.irregularEntry": "חבילות מיומנות יכולות להכיל רק קבצים ותיקיות רגילים.",
-  "error.skill.packageTooLarge": "חבילת המיומנות חייבת להיות קטנה מ-10 MB.",
+  "error.skill.packageTooLarge": "חבילת המיומנות חייבת להיות קטנה מ-{limit} MB.",
   "error.skill.missingSkillFile": "חבילת המיומנות חייבת להכיל SKILL.md בשורש שלה.",
   "error.skill.frontmatterMissing": "SKILL.md חייב להתחיל ב-YAML frontmatter.",
   "error.skill.metadataInvalid": "המטא-נתונים של SKILL.md אינם תקינים.",
@@ -30,6 +30,8 @@ export const messages = {
   "error.skill.removeModified": "במיומנות הזו יש שינויים מקומיים. יש לאשר את ההסרה כדי למחוק אותם.",
   "error.skill.notFound": "המיומנות לא נמצאה.",
   "error.skill.disableModified": "במיומנות הזו יש שינויים מקומיים. יש לשמור או ליישב את שני עותקי הספק לפני ההשבתה.",
+  "error.skill.disableDifferentChanges":
+    "המיומנות הזו שונתה בשתי דרכים שונות. יש לבקש מהסוכן לשמור רק גרסה אחת, ואז להשבית שוב את המיומנות.",
   "error.skill.disableNeedsRepair": "המיומנות הזו דורשת תיקון לפני שאפשר להשבית אותה.",
   "error.skill.enableNeedsRepair": "המיומנות הזו דורשת תיקון לפני שאפשר להפעיל אותה.",
   "error.skill.providerFolderOccupied":

@@ -16,6 +16,7 @@ export const messages = {
   "extension.browser.shareTabs": "Делиться вкладками браузера",
   "extension.browser.shareTabsDescription":
     "Разрешает агентам видеть заголовки открытых вкладок и адреса страниц без параметров запроса и спрашивать перед использованием вкладки.",
+  "extension.browser.action.select": "Выбрать вариант в {detail}",
   "extension.signIn.withApp": "Отправить в мои приложения OpenBot",
   "extension.signIn.appDescription": "Мы отправим запрос на вход в OpenBot на вашем компьютере и телефоне.",
   "extension.signIn.email": "Эл. почта",
@@ -29,6 +30,8 @@ export const messages = {
   "extension.signIn.expiredTitle": "Срок запроса истёк",
   "extension.signIn.expiredBody": "Никто не ответил за 5 минут. Никто не вошёл.",
   "extension.signIn.rateLimited": "Слишком много запросов на вход. Повторите через {minutes} мин.",
+  "extension.signIn.appHint":
+    "Запрос получают только приложения OpenBot с введённой почтой. В OpenBot проверьте почту в разделе Настройки → Профиль. Если запросы на вход там отложены, нажмите «Включить снова».",
   "extension.obsidian.open": "Открыть чат",
   "extension.obsidian.ask": "Спросить о выделенном тексте",
   "extension.obsidian.service": "URL сервиса учётных записей",

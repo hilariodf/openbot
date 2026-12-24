@@ -12,7 +12,7 @@ import {
   type ServerRecap,
   type UsageTokens,
 } from "@openbot/contracts/ipc";
-import { estimateUsageCost } from "../agent/usage-pricing";
+import { billedShareOfReportedCost, estimateUsageCost } from "../agent/usage-pricing";
 import { type DatabaseCore, supersedeAggregateEvents } from "./database-core";
 import { databaseRow, databaseRows, requiredNumberColumn, requiredStringColumn } from "./database-rows";
 import { readServerRecaps, type ServerRecapQuery } from "./server-recap";
@@ -41,6 +41,8 @@ export interface UsageSample {
   lastRequestInputTokens?: number | null;
   requestTokens?: readonly UsageTokens[] | null;
   previousTokens?: UsageTokens | null;
+  processTotals?: boolean;
+  restartedTotals?: boolean;
   costCounterId?: string;
   zeroCostUnpriced?: boolean;
   skipEmpty?: boolean;
@@ -89,6 +91,14 @@ function connectionId(db: DatabaseSync): number {
   return id;
 }
 
+function restartedBelow(saved: UsageTokens, earlier: UsageTokens): boolean {
+  return TOKEN_KEYS.some((key) => {
+    const now = earlier[key];
+    const before = saved[key];
+    return now !== null && before !== null && now < before;
+  });
+}
+
 export class AgentUsage {
   readonly #core: DatabaseCore;
   constructor(core: DatabaseCore) {
@@ -132,11 +142,19 @@ export class AgentUsage {
               .get(sample.agentId, digest),
           ) !== null;
         if (alreadyRecorded) return null;
-        const previous = databaseRow(
+        const checkpoint = databaseRow(
           db
             .prepare("SELECT tokens_json FROM agent_usage_checkpoints WHERE agent_id = ? AND counter_id = ?")
             .get(sample.agentId, sample.counterId),
         );
+        const saved = checkpoint
+          ? decodeUsageTokens(JSON.parse(requiredStringColumn(checkpoint, "tokens_json")))
+          : null;
+        const keepsCheckpoint =
+          saved !== null &&
+          !sample.restartedTotals &&
+          !(sample.processTotals && restartedBelow(saved, sample.previousTokens ?? tokens));
+        const previous = keepsCheckpoint ? checkpoint : null;
         const costCheckpoint = sample.costCounterId
           ? databaseRow(
               db
@@ -154,11 +172,7 @@ export class AgentUsage {
               ? previousCost
               : null
             : Math.max(sample.reportedCost, typeof previousCost === "number" ? previousCost : 0);
-        const before = previous
-          ? decodeUsageTokens(JSON.parse(requiredStringColumn(previous, "tokens_json")))
-          : sample.baseline
-            ? null
-            : (sample.previousTokens ?? null);
+        const before = keepsCheckpoint ? saved : sample.baseline ? null : (sample.previousTokens ?? null);
         const delta: UsageTokens = { ...tokens };
         for (const key of TOKEN_KEYS) {
           const current = tokens[key];
@@ -199,10 +213,6 @@ export class AgentUsage {
           (!sample.costCounterId && before && typeof previousCost !== "number")
             ? null
             : Math.max(0, sample.reportedCost - (typeof previousCost === "number" ? previousCost : 0));
-        const reported =
-          reportedDelta === null || (sample.zeroCostUnpriced && reportedDelta === 0)
-            ? null
-            : { cost: reportedDelta, basis: reportedCostBasis(sample.provider) };
         const turn = databaseRow(
           db
             .prepare("SELECT occurred_at FROM agent_usage_activity WHERE agent_id = ? AND activity_id = ?")
@@ -210,6 +220,13 @@ export class AgentUsage {
         );
         const occurredAt =
           sample.occurredAt ?? (turn ? requiredStringColumn(turn, "occurred_at") : new Date().toISOString());
+        const reported =
+          reportedDelta === null || (sample.zeroCostUnpriced && reportedDelta === 0)
+            ? null
+            : {
+                cost: reportedDelta * billedShareOfReportedCost(sample.provider, occurredAt),
+                basis: reportedCostBasis(sample.provider),
+              };
         const estimate =
           reported ??
           estimateUsageCost(
@@ -445,6 +462,8 @@ export function recordUsageMessage(
 function reportedCostBasis(provider: string) {
   if (provider === "opencode") return "OpenCode session cost report; API-equivalent rates, not subscription charges";
   if (provider === "grok") return "Grok CLI prompt cost report";
+  if (provider === "deepseek")
+    return "Pi session cost report; rates of Pi's model list, half outside DeepSeek's peak hours, not subscription charges";
   if (provider === "pi" || KEY_ONLY_PROVIDERS.some((id) => id === provider))
     return "Pi session cost report; rates of Pi's model list, not subscription charges";
   if (provider === "mistral")

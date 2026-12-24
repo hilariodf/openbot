@@ -89,6 +89,7 @@ export interface ServerSummary {
   logoUrl: string | null;
   appearance?: ServerAppearance | null;
   role: TeamRole | null;
+  memberId?: string;
   username?: string;
   active: boolean;
   memberLimit?: number;
@@ -174,6 +175,7 @@ export interface HostStatus {
   remoteDesktopActiveSessions: number;
   remoteDesktopMaxSessions: number;
   message: string | null;
+  formerMemberIds?: string[];
 }
 
 export interface ConfigureHostInput {

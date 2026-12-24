@@ -36,6 +36,7 @@ import { currentText } from "@openbot/ui/text";
 import { Effect } from "effect";
 import type { AgentTemplateInstallCalls } from "../agent-templates/agent-templates-port";
 import type { MarketplaceCalls } from "../settings/marketplace-calls";
+import { webAgentSkillLimit } from "./web-agent-settings";
 import { webMcpRelay } from "./web-mcp-relay";
 
 const HOST_SIGN_IN_POLL_MS = 1_000;
@@ -51,6 +52,7 @@ const noAgentInstall = () => currentText().t("webClient.error.agentInstallNotAll
 export function createWebMarketplaceCalls(
   accountFetch: typeof fetch,
   request: (serverId?: string) => TeamApiRequest,
+  supportsSkillLimit: () => boolean,
   hostSignIn?: WebHostSignIn,
 ): MarketplaceCalls {
   const catalog = createMarketplaceCatalog(accountFetch);
@@ -93,6 +95,7 @@ export function createWebMarketplaceCalls(
     },
     shareOrigin: agentTemplateShareOrigin(window.location.origin),
     agentSkills: (serverId) => ({
+      skillLimit: async () => webAgentSkillLimit(request(serverId), supportsSkillLimit()),
       listInstalled: async (agentId) =>
         runTeamEffect(listAgentSkills(request(serverId), agentId).pipe(Effect.mapError((error) => error.cause))),
       install: async (input) =>

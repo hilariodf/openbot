@@ -1,4 +1,5 @@
 import { stat } from "node:fs/promises";
+import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import {
   TELEGRAM_FILE_BYTES_LIMIT,
   TELEGRAM_TEXT_LIMIT,
@@ -24,7 +25,9 @@ import {
   type MessagingDriverOptions,
   type MessagingIngress,
   type MessagingPlaces,
+  type MessagingUploadSkip,
   type RecentMessages,
+  type SkippedUpload,
   type StatusReaction,
   TelegramCallError,
   type TelegramGateway,
@@ -42,6 +45,7 @@ import {
 const RATE_LIMIT_RETRIES = 3;
 const RATE_LIMIT_WAIT_LIMIT_S = 60;
 const RATE_LIMIT_NOTICE_S = 5;
+const TOO_LARGE: MessagingUploadSkip = { reason: "too_large", limitBytes: TELEGRAM_FILE_BYTES_LIMIT };
 
 const REACTIONS: Record<StatusReaction, string> = {
   received: "👀",
@@ -65,6 +69,7 @@ class TelegramAdapter implements MessagingAdapter {
   readonly #chatId: string;
   readonly #state: TelegramChatState;
   readonly #rateLimited: (retryAt: string) => void;
+  readonly #chatMoved: (migratedTo: string | null) => void;
 
   constructor(
     ingress: MessagingIngress,
@@ -78,6 +83,7 @@ class TelegramAdapter implements MessagingAdapter {
     this.#chatId = credentials.chatId;
     this.#state = state;
     this.#rateLimited = options.rateLimited;
+    this.#chatMoved = (migratedTo) => options.chatMoved?.(migratedTo);
   }
 
   identify(): Effect.Effect<ConnectionIdentity, MessagingAdapterError> {
@@ -183,12 +189,17 @@ class TelegramAdapter implements MessagingAdapter {
     return firstId;
   });
 
+  fileBytesLimit(): number {
+    return TELEGRAM_FILE_BYTES_LIMIT;
+  }
+
   readonly upload = Effect.fnUntraced(function* (
     this: TelegramAdapter,
     target: MessageTarget,
     files: MessagingAnswerFile[],
   ) {
     const skipped: string[] = [];
+    const skipReasons: SkippedUpload[] = [];
     let firstId: string | null = null;
     for (const file of files) {
       const sent = yield* Effect.result(
@@ -197,22 +208,28 @@ class TelegramAdapter implements MessagingAdapter {
             try: () => stat(file.path).then((info) => info.size),
             catch: (cause) => new MessagingAdapterError({ cause }),
           });
-          if (size === 0 || size > TELEGRAM_FILE_BYTES_LIMIT) return false;
+          if (size === 0) return { reason: "empty" } as const;
+          if (size > TELEGRAM_FILE_BYTES_LIMIT) return TOO_LARGE;
           const ticket = yield* this.#call("sendDocument", {
             chat_id: this.#chatNumber(target),
             file_name: file.name.slice(0, 255) || "file",
             ...telegramPlacement(target),
           });
           if (!ticket.uploadToken) return yield* new MessagingAdapterError({ cause: new Error("no_upload_token") });
-          const messageId = yield* this.#gateway.upload(ticket.uploadToken, file.path);
+          const messageId = yield* this.#gateway
+            .upload(ticket.uploadToken, file.path)
+            .pipe(Effect.tapError((failure) => this.#reportMove(failure)));
           if (target.replyThreadId !== null) this.#state.rememberThread(messageId, this.#replyThreadKey(target));
           firstId ??= String(messageId);
-          return true;
+          return null;
         }),
       );
-      if (Result.isFailure(sent) || !sent.success) skipped.push(file.name);
+      const skip = Result.isFailure(sent) ? uploadSkip(sent.failure.cause) : sent.success;
+      if (!skip) continue;
+      skipped.push(file.name);
+      skipReasons.push({ name: file.name, skip });
     }
-    return { skipped, firstId };
+    return { skipped, firstId, skipReasons };
   });
 
   rememberPost(target: MessageTarget, postId: string, text: string): void {
@@ -373,12 +390,20 @@ class TelegramAdapter implements MessagingAdapter {
     return Number(target.platformChannelId);
   }
 
+  #reportMove(failure: MessagingAdapterError): Effect.Effect<void> {
+    return Effect.sync(() => {
+      const error = failure.cause;
+      if (error instanceof TelegramCallError && error.knownRefusal === "chat_moved") this.#chatMoved(error.migratedTo);
+    });
+  }
+
   #call<M extends TelegramCallMethod>(
     method: M,
     params: TelegramCallParams[M],
     attempt = 0,
   ): Effect.Effect<TelegramCallResult, MessagingAdapterError> {
     return this.#gateway.call(this.#botId, method, params).pipe(
+      Effect.tapError((failure) => this.#reportMove(failure)),
       Effect.catch((failure) => {
         const error = failure.cause;
         if (!(error instanceof TelegramCallError) || error.errorCode !== 429 || attempt >= RATE_LIMIT_RETRIES)
@@ -389,6 +414,18 @@ class TelegramAdapter implements MessagingAdapter {
       }),
     );
   }
+}
+
+function uploadSkip(cause: unknown): MessagingUploadSkip {
+  if (cause instanceof TelegramCallError) {
+    if (cause.errorCode === 413 || cause.message.endsWith("file is too big")) return TOO_LARGE;
+    if (cause.errorCode === 503 && cause.message === "relay_unavailable") return { reason: "offline" };
+    if (cause.errorCode >= 500 || cause.message === "upload_failed") return { reason: "no_answer" };
+    if (cause.knownRefusal) return { reason: cause.knownRefusal };
+    return { reason: "refused", code: cause.code };
+  }
+  if (isDynamicRecord(cause) && isString(cause.syscall)) return { reason: "unreadable" };
+  return { reason: "no_answer" };
 }
 
 function notModified(failure: MessagingAdapterError): boolean {

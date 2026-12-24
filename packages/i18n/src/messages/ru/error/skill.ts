@@ -3,9 +3,9 @@ import type { messages as source } from "../../en/error/skill";
 
 export const messages = {
   "error.skill.symlinks": "В пакетах навыков не может быть символических ссылок.",
-  "error.skill.expandedTooLarge": "Распакованный навык должен занимать меньше 10 МБ.",
+  "error.skill.expandedTooLarge": "Распакованный навык должен занимать меньше {limit} МБ.",
   "error.skill.irregularEntry": "В пакетах навыков могут быть только обычные файлы и папки.",
-  "error.skill.packageTooLarge": "Пакет навыка должен занимать меньше 10 МБ.",
+  "error.skill.packageTooLarge": "Пакет навыка должен занимать меньше {limit} МБ.",
   "error.skill.missingSkillFile": "В корне пакета навыка должен быть файл SKILL.md.",
   "error.skill.frontmatterMissing": "SKILL.md должен начинаться с YAML-заголовка.",
   "error.skill.metadataInvalid": "Метаданные SKILL.md недопустимы.",
@@ -31,6 +31,8 @@ export const messages = {
   "error.skill.notFound": "Такого навыка нет.",
   "error.skill.disableModified":
     "В этом навыке есть локальные изменения. Прежде чем отключать его, сохраните или согласуйте обе копии у провайдеров.",
+  "error.skill.disableDifferentChanges":
+    "Этот навык изменён двумя разными способами. Попросите агента оставить только одну версию, затем снова отключите навык.",
   "error.skill.disableNeedsRepair": "Прежде чем отключить этот навык, его нужно восстановить.",
   "error.skill.enableNeedsRepair": "Прежде чем включить этот навык, его нужно восстановить.",
   "error.skill.providerFolderOccupied":

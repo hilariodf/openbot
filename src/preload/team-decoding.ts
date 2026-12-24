@@ -3,7 +3,6 @@ import { parseCustomServerPlan } from "@openbot/contracts/custom-server-plans";
 import {
   type DirectConversationPage,
   type DirectConversationReadState,
-  type DirectConversationSnapshot,
   type DirectMessage,
   type DirectThreadSummary,
   HOSTED_SERVER_START_STEPS,
@@ -118,6 +117,7 @@ export function decodeHostStatus(value: unknown): HostStatus {
     remoteDesktopActiveSessions: requiredNumber(status, "remoteDesktopActiveSessions"),
     remoteDesktopMaxSessions: requiredNumber(status, "remoteDesktopMaxSessions"),
     message: nullableString(status, "message"),
+    ...(Array.isArray(status.formerMemberIds) && { formerMemberIds: status.formerMemberIds.filter(isString) }),
   };
 }
 
@@ -176,17 +176,6 @@ export function decodeDirectThreads(value: unknown): DirectThreadSummary[] {
     unreadCount: requiredNumber(thread, "unreadCount"),
     updatedAt: requiredString(thread, "updatedAt"),
   }));
-}
-
-export function decodeDirectConversation(value: unknown): DirectConversationSnapshot {
-  const conversation = decodeRecord(value, "direct conversation");
-  return {
-    threadId: requiredString(conversation, "threadId"),
-    otherMemberId: requiredString(conversation, "otherMemberId"),
-    messages: decodeList(conversation.messages, "direct message list", directMessage),
-    revision: requiredNumber(conversation, "revision"),
-    ...optionalReadState(conversation),
-  };
 }
 
 export function decodeDirectConversationPage(value: unknown): DirectConversationPage {
@@ -300,6 +289,7 @@ function server(summary: DynamicRecord): ServerSummary {
     hidden,
     appearance,
     username,
+    memberId,
   } = summary;
   if (!isOneOf(SERVER_NOTIFICATION_LEVELS, notificationLevel)) throw new Error("Invalid notificationLevel.");
   if (!isOneOf(SERVER_KINDS, kind)) throw new Error("Invalid kind.");
@@ -327,6 +317,7 @@ function server(summary: DynamicRecord): ServerSummary {
   if (thisComputer !== undefined && thisComputer !== true) throw new Error("Invalid thisComputer.");
   if (hidden !== undefined && !isBoolean(hidden)) throw new Error("Invalid hidden.");
   if (username !== undefined && !isString(username)) throw new Error("Invalid username.");
+  if (memberId !== undefined && !isString(memberId)) throw new Error("Invalid memberId.");
   if (paymentRequired !== undefined && paymentRequired !== true) throw new Error("Invalid paymentRequired.");
   const plan = customPlan === undefined ? undefined : parseCustomServerPlan(customPlan);
   if (plan === null) throw new Error("Invalid customPlan.");
@@ -346,6 +337,7 @@ function server(summary: DynamicRecord): ServerSummary {
     logoUrl: nullableString(summary, "logoUrl"),
     ...(appearance === undefined ? {} : { appearance: serverAppearance(appearance) }),
     role: role === null ? null : teamRole(role),
+    ...(memberId === undefined ? {} : { memberId }),
     ...(username === undefined ? {} : { username }),
     active: requiredBoolean(summary, "active"),
     ...(compatibility === undefined

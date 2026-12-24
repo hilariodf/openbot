@@ -57,7 +57,7 @@ import { createAgentTasks, isAgentTaskEvent } from "../agent-tasks/agent-tasks-s
 import { createAgentThreadTabs } from "../agent-threads/agent-thread-tabs";
 import type { WebWorkspace } from "./web-client-context";
 
-export function withoutPreviewUrls(snapshot: ConversationSnapshot): ConversationSnapshot {
+export function withoutPreviewUrls<T extends ConversationSnapshot>(snapshot: T): T {
   return {
     ...snapshot,
     messages: snapshot.messages.map(withoutMessagePreviewUrls),

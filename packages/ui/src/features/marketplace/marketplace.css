@@ -749,6 +749,10 @@ body[data-skills-marketplace] :is(.integration-dialog-backdrop, .integration-wiz
   flex: none;
 }
 
+.marketplace-app-agents-note {
+  padding-inline: var(--openbot-space-1);
+}
+
 .marketplace-skill-agents-trigger {
   gap: var(--openbot-space-1-5);
 }

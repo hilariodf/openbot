@@ -77,6 +77,8 @@ export const messages = {
   "error.remote.inviteIdentityChanged":
     "A identidade do computador anfitrião do convite mudou enquanto ele era aceito.",
   "error.remote.localServerRemove": "Não é possível remover o servidor local.",
+  "error.remote.localServerTrashFailed":
+    "O OpenBot não consegue mover os arquivos deste servidor para a lixeira. Feche os programas que usam esses arquivos ou reinicie o computador e tente novamente.",
   "error.remote.desktopSetupHostUpdate":
     "Atualize o OpenBot no anfitrião para verificar a configuração da área de trabalho remota.",
   "error.remote.desktopTestHostUpdate":
@@ -190,6 +192,8 @@ export const messages = {
   "error.remote.sessionNotActive": "A sessão remota está inativa.",
   "error.remote.accountSessionEnded": "A sessão da conta foi encerrada.",
   "error.remote.hostOffline": "O computador anfitrião está offline.",
+  "error.remote.ownerSignedOutHere":
+    "Este servidor está neste computador. Ele só funciona enquanto a conta do proprietário está conectada ao OpenBot aqui. Entre com a conta do proprietário para abri-lo.",
   "error.remote.sessionEnded": "A sessão remota foi encerrada.",
   "error.remote.ticketInvalidOrExpired": "O ticket remoto é inválido ou expirou.",
   "error.remote.signalInvalidMessage": "O Signal devolveu uma mensagem inválida.",
@@ -237,6 +241,8 @@ export const messages = {
   "error.remote.hostRefused": "O computador anfitrião recusou a solicitação ({status}).",
   "error.remote.formUnavailable": "Este formulário não está mais disponível.",
   "error.remote.hostedServerRemoval": "Use a seção Cobrança para excluir um servidor hospedado.",
+  "error.remote.hostInUseElsewhere":
+    "Outra cópia do OpenBot está usando este servidor agora. Feche o OpenBot no outro computador ou tente novamente em 10 minutos.",
   "error.remote.hostRemoved": "O proprietário removeu este servidor da conta.",
   "error.remote.ownerTransferSelf": "Você já é o proprietário deste servidor. Digite o e-mail do novo proprietário.",
   "error.remote.ownerTransferHosted": "Um servidor hospedado pela OpenBot não pode mudar de proprietário.",

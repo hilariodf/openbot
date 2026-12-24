@@ -16,6 +16,7 @@ export const messages = {
   "extension.browser.shareTabs": "Condividi le schede del browser",
   "extension.browser.shareTabsDescription":
     "Consenti agli agenti di vedere titoli e indirizzi delle schede aperte senza parametri di query e di chiedere prima di usare una scheda.",
+  "extension.browser.action.select": "Scegli un’opzione in {detail}",
   "extension.signIn.withApp": "Invia alle mie app OpenBot",
   "extension.signIn.appDescription": "Inviamo una richiesta di accesso a OpenBot sul tuo computer e sul tuo telefono.",
   "extension.signIn.email": "Email",
@@ -29,6 +30,8 @@ export const messages = {
   "extension.signIn.expiredTitle": "Richiesta scaduta",
   "extension.signIn.expiredBody": "Nessuno ha risposto entro 5 minuti. Nessuno ha eseguito l’accesso.",
   "extension.signIn.rateLimited": "Troppe richieste di accesso. Riprova tra {minutes} min.",
+  "extension.signIn.appHint":
+    "Solo le app OpenBot con l’email che hai inserito ricevono la richiesta. In OpenBot, controlla l’email in Impostazioni → Profilo. Se lì le richieste di accesso sono sospese, fai clic su Riattiva.",
   "extension.obsidian.open": "Apri chat",
   "extension.obsidian.ask": "Fai una domanda sul testo selezionato",
   "extension.obsidian.service": "URL del servizio account",

@@ -132,6 +132,7 @@ export const messages = defineMessages("extension", {
   "extension.browser.action.screenshot": "Take a screenshot of the page",
   "extension.browser.action.click": "Click {detail}",
   "extension.browser.action.type": "Type into {detail}",
+  "extension.browser.action.select": "Choose an option in {detail}",
   "extension.browser.action.press": "Press {detail}",
   "extension.browser.action.scroll": "Scroll the page",
   "extension.browser.action.waitFor": "Wait for the page",
@@ -158,6 +159,8 @@ export const messages = defineMessages("extension", {
   "extension.signIn.expiredTitle": "Request expired",
   "extension.signIn.expiredBody": "Nobody answered in 5 minutes. Nobody signed in.",
   "extension.signIn.rateLimited": "Too many sign-in requests. Try again in {minutes} min.",
+  "extension.signIn.appHint":
+    "Only the OpenBot apps that use the email that you typed get the request. In OpenBot, check the email in Settings → Profile. If sign-in requests are snoozed there, click Turn back on.",
   "extension.obsidian.open": "Open chat",
   "extension.obsidian.ask": "Ask about selected text",
   "extension.obsidian.service": "Account service URL",

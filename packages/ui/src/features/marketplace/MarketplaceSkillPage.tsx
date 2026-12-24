@@ -28,7 +28,7 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import { IntegrationPage, type IntegrationStatus } from "../settings/IntegrationLayout";
 import { AddToAgents, type DialogSkill } from "./MarketplaceAgentsDialog";
 import { useInstalls } from "./MarketplaceCards";
-import { CopyListingLink, DetailState, SkillIcon, TryCard } from "./MarketplaceParts";
+import { CopyListingLink, DetailState, InformationSection, SkillIcon, TryCard } from "./MarketplaceParts";
 import { LibraryDangerZone, libraryEntry } from "./MarketplaceSkillLibrary";
 import { VerifiedMark } from "./MarketplaceSkills";
 import { GithubTrustNote, githubOrigin } from "./marketplace-github";
@@ -221,35 +221,7 @@ function SkillInformation(props: { skill: MarketplaceSkillSummary }) {
     updated(),
     { label: t("marketplace.properties.installs"), value: installs(props.skill.installs) },
   ];
-  return (
-    <SettingsSection title={t("plugin.section.information")}>
-      <ItemGroup class="settings-modal-card">
-        <div class="integration-card-body">
-          <Text as="p" variant="body-sm">
-            {props.skill.description}
-          </Text>
-          <dl class="marketplace-props marketplace-info">
-            <For each={facts()} keyed={(fact) => fact.label}>
-              {(fact) => (
-                <>
-                  <dt>
-                    <Text as="span" variant="caption" tone="muted">
-                      {fact().label}
-                    </Text>
-                  </dt>
-                  <dd>
-                    <Text as="span" variant="body-sm">
-                      {fact().value}
-                    </Text>
-                  </dd>
-                </>
-              )}
-            </For>
-          </dl>
-        </div>
-      </ItemGroup>
-    </SettingsSection>
-  );
+  return <InformationSection description={props.skill.description} facts={facts()} />;
 }
 
 export function MarketplaceSkillPage(props: { scope: MarketplaceScope; listing: MarketplaceSkillSummary }) {
@@ -431,12 +403,17 @@ export function MarketplaceLocalSkillPage(props: { scope: MarketplaceScope; skil
         {(skill) => (
           <IntegrationPage
             class="marketplace-skill-page"
-            logo={<SkillIcon url={null} />}
+            logo={<SkillIcon url={library()?.iconUrl} />}
             name={skill().name}
             status={status(props.skillId).status}
             statusLabel={status(props.skillId).label}
             subtitle={skill().subtitle}
-            actions={<AddToAgents model={model()} skill={{ id: props.skillId, name: skill().name }} />}
+            actions={
+              <AddToAgents
+                model={model()}
+                skill={{ id: props.skillId, name: skill().name, iconUrl: library()?.iconUrl }}
+              />
+            }
           >
             <SkillAgents
               model={model()}

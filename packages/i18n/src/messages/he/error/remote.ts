@@ -72,6 +72,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "שירות החשבונות אישר מארח אחר.",
   "error.remote.inviteIdentityChanged": "זהות מארח ההזמנה השתנתה בזמן אישור ההזמנה.",
   "error.remote.localServerRemove": "אי אפשר להסיר את השרת המקומי.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot לא יכול להעביר את הקבצים של השרת הזה לפח. סגור את התוכניות שמשתמשות בקבצים האלה, או הפעל מחדש את המחשב, ואז נסה שוב.",
   "error.remote.desktopSetupHostUpdate": "יש לעדכן את OpenBot במארח כדי לבדוק את הגדרת שולחן העבודה המרוחק.",
   "error.remote.desktopTestHostUpdate": "יש לעדכן את OpenBot במארח כדי לבדוק את הגדרת שולחן העבודה המרוחק.",
   "error.remote.viewerProxyUnavailable": "שרת הביניים המקומי של מציג שולחן העבודה המרוחק אינו זמין.",
@@ -176,6 +178,8 @@ export const messages = {
   "error.remote.sessionNotActive": "הסשן המרוחק אינו פעיל.",
   "error.remote.accountSessionEnded": "סשן החשבון הסתיים.",
   "error.remote.hostOffline": "המארח אינו מקוון.",
+  "error.remote.ownerSignedOutHere":
+    "השרת הזה נמצא במחשב הזה. הוא פועל רק כשחשבון הבעלים שלו מחובר כאן ל-OpenBot. התחבר עם חשבון הבעלים כדי לפתוח אותו.",
   "error.remote.sessionEnded": "הסשן המרוחק הסתיים.",
   "error.remote.ticketInvalidOrExpired": "הכרטיס המרוחק אינו תקין או שפג תוקפו.",
   "error.remote.signalInvalidMessage": "Signal החזיר הודעה לא תקינה.",
@@ -216,6 +220,8 @@ export const messages = {
   "error.remote.hostRefused": "המארח דחה את הבקשה ({status}).",
   "error.remote.formUnavailable": "הטופס הזה כבר לא זמין.",
   "error.remote.hostedServerRemoval": "יש להשתמש בחיוב כדי למחוק שרת מתארח.",
+  "error.remote.hostInUseElsewhere":
+    "עותק אחר של OpenBot משתמש כעת בשרת הזה. סגור את OpenBot במחשב השני, או נסה שוב בעוד 10 דקות.",
   "error.remote.hostRemoved": "הבעלים הסיר את השרת הזה מהחשבון.",
   "error.remote.ownerTransferSelf": "השרת הזה כבר בבעלותך. הזן את כתובת האימייל של הבעלים החדש.",
   "error.remote.ownerTransferHosted": "שרת ש-OpenBot מארחת לא יכול להחליף בעלים.",

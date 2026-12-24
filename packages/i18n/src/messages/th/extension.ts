@@ -126,6 +126,7 @@ export const messages = {
   "extension.browser.action.screenshot": "จับภาพหน้าจอของหน้าเว็บ",
   "extension.browser.action.click": "คลิก {detail}",
   "extension.browser.action.type": "พิมพ์ใน {detail}",
+  "extension.browser.action.select": "เลือกตัวเลือกใน {detail}",
   "extension.browser.action.press": "กด {detail}",
   "extension.browser.action.scroll": "เลื่อนหน้าเว็บ",
   "extension.browser.action.waitFor": "รอหน้าเว็บ",
@@ -151,6 +152,8 @@ export const messages = {
   "extension.signIn.expiredTitle": "คำขอหมดอายุ",
   "extension.signIn.expiredBody": "ไม่มีใครตอบภายใน 5 นาที ไม่มีใครลงชื่อเข้าใช้",
   "extension.signIn.rateLimited": "คำขอลงชื่อเข้าใช้มากเกินไป ลองอีกครั้งใน {minutes} นาที",
+  "extension.signIn.appHint":
+    "เฉพาะแอป OpenBot ที่ใช้อีเมลที่คุณพิมพ์เท่านั้นที่จะได้รับคำขอ ใน OpenBot ให้ตรวจสอบอีเมลที่ การตั้งค่า → โปรไฟล์ หากคำขอลงชื่อเข้าใช้ถูกหยุดชั่วคราวไว้ที่นั่น ให้คลิก เปิดอีกครั้ง",
   "extension.obsidian.open": "เปิดแชต",
   "extension.obsidian.ask": "ถามเกี่ยวกับข้อความที่เลือก",
   "extension.obsidian.service": "URL ของบริการบัญชี",

@@ -123,8 +123,8 @@ export class AgentMemoryStore extends MemoryStore {
     return memory && { ...memory, agentId };
   }
 
-  override createManual(agentId: string, text: string): AgentMemory {
-    return { ...super.createManual(agentId, text), agentId };
+  override createManual(agentId: string, text: string, site?: string): AgentMemory {
+    return { ...super.createManual(agentId, text, site), agentId };
   }
 
   override duplicate(sourceAgentId: string, targetAgentId: string): AgentMemory[] {
@@ -458,6 +458,24 @@ export class AgentMemoryStore extends MemoryStore {
   initializeSelection(agentId: string): void {
     this.withMemoryTransaction(() => {
       initializeAgentMemorySelection(this.database.connection, agentId);
+      this.#assertBudget(agentId);
+    });
+  }
+
+  restoreSelection(agentId: string, selections: readonly Omit<AgentMemorySelection, "revision">[]): void {
+    this.withMemoryTransaction(() => {
+      const restore = this.database.connection.prepare(
+        `INSERT INTO agent_memory_selections(memory_id, inclusion, user_controlled) VALUES (?, ?, ?)
+         ON CONFLICT(memory_id) DO UPDATE SET inclusion = excluded.inclusion,
+           user_controlled = excluded.user_controlled, revision = revision + 1`,
+      );
+      for (const selection of selections)
+        restore.run(selection.memoryId, selection.inclusion, Number(selection.userControlled));
+      initializeAgentMemorySelection(
+        this.database.connection,
+        agentId,
+        new Set(selections.map((selection) => selection.memoryId)),
+      );
       this.#assertBudget(agentId);
     });
   }
