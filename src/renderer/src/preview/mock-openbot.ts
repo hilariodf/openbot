@@ -4848,6 +4848,30 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onDownloadProgress: () => () => undefined,
     },
     remoteDesktop: mockTeam.remoteDesktop,
+    actionPolicy: {
+      list: async () => clone({ rules: [], mcpToolApprovals: [] }),
+      upsertRule: async (input) =>
+        clone({
+          id: input.id ?? `rule-${Date.now()}`,
+          scope: input.scope,
+          targetId: input.scope === "server" ? null : input.targetId,
+          category: input.category,
+          pattern: input.pattern,
+          decision: input.decision,
+          requireReviewStage: input.requireReviewStage,
+          updatedAt: new Date().toISOString(),
+        }),
+      deleteRule: async () => clone({ deleted: true }),
+      reviewMcpTool: async (input) =>
+        clone({
+          serverId: input.serverId,
+          toolName: input.toolName,
+          schemaHash: input.schemaHash,
+          status: input.decision,
+          reviewedBy: "preview-owner",
+          updatedAt: new Date().toISOString(),
+        }),
+    },
   };
 
   return {

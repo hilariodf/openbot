@@ -48,6 +48,14 @@ import type {
   AcpRegistryInstallInput,
   AcpRegistryOperation,
 } from "./ipc-acp-registry";
+import type {
+  ActionPolicyRule,
+  ActionPolicySnapshot,
+  DeleteActionPolicyRuleInput,
+  McpToolApproval,
+  ReviewMcpToolInput,
+  UpsertActionPolicyRuleInput,
+} from "./ipc-action-policy";
 import type { AgentAccessChange, AgentAccessSnapshot } from "./ipc-agent-access";
 import type {
   AddedAgent,
@@ -2586,6 +2594,13 @@ export const IPC_ENDPOINTS = {
     disconnect: request<string, void>()("remote-desktop:disconnect"),
     event: event<RemoteDesktopSession[]>()("remote-desktop:event"),
   },
+
+  actionPolicy: {
+    list: scopedQuery<ActionPolicySnapshot>()("action-policy:list"),
+    upsertRule: scopedRequest<UpsertActionPolicyRuleInput, ActionPolicyRule>()("action-policy:upsert-rule"),
+    deleteRule: scopedRequest<DeleteActionPolicyRuleInput, { deleted: boolean }>()("action-policy:delete-rule"),
+    reviewMcpTool: scopedRequest<ReviewMcpToolInput, McpToolApproval>()("action-policy:review-mcp-tool"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2663,6 +2678,7 @@ export const IPC_GROUP_PATHS = {
   host: "host",
   events: "events",
   remoteDesktop: "remoteDesktop",
+  actionPolicy: "actionPolicy",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

@@ -8,6 +8,8 @@ import { ATTACHMENT_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits
 import {
   type AgentIpcRequest,
   type AttachmentImportEvent,
+  decodeActionPolicyRule,
+  decodeActionPolicySnapshot,
   decodeAddedAgent,
   decodeAgentAccessSnapshot,
   decodeAgentAdminSettings,
@@ -85,6 +87,7 @@ import {
   decodeMcpSignInRelayPage,
   decodeMcpSignInStates,
   decodeMcpTestResult,
+  decodeMcpToolApproval,
   decodeMediaApprovalCreditsSetting,
   decodeMediaApprovalRead,
   decodeOptionalBrowserComputerSharing,
@@ -2102,6 +2105,17 @@ const openbotApi: OpenBotDesktopApi = {
     selectDisplay: decodeVoid,
     disconnect: decodeVoid,
     event: decodeRemoteDesktopSessions,
+  }),
+  actionPolicy: bridgeGroup(IPC_ENDPOINTS.actionPolicy, {
+    list: decodeActionPolicySnapshot,
+    upsertRule: decodeActionPolicyRule,
+    deleteRule: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("deleted" in value) || typeof value.deleted !== "boolean") {
+        throw new Error("Invalid delete action policy response.");
+      }
+      return { deleted: value.deleted };
+    },
+    reviewMcpTool: decodeMcpToolApproval,
   }),
 };
 

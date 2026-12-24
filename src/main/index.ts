@@ -84,6 +84,7 @@ import { hostedDiskRestoreProbe, takeHostedServerEnvironment } from "./hosted-se
 import { takeHostingDeveloperKey } from "./hosted-server-service";
 import { accountIpcHandlers } from "./ipc/account-handlers";
 import { acpRegistryIpcHandlers } from "./ipc/acp-registry-handlers";
+import { actionPolicyIpcHandlers } from "./ipc/action-policy-handlers";
 import { agentAdminIpcHandlers } from "./ipc/agent-admin-handlers";
 import { agentDockIpcHandlers } from "./ipc/agent-dock-handlers";
 import { agentFolderIpcHandlers } from "./ipc/agent-folder-handlers";
@@ -911,6 +912,7 @@ function registerIpcHandlers({
   mcpAccess,
   openbotMcp,
   serverAudit,
+  actionPolicy,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1281,6 +1283,11 @@ function registerIpcHandlers({
           : undefined;
         return owner ? memberAuditName(owner) : null;
       },
+    }),
+    ...actionPolicyIpcHandlers({
+      actionPolicy,
+      remoteServers,
+      localActorId: () => teamStore.getOwnerMemberId() ?? "local-owner",
     }),
     ...providerAdminIpcHandlers({
       service,

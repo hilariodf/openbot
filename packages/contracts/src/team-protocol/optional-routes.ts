@@ -1,4 +1,5 @@
 import { ACP_REGISTRY_CODECS } from "./acp-registry-v1";
+import { ACTION_POLICY_CODECS } from "./action-policy-v1";
 import type { OptionalRouteCodec } from "./admin-wire";
 import { AGENT_ACCESS_CODECS } from "./agent-access-v1";
 import { AGENT_ACTIVE_QUEUES_CODECS } from "./agent-active-queues-v1";
@@ -526,6 +527,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...ROUTINE_CALENDAR_PAGE_CODECS,
   ...ROUTINE_CALENDAR_WORKFLOWS_CODECS,
   ...AGENT_BACKGROUND_WORK_STOP_CODECS,
+  ...ACTION_POLICY_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

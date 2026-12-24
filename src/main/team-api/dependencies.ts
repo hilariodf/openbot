@@ -840,6 +840,7 @@ export type TeamApiServerAudit = Pick<ServerAuditStore, "read">;
 export interface TeamApiOptions {
   onMemberUse?: ((memberId: string, client: TeamClientUseKind | undefined) => void) | undefined;
   onClientMessage?: ((client: TeamClientUseKind) => void) | undefined;
+  actionPolicy?: import("../../backend/agent/action-policy-engine").ActionPolicyEngine | undefined;
   events?: HostEventsApi | undefined;
   channels?: ChannelService | undefined;
   openbotMcp?: TeamApiOpenBotMcp | undefined;

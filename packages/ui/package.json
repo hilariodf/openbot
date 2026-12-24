@@ -318,6 +318,7 @@
     "./features/servers/google-apps-usage.css": "./src/features/servers/google-apps-usage.css",
     "./features/servers/ServerAuditLog": "./src/features/servers/ServerAuditLog.tsx",
     "./features/servers/server-audit-log.css": "./src/features/servers/server-audit-log.css",
+    "./features/settings/ActionPolicyPanel": "./src/features/settings/ActionPolicyPanel.tsx",
     "./features/settings/AgentSelect": "./src/features/settings/AgentSelect.tsx",
     "./features/settings/AgentVoiceSelect": "./src/features/settings/AgentVoiceSelect.tsx",
     "./features/settings/GitHubConnectorPanel": "./src/features/settings/GitHubConnectorPanel.tsx",

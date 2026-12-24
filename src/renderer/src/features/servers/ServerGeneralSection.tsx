@@ -27,6 +27,7 @@ import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createStore, Show, snapshot } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { ServerActionPolicySection } from "./ServerActionPolicySection";
 import { ServerComputerAccessSetting } from "./ServerComputerAccessSetting";
 import { ServerRemoteChatContentSetting } from "./ServerRemoteChatContentSetting";
 import { ServerSignalHomeSetting } from "./ServerSignalHomeSetting";
@@ -554,6 +555,7 @@ export function createServerGeneralSection(host: ServerSettingsSectionHost): Ser
             </ItemGroup>
           </SettingsSection>
         </Show>
+        <ServerActionPolicySection server={props.server} active={props.open} menuMount={menuMount()} />
         <Show when={canLeave()}>
           <SettingsSection title={t("server.settings.leaveTitle")}>
             <ItemGroup class="settings-modal-card">

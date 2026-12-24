@@ -263,6 +263,7 @@ import {
   Semaphore,
 } from "effect";
 import { PARTIAL_LIST_RECHECK_MS } from "./acp-flavor";
+import type { ActionPolicyEvaluator } from "./agent/action-policy-engine";
 import type { AgentFolderGrants } from "./agent/agent-folders-tool";
 import { AgentMemories } from "./agent/agent-memories";
 import { refreshRenamedAgentPreviews } from "./agent/agent-previews";
@@ -543,7 +544,7 @@ import {
 } from "./mailbox-store";
 import { toMcpOperationError } from "./mcp-effects";
 import type { McpSignInAddressOutcome, McpSignInOpener } from "./mcp-oauth-provider";
-import { McpServerStore } from "./mcp-server-store";
+import { McpServerStore, type McpToolCatalogReconciler } from "./mcp-server-store";
 import type { MessageDeleteAccess, MessageDeleteRefused } from "./message-delete";
 import type { MessagePinRefused } from "./message-pins";
 import { isAnswer, MessagingThreads, toMessagingThreadFailed } from "./messaging/messaging-threads";
@@ -735,6 +736,7 @@ export interface AgentServiceOptions {
   workflowTools?: () => WorkflowTools;
   webhookRoutines?: () => WebhookRoutineWriter;
   approvalAutomation?: ApprovalAutomationPolicy | undefined;
+  actionPolicy?: (ActionPolicyEvaluator & McpToolCatalogReconciler) | undefined;
   busyMessageMode?: () => BusyMessageMode;
   responseStyle?: () => ResponseStyle;
   sharedInstructions?: () => HostSharedInstructions;
@@ -1091,6 +1093,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       hostTurnLimits,
       busyMessageMode = () => DEFAULT_BUSY_MESSAGE_MODE,
       approvalAutomation,
+      actionPolicy,
     } = options;
     this.#developmentDefaults = developmentDefaults;
     this.#computerUseMcpServer = computerUseMcpServer;
@@ -1101,8 +1104,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#routineFlowTools = routineFlowTools;
     this.#workflowTools = workflowTools;
     this.#store = store;
+    const mcpServerStore = new McpServerStore(store.database);
+    if (actionPolicy) mcpServerStore.setToolCatalogReconciler(actionPolicy);
     this.#mcp = new McpGateway({
-      servers: new McpServerStore(store.database),
+      servers: mcpServerStore,
       credentials,
       computerUseMcpServer,
       githubConnector,
@@ -1901,6 +1906,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       hostedSites: this.#hostedSites,
       routines: this.#routines,
       ...(approvalAutomation === undefined ? {} : { approvalAutomation }),
+      ...(actionPolicy === undefined ? {} : { actionPolicy }),
       workspaceSandboxed: (agentId) => {
         const agent = store.get(agentId);
         return agent !== undefined && workspaceAccessEnforced(agent);

@@ -93,6 +93,8 @@ import {
   systemPreferences,
   webContents,
 } from "electron";
+import { ActionPolicyStore } from "../backend/action-policy-store";
+import { ActionPolicyEngine } from "../backend/agent/action-policy-engine";
 import { toAgentRemovalFailed } from "../backend/agent/agent-removal";
 import { pasteCodeLoginSupported } from "../backend/agent/cli-code-login";
 import { toHostedSiteOperationFailed } from "../backend/agent/hosted-site-coordinator";
@@ -959,6 +961,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   mcpAccess: McpAccessControl;
   openbotMcp: OpenBotMcpServer;
   serverAudit: ServerAuditStore;
+  actionPolicy: import("../backend/agent/action-policy-engine").ActionPolicyEngine;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2087,6 +2090,7 @@ export async function createApplicationServices({
   const sidebarPins = new SidebarPinStore(join(app.getPath("userData"), SIDEBAR_PINS_FILE));
   const skillLearning = new SkillLearningPreferenceStore(join(app.getPath("userData"), SKILL_LEARNING_PREFERENCE_FILE));
   const serverAudit = new ServerAuditStore(join(workspaceData, SERVER_AUDIT_FILE));
+  const actionPolicy = new ActionPolicyEngine(new ActionPolicyStore(store.database));
   const agentAccess = new AgentAccessStore(join(workspaceData, AGENT_ACCESS_FILE), {
     audit: (serverId, before, after, actor) =>
       serverAudit.recordAgentAccess(serverId, actor, before, after, () =>
@@ -3097,6 +3101,7 @@ export async function createApplicationServices({
     workflowTools: () => workflowRuntime,
     webhookRoutines: () => agentWebhookRoutineWriter(events),
     approvalAutomation,
+    actionPolicy,
     busyMessageMode: () => busyMessageMode.get().mode,
     agentMemoryLimit: () => agentMemoryLimit.get().limit,
     retention: {
@@ -4540,6 +4545,7 @@ export async function createApplicationServices({
   const geminiLive = geminiLiveHost(service, geminiLiveKeys);
   const host = new HostService({
     defaultServerDeleted,
+    actionPolicy,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
     onMemberUse: (memberId, client) => {
@@ -6206,6 +6212,7 @@ export async function createApplicationServices({
     mcpAccess,
     openbotMcp,
     serverAudit,
+    actionPolicy,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,
