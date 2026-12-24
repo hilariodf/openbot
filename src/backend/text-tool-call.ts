@@ -12,13 +12,19 @@ const TOOL_CALL_ONLY_NAME = /DSML|function_call|tool_call|arg_/u;
 const CODE =
   /(^|\n)([ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?)(`{3,}|~{3,})[\s\S]*?(?:\n[ \t>]*\3[`~]*[ \t]*(?=\n|$)|$)|`[^`\n]+`/gu;
 const TAG_IS_NAMED = /[:：]$/u;
-const CALL_WITHOUT_OPENING = /(?:\}|(?:^|\n)[ \t]*[\w-]+(?:[._][\w-]+)+)$/u;
+const TOOL_NAME = /^[\w.-]+(?::[\w.-]+)*$/u;
+const JOINED_WORDS = /[a-z0-9][._]+[a-z0-9]/iu;
 const SENTENCE_GOES_ON = /[\p{L}\p{M}\p{N},，、;(（[]$/u;
 const LATIN_WORD = /[\p{Script=Latin}\p{N}]$/u;
 
+const CALL_TAG = new RegExp(`^${CALL_NAME}`, "u");
+const FREE_TEXT_TAG = /arg_key|arg_value|parameter|execute/u;
+const DEEPSEEK_CALL_BEGIN = "<｜tool▁call▁begin｜>";
+const DEEPSEEK_CALL_END = "<｜tool▁call▁end｜>";
 const DEEPSEEK_BEGIN = "<｜tool▁calls▁begin｜>";
 const DEEPSEEK_END = "<｜tool▁calls▁end｜>";
 const COMPACTED_CALL = "[Assistant tool call]:";
+const COMPACTED_CALL_NAME = /^\[Assistant tool call\]:[ \t]*[\w.-]+\(/u;
 const STARTS_WITH_TAG = new RegExp(String.raw`^</?(?:[\w.:-]*$|[|｜]|${TAG_NAME})`, "u");
 
 const HIDDEN = "\uFFFC";
@@ -29,6 +35,27 @@ function hideCode(text: string): string {
 
 function startsLine(text: string, at: number): boolean {
   return text.slice(text.lastIndexOf("\n", at - 1) + 1, at).trim() === "";
+}
+
+function endsWithCallContent(text: string): boolean {
+  if (text.endsWith("}")) return true;
+  const line = text.slice(text.lastIndexOf("\n") + 1).trim();
+  return TOOL_NAME.test(line) && JOINED_WORDS.test(line);
+}
+
+function isJsonObject(text: string): boolean {
+  if (!text.startsWith("{") || !text.endsWith("}")) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isCallHead(text: string): boolean {
+  const head = text.trim();
+  return head === "" || TOOL_NAME.test(head) || isJsonObject(head);
 }
 
 function leftoverTagsStart(prose: string): number | null {
@@ -52,27 +79,57 @@ function leftoverTagsStart(prose: string): number | null {
   if (open.length > 0) return null;
   const before = prose.slice(0, end);
   if ([...before.matchAll(TAG)].some((tag) => tag[1] === "")) return null;
-  if (TAG_IS_NAMED.test(before) || CALL_WITHOUT_OPENING.test(before)) return null;
+  if (TAG_IS_NAMED.test(before) || endsWithCallContent(before)) return null;
   const gap = prose.slice(end, start);
   const inSentence = !gap.includes("\n") && SENTENCE_GOES_ON.test(before);
   const joined = gap === "" && (tags.length > 1 || LATIN_WORD.test(before));
   return inSentence && !joined ? null : start;
 }
 
-function lastCallStart(prose: string, tags: RegExpExecArray[], cutBefore: boolean): number | null {
-  if (prose.endsWith(DEEPSEEK_END)) return prose.lastIndexOf(DEEPSEEK_BEGIN);
-  const compacted = prose.endsWith(")") ? prose.lastIndexOf(COMPACTED_CALL) : -1;
-  if (compacted !== -1) return CALL_ENDING.test(prose.slice(compacted)) ? compacted : null;
+function holdsOnlyACall(answer: string, tags: readonly RegExpExecArray[]): boolean {
+  const open: { name: string; head: string }[] = [];
+  let end = 0;
+  for (const tag of tags) {
+    const name = tag[2] ?? "";
+    const parent = open.at(-1);
+    if (parent) parent.head += answer.slice(end, tag.index);
+    end = tag.index + tag[0].length;
+    if (tag[1] === "") open.push({ name, head: "" });
+    else if (!parent || parent.name !== name) return false;
+    else {
+      open.pop();
+      if (!FREE_TEXT_TAG.test(name) && !isCallHead(parent.head)) return false;
+    }
+  }
+  return open.length === 0;
+}
+
+function isDeepSeekCall(text: string): boolean {
+  const [before, ...calls] = text.slice(DEEPSEEK_BEGIN.length, -DEEPSEEK_END.length).split(DEEPSEEK_CALL_BEGIN);
+  return before?.trim() === "" && calls.length > 0 && calls.every((call) => call.trimEnd().endsWith(DEEPSEEK_CALL_END));
+}
+
+function lastCallStart(answer: string, prose: string, tags: RegExpExecArray[], cutBefore: boolean): number | null {
+  if (prose.endsWith(DEEPSEEK_END)) {
+    const begin = prose.lastIndexOf(DEEPSEEK_BEGIN);
+    return begin !== -1 && isDeepSeekCall(answer.slice(begin, prose.length)) ? begin : null;
+  }
+  if (prose.endsWith(")")) {
+    const at = prose.lastIndexOf(COMPACTED_CALL);
+    const name = at === -1 ? null : COMPACTED_CALL_NAME.exec(prose.slice(at));
+    return name && isJsonObject(answer.slice(at + name[0].length, prose.length - 1).trim()) ? at : null;
+  }
   for (let after = tags.at(-1); after && after.index >= prose.length; after = tags.at(-1)) tags.pop();
   const last = tags.at(-1);
   if (!last || last.index + last[0].length !== prose.length) return null;
   if (last[1] === "") return cutBefore ? last.index : null;
+  if (!CALL_TAG.test(last[2] ?? "")) return null;
   let depth = 0;
   for (let index = tags.length - 1; index >= 0; index -= 1) {
     const tag = tags[index];
     if (!tag || tag[2] !== last[2]) continue;
     depth += tag[1] === "/" ? 1 : -1;
-    if (depth === 0) return CALL_ENDING.test(prose.slice(tag.index)) ? tag.index : null;
+    if (depth === 0) return holdsOnlyACall(answer, tags.slice(index)) ? tag.index : null;
   }
   return null;
 }
@@ -97,8 +154,8 @@ export function withoutToolCallEnding(answer: string): string {
   let end = prose.trimEnd().length;
   let cut = false;
   while (end > 0) {
-    const start = lastCallStart(prose.slice(0, end), tags, cut);
-    if (start === null || start === -1 || !startsLine(prose, start)) break;
+    const start = lastCallStart(answer, prose.slice(0, end), tags, cut);
+    if (start === null || !startsLine(prose, start)) break;
     cut = true;
     end = prose.slice(0, start).trimEnd().length;
   }

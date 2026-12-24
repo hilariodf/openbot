@@ -236,6 +236,15 @@ const NAMED_TAGS = [
   "<parameter>x</parameter>",
   "The config is ready.\n</parameter></function>",
 ];
+const COMPACTED_CALL = '[Assistant tool call]: read({"path": "a (1).ts"})';
+const DEEPSEEK_CALL = "<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>read<｜tool▁call▁end｜><｜tool▁calls▁end｜>";
+const CALLS_AROUND_TEXT = [
+  `${TOOL_NOTE}\n${COMPACTED_CALL}\n\nThe bug is in parser.ts (line 40)`,
+  `${COMPACTED_CALL}\nThe bug is in parser.ts (line 40)`,
+  `${TOOL_NOTE}\n<tool_call>\nThe answer is 42.\n</tool_call>`,
+  `${TOOL_NOTE}\n<tool_call>read\n<arg_value>x</arg_value>\nThe answer is 42.\n</tool_call>`,
+  `${TOOL_NOTE}\n<｜tool▁calls▁begin｜>\nThe answer is 42.\n<｜tool▁calls▁end｜>`,
+];
 const UNCLEAR_CALLS = [
   `${TOOL_NOTE}${WHOLE_CALL}`,
   `${TOOL_NOTE}\n<tool_call>execute\n<arg_key>code</arg_key>\n<arg_value>x</arg_value>`,
@@ -259,7 +268,29 @@ const TEXT_TOOL_CALL_TURNS: readonly ReplyTurn[] = [
       shown: [`final_answer: ${TOOL_NOTE}`],
     })),
   ),
-  ...[WHOLE_CALL, `${WHOLE_CALL}\n${WHOLE_CALL}`, `${WHOLE_CALL}\n<tool_call></tool_call>`].map((call) => ({
+  {
+    steps: [`${"_".repeat(80)}\n${TOOL_NOTE}\n</arg_value></tool_call>`],
+    streamed: `${"_".repeat(80)}\n${TOOL_NOTE}\n</arg_value></tool_call>`,
+    shown: [`final_answer: ${"_".repeat(80)}\n${TOOL_NOTE}`],
+  },
+  ...CALLS_AROUND_TEXT.map((text) => ({
+    steps: inChunks(text, 7),
+    streamed: text.startsWith("[") ? "" : text,
+    shown: [`final_answer: ${text}`],
+    status: "failed" as const,
+  })),
+  ...[
+    WHOLE_CALL,
+    `${WHOLE_CALL}\n${WHOLE_CALL}`,
+    `${WHOLE_CALL}\n<tool_call></tool_call>`,
+    COMPACTED_CALL,
+    `${COMPACTED_CALL}\n${COMPACTED_CALL}`,
+    DEEPSEEK_CALL,
+    '<tool_call>\n{"name": "read", "arguments": {}}\n</tool_call>',
+    "<tool_call>\n<function=read>\n<parameter=path>\na.ts\n</parameter>\n</function>\n</tool_call>",
+    '<function_calls>\n<invoke name="read">\n<parameter name="path">a.ts</parameter>\n</invoke>\n</function_calls>',
+    "<execute>\nawait read();\n</execute>",
+  ].map((call) => ({
     steps: inChunks(`${TOOL_NOTE}\n${call}`, 7),
     streamed: `${TOOL_NOTE}\n${call}`,
     shown: [`final_answer: ${TOOL_NOTE}`],
