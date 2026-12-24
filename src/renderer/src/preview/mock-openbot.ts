@@ -4892,6 +4892,25 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         }),
       rollback: async () => clone({ status: "restored" as const, restored: [], removed: [], conflicts: [] }),
     },
+    finops: {
+      snapshot: async () => clone({ budgets: [], alerts: [], routingPolicies: [] }),
+      upsertBudget: async (input) =>
+        clone({
+          id: input.id ?? `budget-${Date.now()}`,
+          scope: input.scope,
+          targetId: input.scope === "server" ? null : input.targetId,
+          period: input.period,
+          maxUsd: input.maxUsd,
+          maxTokens: input.maxTokens,
+          warnRatio: input.warnRatio,
+          hardStop: input.hardStop,
+          overrideUntil: input.overrideUntil ?? null,
+          updatedAt: new Date().toISOString(),
+        }),
+      deleteBudget: async () => clone({ deleted: true }),
+      grantOverride: async () => clone(null),
+      upsertRouting: async (input) => clone({ ...input, updatedAt: new Date().toISOString() }),
+    },
   };
 
   return {

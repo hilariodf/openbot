@@ -1,7 +1,9 @@
 import {
   type ClientAgentSummary,
+  type FinOpsSnapshot,
   type HostAnalytics,
   type HostAnalyticsInput,
+  type UpsertBudgetPolicyInput,
   WORKFLOWS_USAGE_ID,
 } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
@@ -17,6 +19,7 @@ import {
   SelectValue,
 } from "@openbot/ui";
 import { AgentUsageReport } from "@openbot/ui/features/usage/AgentUsageReport";
+import { FinOpsBudgetPanel } from "@openbot/ui/features/usage/FinOpsBudgetPanel";
 import { UsageSavingsBand } from "@openbot/ui/features/usage/UsageSavingsBand";
 import {
   type UsageAgentLabel,
@@ -33,7 +36,7 @@ import { PageHeader } from "@openbot/ui/features/window/PageHeader";
 import { useText } from "@openbot/ui/text";
 import { errorReference } from "@openbot/user-errors";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createStore, onSettled, Show, snapshot } from "solid-js";
+import { createEffect, createMemo, createSignal, createStore, onSettled, Show, snapshot } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { createPageHeaderFrame } from "../window/page-header-frame";
 import { createBackgroundRefresh } from "./background-refresh";
@@ -61,6 +64,7 @@ interface AgentUsagePanelProps {
   onBack: () => void;
   port?: UsagePort;
   machine?: JSX.Element;
+  finopsSupported?: boolean | undefined;
 }
 interface UsageState {
   range: HostAnalyticsInput;
@@ -83,6 +87,36 @@ function reportPhase(report: UsageReport | undefined): UsageState["phase"] {
 export function AgentUsagePanel(props: AgentUsagePanelProps) {
   const { t } = useText();
   const port = () => props.port ?? usagePort();
+  const [finopsSnapshot, setFinopsSnapshot] = createSignal<FinOpsSnapshot | null>(null);
+  const [finopsBusy, setFinopsBusy] = createSignal(false);
+  const finopsClient = () => port().finops;
+  const finopsSupported = () => props.finopsSupported === true && finopsClient() !== undefined;
+  async function loadFinops(serverId: string): Promise<void> {
+    const client = finopsClient();
+    if (!client || props.finopsSupported !== true) return;
+    try {
+      setFinopsSnapshot(await client.snapshot(serverId));
+    } catch {
+      setFinopsSnapshot(null);
+    }
+  }
+  async function mutateFinops(run: (client: NonNullable<UsagePort["finops"]>, serverId: string) => Promise<void>) {
+    const client = finopsClient();
+    if (!client) return;
+    setFinopsBusy(true);
+    try {
+      await run(client, props.serverId);
+      await loadFinops(props.serverId);
+    } finally {
+      setFinopsBusy(false);
+    }
+  }
+  createEffect(
+    () => (finopsSupported() ? props.serverId : null),
+    (serverId) => {
+      if (serverId) void loadFinops(serverId);
+    },
+  );
   const initialRange = usageRange(usagePeriodDays["30d"], props.agentId);
   const initialReport = cachedUsageReport(props.serverId, initialRange);
   const [state, setState] = createStore<UsageState>({
@@ -346,6 +380,28 @@ export function AgentUsagePanel(props: AgentUsagePanelProps) {
                   if (reportBody) reportBody.scrollTop = 0;
                 }}
               />
+              <Show when={finopsClient() !== undefined}>
+                <FinOpsBudgetPanel
+                  snapshot={finopsSnapshot()}
+                  supported={finopsSupported()}
+                  busy={finopsBusy()}
+                  onUpsertBudget={(input: UpsertBudgetPolicyInput) =>
+                    mutateFinops(async (client, serverId) => {
+                      await client.upsertBudget(input, serverId);
+                    })
+                  }
+                  onDeleteBudget={(id: string) =>
+                    mutateFinops(async (client, serverId) => {
+                      await client.deleteBudget({ id }, serverId);
+                    })
+                  }
+                  onGrantOverride={(id: string, overrideUntil: string | null) =>
+                    mutateFinops(async (client, serverId) => {
+                      await client.grantOverride({ id, overrideUntil }, serverId);
+                    })
+                  }
+                />
+              </Show>
             </div>
           )}
         </Show>

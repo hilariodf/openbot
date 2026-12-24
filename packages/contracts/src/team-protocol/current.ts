@@ -182,6 +182,7 @@ import {
 } from "./email-v1";
 import { EVENTS_CAPABILITY } from "./events-v1";
 import { FEEDBACK_WITHDRAW_CAPABILITY } from "./feedback-withdraw-v1";
+import { FINOPS_BUDGETS_CAPABILITY } from "./finops-budgets-v1";
 import { FOCUS_USE_CAPABILITY } from "./focus-use-v1";
 import { FOLLOW_UP_CONTROLS_CAPABILITY } from "./follow-up-controls-v1";
 import { FOLLOW_UPS_CAPABILITY } from "./follow-ups-v1";
@@ -586,6 +587,7 @@ export {
   EVENTS_CAPABILITY,
   FEEDBACK_CHECK_CAPABILITY,
   FEEDBACK_WITHDRAW_CAPABILITY,
+  FINOPS_BUDGETS_CAPABILITY,
   FOCUS_USE_CAPABILITY,
   GITHUB_AGENT_ACCESS_CAPABILITY,
   HOST_ADMIN_CAPABILITY,
@@ -1271,6 +1273,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [DEFAULT_MODEL_CAPABILITY, V10],
   [ACTION_POLICY_CAPABILITY, V10],
   [TURN_ROLLBACK_CAPABILITY, V10],
+  [FINOPS_BUDGETS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

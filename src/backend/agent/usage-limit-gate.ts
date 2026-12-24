@@ -7,7 +7,12 @@ import type { AgentStore } from "../agent-store";
 import { causeHelpers } from "../effect-boundary";
 import type { ModelAccountUsage } from "./account-usage";
 import { ModelRecovery, type ReturnCheck, refusedWindowReset, spentWindowReset } from "./model-recovery";
+import { forecastQuotaExhaustion, type QuotaSample } from "./quota-forecast";
 import { agentProviderAccount as accountOf, providerForAgent } from "./thread-items";
+
+export function evaluateProactiveQuotaForecast(samples: readonly QuotaSample[], thresholdRatio?: number) {
+  return forecastQuotaExhaustion(samples, thresholdRatio === undefined ? undefined : { thresholdRatio });
+}
 
 export const USAGE_LIMIT_METHOD = "openbot/usageLimit";
 

@@ -495,6 +495,15 @@ import type {
   ExternalLinkFallback,
   ExternalLinkPreference,
 } from "./ipc-external-links";
+import type {
+  BudgetPolicy,
+  DeleteBudgetPolicyInput,
+  FinOpsSnapshot,
+  GrantBudgetOverrideInput,
+  RoutingPolicy,
+  UpsertBudgetPolicyInput,
+  UpsertRoutingPolicyInput,
+} from "./ipc-finops";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
 import type { GithubSkillSource } from "./ipc-github-skills";
 import type { GlobalShortcutKey, GlobalShortcutStatus } from "./ipc-global-shortcut";
@@ -2614,6 +2623,13 @@ export const IPC_ENDPOINTS = {
     diff: scopedRequest<DiffTurnSnapshotInput, TurnSnapshotDiff>()("turn-snapshots:diff"),
     rollback: scopedRequest<TurnRollbackInput, TurnRollbackResult>()("turn-snapshots:rollback"),
   },
+  finops: {
+    snapshot: scopedQuery<FinOpsSnapshot>()("finops:snapshot"),
+    upsertBudget: scopedRequest<UpsertBudgetPolicyInput, BudgetPolicy>()("finops:upsert-budget"),
+    deleteBudget: scopedRequest<DeleteBudgetPolicyInput, { deleted: boolean }>()("finops:delete-budget"),
+    grantOverride: scopedRequest<GrantBudgetOverrideInput, BudgetPolicy | null>()("finops:grant-override"),
+    upsertRouting: scopedRequest<UpsertRoutingPolicyInput, RoutingPolicy>()("finops:upsert-routing"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2693,6 +2709,7 @@ export const IPC_GROUP_PATHS = {
   remoteDesktop: "remoteDesktop",
   actionPolicy: "actionPolicy",
   turnSnapshots: "turnSnapshots",
+  finops: "finops",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

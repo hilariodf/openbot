@@ -285,6 +285,7 @@ import { backgroundModel, checkModel, withBackgroundEffort } from "./agent/backg
 import { BootRecovery } from "./agent/boot-recovery";
 import type { AgentBrowserProfiles } from "./agent/browser-profile-tool";
 import { BrowserUploads, type PersonUploadFile } from "./agent/browser-uploads";
+import type { BudgetEnforcementService } from "./agent/budget-enforcement";
 import type { ChatVisualPreviewHost } from "./agent/chat-visual-preview";
 import type { ClientBrowser } from "./agent/client-browser-tools";
 import type { ClientComputer } from "./agent/client-computer-tools";
@@ -739,6 +740,7 @@ export interface AgentServiceOptions {
   approvalAutomation?: ApprovalAutomationPolicy | undefined;
   actionPolicy?: (ActionPolicyEvaluator & McpToolCatalogReconciler) | undefined;
   turnSnapshots?: TurnSnapshotService | undefined;
+  finops?: BudgetEnforcementService | undefined;
   busyMessageMode?: () => BusyMessageMode;
   responseStyle?: () => ResponseStyle;
   sharedInstructions?: () => HostSharedInstructions;
@@ -1097,6 +1099,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       approvalAutomation,
       actionPolicy,
       turnSnapshots,
+      finops,
     } = options;
     this.#developmentDefaults = developmentDefaults;
     this.#computerUseMcpServer = computerUseMcpServer;
@@ -2913,6 +2916,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       usageLimits: this.#usageLimits,
       planContinuation: this.#planContinuation,
       ...(turnSnapshots === undefined ? {} : { turnSnapshots }),
+      ...(finops === undefined ? {} : { finops }),
       hooks: {
         emitFailure: (failure) => this.emit("failure", failure),
         emit: (event) => this.#emit(event),

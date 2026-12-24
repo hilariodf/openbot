@@ -112,6 +112,7 @@ import { dynamicIslandIpcHandlers } from "./ipc/dynamic-island-handlers";
 import { emailIpcHandlers } from "./ipc/email-handlers";
 import { emailLinkIpcHandlers } from "./ipc/email-link-handlers";
 import { eventsIpcHandlers } from "./ipc/events-handlers";
+import { finopsIpcHandlers } from "./ipc/finops-handlers";
 import { githubConnectorIpcHandlers } from "./ipc/github-connector-handlers";
 import { hostAdminIpcHandlers } from "./ipc/host-admin-handlers";
 import { hostedServerIpcHandlers } from "./ipc/hosted-server-handlers";
@@ -915,6 +916,7 @@ function registerIpcHandlers({
   serverAudit,
   actionPolicy,
   turnSnapshots,
+  finops,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1293,6 +1295,10 @@ function registerIpcHandlers({
     }),
     ...turnSnapshotIpcHandlers({
       turnSnapshots,
+      remoteServers,
+    }),
+    ...finopsIpcHandlers({
+      finops,
       remoteServers,
     }),
     ...providerAdminIpcHandlers({

@@ -1,9 +1,11 @@
+import { FINOPS_BUDGETS_CAPABILITY } from "@openbot/contracts/team-protocol/finops-budgets-v1";
 import { useText } from "@openbot/ui/text";
 import { Loading, Match, Show, Switch } from "solid-js";
 import { AgentUsagePanel, CrmPage, DashboardPage, EmailPage, LibraryPanel, WorkflowsPage } from "../../lazy-views";
 import { SkillsMarketplace } from "../../WorkspaceOverlays";
 import type { FollowUpSearch } from "../follow-ups/FollowUps";
 import { SchedulePanel } from "../schedule/SchedulePanel";
+import { serverSupportsCapability } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 import { UsageMachine } from "../usage/UsageMachine";
 import { useUsage } from "../usage/usage-context";
@@ -23,6 +25,11 @@ export function WindowPageView(props: { followUps: FollowUpSearch | undefined })
   };
   const hostName = (serverId: string) =>
     servers().find((server) => server.id === serverId)?.name ?? t("app.page.serverFallback");
+  const finopsSupported = (serverId: string) =>
+    serverSupportsCapability(
+      servers().find((server) => server.id === serverId),
+      FINOPS_BUDGETS_CAPABILITY,
+    );
   return (
     <Show
       when={windowPage.page() !== "pricing"}
@@ -47,6 +54,7 @@ export function WindowPageView(props: { followUps: FollowUpSearch | undefined })
                     agentId={usage.state.agentId}
                     onBack={usage.closeUsage}
                     machine={<UsageMachine serverId={serverId()} />}
+                    finopsSupported={finopsSupported(serverId())}
                   />
                 </Loading>
               }

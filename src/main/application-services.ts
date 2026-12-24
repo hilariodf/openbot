@@ -96,6 +96,7 @@ import {
 import { ActionPolicyStore } from "../backend/action-policy-store";
 import { ActionPolicyEngine } from "../backend/agent/action-policy-engine";
 import { toAgentRemovalFailed } from "../backend/agent/agent-removal";
+import { BudgetEnforcementService } from "../backend/agent/budget-enforcement";
 import { pasteCodeLoginSupported } from "../backend/agent/cli-code-login";
 import { toHostedSiteOperationFailed } from "../backend/agent/hosted-site-coordinator";
 import { toMcpGatewayFailed } from "../backend/agent/mcp-gateway";
@@ -125,6 +126,7 @@ import { DashboardRefresher, dashboardCommandEnvironment } from "../backend/dash
 import { DASHBOARD_FILE, DashboardStore } from "../backend/dashboard-store";
 import { diskRestoreEnded, diskRestoring } from "../backend/disk-restore";
 import { runCauseEffect } from "../backend/effect-boundary";
+import { FinOpsStore } from "../backend/finops-store";
 import { LIBRARY_FOLDERS_FILE, LibraryFoldersStore } from "../backend/library-folders-store";
 import { MailboxStore } from "../backend/mailbox-store";
 import { McpOAuth } from "../backend/mcp-oauth-provider";
@@ -964,6 +966,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   serverAudit: ServerAuditStore;
   actionPolicy: import("../backend/agent/action-policy-engine").ActionPolicyEngine;
   turnSnapshots: import("../backend/agent/turn-snapshot-service").TurnSnapshotService;
+  finops: import("../backend/agent/budget-enforcement").BudgetEnforcementService;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2094,6 +2097,7 @@ export async function createApplicationServices({
   const serverAudit = new ServerAuditStore(join(workspaceData, SERVER_AUDIT_FILE));
   const actionPolicy = new ActionPolicyEngine(new ActionPolicyStore(store.database));
   const turnSnapshots = new TurnSnapshotService({ snapshotsRoot: join(store.sharedRoot, "Snapshots") });
+  const finops = new BudgetEnforcementService(new FinOpsStore(store.database));
   const agentAccess = new AgentAccessStore(join(workspaceData, AGENT_ACCESS_FILE), {
     audit: (serverId, before, after, actor) =>
       serverAudit.recordAgentAccess(serverId, actor, before, after, () =>
@@ -3106,6 +3110,7 @@ export async function createApplicationServices({
     approvalAutomation,
     actionPolicy,
     turnSnapshots,
+    finops,
     busyMessageMode: () => busyMessageMode.get().mode,
     agentMemoryLimit: () => agentMemoryLimit.get().limit,
     retention: {
@@ -4551,6 +4556,7 @@ export async function createApplicationServices({
     defaultServerDeleted,
     actionPolicy,
     turnSnapshots,
+    finops,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
     onMemberUse: (memberId, client) => {
@@ -6219,6 +6225,7 @@ export async function createApplicationServices({
     serverAudit,
     actionPolicy,
     turnSnapshots,
+    finops,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,

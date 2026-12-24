@@ -10,6 +10,22 @@ import { getRecord, getString } from "../protocol";
 const logger = createOpenBotLogger("usage-collection");
 const GROK_USD_TICKS = 10_000_000_000;
 
+export type UsageRecordedListener = (event: {
+  readonly agentId: string;
+  readonly provider: string;
+  readonly model: string;
+}) => void;
+
+let usageRecordedListener: UsageRecordedListener | null = null;
+
+export function setUsageRecordedListener(listener: UsageRecordedListener | null): void {
+  usageRecordedListener = listener;
+}
+
+function notifyUsageRecorded(agentId: string, provider: string, model: string): void {
+  usageRecordedListener?.({ agentId, provider, model });
+}
+
 function count(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
@@ -167,6 +183,7 @@ export function collectProviderUsage(
     reportedCost,
     zeroCostUnpriced: sessionCost,
   });
+  notifyUsageRecorded(agent.id, session.provider, model);
 }
 
 function recordAntigravitySubagents(

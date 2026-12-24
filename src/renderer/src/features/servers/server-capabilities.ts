@@ -167,6 +167,7 @@ export function serverSupportsCapability(
       capability === "server-audit-v1" ||
       capability === "action-policy-v1" ||
       capability === "turn-rollback-v1" ||
+      capability === "finops-budgets-v1" ||
       capability === "server-recap-v1" ||
       capability === "discord-access-v1" ||
       capability === "whatsapp-working-message-v1" ||

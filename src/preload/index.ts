@@ -34,6 +34,7 @@ import {
   decodeBrowserProfileSummary,
   decodeBrowserProxySummary,
   decodeBrowserTabProfiles,
+  decodeBudgetPolicy,
   decodeCacheExpiryCompactionSetting,
   decodeChannel,
   decodeChannelFolderChangeFromMain,
@@ -55,6 +56,7 @@ import {
   decodeDashboardPageList,
   decodeDashboardRefreshResult,
   decodeDashboardSnapshot,
+  decodeFinOpsSnapshot,
   decodeFoundWorkspacePath,
   decodeHermesImportPreview,
   decodeHermesImportResult,
@@ -120,6 +122,7 @@ import {
   decodeRemovableRuntimes,
   decodeRetentionPolicy,
   decodeRetentionPreview,
+  decodeRoutingPolicy,
   decodeSaveAgentProfileResult,
   decodeSaveSkillSuggestionResult,
   decodeServerAuditLog,
@@ -2124,6 +2127,18 @@ const openbotApi: OpenBotDesktopApi = {
     list: decodeTurnSnapshotList,
     diff: decodeTurnSnapshotDiff,
     rollback: decodeTurnRollbackResult,
+  }),
+  finops: bridgeGroup(IPC_ENDPOINTS.finops, {
+    snapshot: decodeFinOpsSnapshot,
+    upsertBudget: decodeBudgetPolicy,
+    deleteBudget: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("deleted" in value) || typeof value.deleted !== "boolean") {
+        throw new Error("Invalid delete budget response.");
+      }
+      return { deleted: value.deleted };
+    },
+    grantOverride: (value: unknown) => (value === null ? null : decodeBudgetPolicy(value)),
+    upsertRouting: decodeRoutingPolicy,
   }),
 };
 

@@ -179,3 +179,9 @@ export function workflowProvider(
     ) ?? starting
   );
 }
+
+export {
+  routeModelForTask as routedModelChoice,
+  type TaskModelRouteDecision,
+  type TaskModelRouteInput,
+} from "./task-model-router";

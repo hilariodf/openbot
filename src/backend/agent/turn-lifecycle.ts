@@ -82,6 +82,7 @@ import type { AgentMemories } from "./agent-memories";
 import { answerFilePaths } from "./answer-file-paths";
 import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } from "./attention-registry";
 import type { BrowserUploadTarget } from "./browser-uploads";
+import type { BudgetEnforcementService } from "./budget-enforcement";
 import { modelAtCapacity, retryCause } from "./codex-error-cause";
 import { type ContextCompaction, compactsOnRequest } from "./context-compaction";
 import type { ConversationRuntime } from "./conversation-runtime";
@@ -643,6 +644,7 @@ export interface TurnLifecycleOptions {
   planContinuation: PlanContinuation;
   hooks: TurnHooks;
   turnSnapshots?: TurnSnapshotService | undefined;
+  finops?: BudgetEnforcementService | undefined;
 }
 
 interface HeldQuietAnswer {
@@ -714,6 +716,7 @@ export class TurnLifecycle {
   readonly #planContinuation: PlanContinuation;
   readonly #hooks: TurnHooks;
   readonly #turnSnapshots: TurnSnapshotService | undefined;
+  readonly #finops: BudgetEnforcementService | undefined;
   readonly #turnSnapshotIds = new Map<string, { snapshotId: string; changedPaths: Set<string> }>();
   readonly fileHistory = new ThreadFileHistory(() => this.#store.database);
   readonly #failedTurns = new Map<string, string>();
@@ -818,6 +821,7 @@ export class TurnLifecycle {
     this.#planContinuation = options.planContinuation;
     this.#hooks = options.hooks;
     this.#turnSnapshots = options.turnSnapshots;
+    this.#finops = options.finops;
     this.#mailbox.useTaskRunsInProvider((agentId, taskId) => this.#taskRunsInProvider(agentId, taskId));
   }
 
@@ -3085,6 +3089,16 @@ export class TurnLifecycle {
         });
         this.#traces.begin(turnId, new Date().toISOString(), source.provider);
         const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+        if (this.#finops && !endedBeforeStart) {
+          const budget = this.#finops.checkBudgetBeforeTurnSync({ agentId });
+          if (!budget.allowed && budget.blockedBy) {
+            this.#hooks.emitError(
+              "budget_limit_reached",
+              `Budget limit reached for ${budget.blockedBy.scope} (${budget.blockedBy.period}). Grant a temporary override to continue.`,
+              agentId,
+            );
+          }
+        }
         if (this.#turnSnapshots && !endedBeforeStart) {
           const agent = this.#store.get(agentId);
           if (agent) {

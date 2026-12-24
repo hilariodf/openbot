@@ -341,6 +341,7 @@ import {
   EMAIL_SYNC_CAPABILITY,
   EMAIL_TEMPLATES_CAPABILITY,
 } from "@openbot/contracts/team-protocol/email-v1";
+import { FINOPS_BUDGETS_CAPABILITY } from "@openbot/contracts/team-protocol/finops-budgets-v1";
 import { FOCUS_USE_INTERVAL_MS } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { FOLLOW_UP_CONTROLS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
 import { FOLLOW_UPS_CAPABILITY, type FollowUpsEvent } from "@openbot/contracts/team-protocol/follow-ups-v1";
@@ -718,6 +719,7 @@ import { routeEmail } from "./team-api/route-email";
 import { routeEvents } from "./team-api/route-events";
 import { routeFeedbackWithdraw } from "./team-api/route-feedback-withdraw";
 import { routeFiles } from "./team-api/route-files";
+import { routeFinOps } from "./team-api/route-finops";
 import { routeFocusUse } from "./team-api/route-focus-use";
 import { routeFollowUps } from "./team-api/route-follow-ups";
 import { geminiLiveVoiceWireEvent, routeGeminiLiveVoice } from "./team-api/route-gemini-live-voice";
@@ -1973,6 +1975,7 @@ export class TeamApiServer {
       if ((await routeAgentSessionSettings(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeActionPolicy(context, this.#options.actionPolicy)) === "handled") return;
       if ((await routeTurnRollback(context, this.#options.turnSnapshots)) === "handled") return;
+      if ((await routeFinOps(context, this.#options.finops)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;
@@ -4245,6 +4248,7 @@ export class TeamApiServer {
         if (capability === HOSTED_SITES_CAPABILITY) return this.#options.hostedSites !== undefined;
         if (capability === ACTION_POLICY_CAPABILITY) return this.#options.actionPolicy !== undefined;
         if (capability === TURN_ROLLBACK_CAPABILITY) return this.#options.turnSnapshots !== undefined;
+        if (capability === FINOPS_BUDGETS_CAPABILITY) return this.#options.finops !== undefined;
         if (capability === AGENT_ADMIN_CAPABILITY) return this.#options.admin?.agents !== undefined;
         if (capability === ACP_REGISTRY_CAPABILITY) return this.#options.admin?.acpRegistry !== undefined;
         if (capability === CUSTOM_AGENTS_CAPABILITY) return this.#options.admin?.customAgents !== undefined;
