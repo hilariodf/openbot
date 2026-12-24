@@ -9,6 +9,7 @@ import { lazyLanguageCatalogs } from "./packages/i18n/src/vite-plugin";
 import { markDevActivityOnEdit } from "./scripts/dev-activity-vite-plugin";
 import { holdElectronUntilServicesReady } from "./scripts/dev-services-ready-vite-plugin";
 import { devWorktree } from "./scripts/dev-worktree-vite-plugin";
+import { latin1Source } from "./scripts/latin1-source-vite-plugin";
 
 const rendererPort = readRendererPort(process.env.OPENBOT_DEV_RENDERER_PORT);
 
@@ -49,6 +50,7 @@ export default defineConfig({
       pdfCMapFiles(),
       languageCatalogsOnDisk(),
       databaseHostImportsEffect(),
+      latin1Source(),
       externalizeDepsPlugin({ exclude: bundledMainPackages() }),
     ],
     build: {
@@ -68,6 +70,7 @@ export default defineConfig({
           "spreadsheet-cell-worker": resolve("src/main/spreadsheet-cell-worker.ts"),
           "pdf-text-worker": resolve("src/backend/agent/pdf-text-worker.ts"),
         },
+        output: { charset: "ascii" },
       },
     },
   },

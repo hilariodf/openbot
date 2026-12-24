@@ -1453,12 +1453,12 @@ button.chat-action-target:active,
 }
 
 .message-entry-agent
-  .ui-bubble-variant-ghost:has(:is(.image-generation, .media-generation, .image-gallery))
-  > .ui-bubble-content {
+  .ui-bubble-variant-ghost
+  > .ui-bubble-content:has(:is(.image-generation, .media-generation, .image-gallery)) {
   width: 100%;
 }
 
-.message-entry-user .ui-bubble:has(:is(.image-generation, .image-gallery)) > .ui-bubble-content {
+.message-entry-user .ui-bubble > .ui-bubble-content:has(:is(.image-generation, .image-gallery)) {
   width: 100%;
 }
 
@@ -2108,7 +2108,7 @@ button.chat-action-target:active,
   flex: 0 1 auto;
 }
 
-.message-entry-user.message-entry-actions-beside .message-stack:not(:has(.message-media-before)) > .ui-bubble {
+.message-entry-user.message-entry-actions-beside .message-stack > .ui-bubble:first-child {
   max-width: 100%;
 }
 

@@ -111,7 +111,7 @@ import { AgentThreadStore } from "../backend/agent-threads/agent-thread-store";
 import { type BrowserAgentChat, BrowserHost } from "../backend/browser-host";
 import { BrowserProfileStore } from "../backend/browser-profiles/browser-profile-store";
 import { BrowserProxyStore } from "../backend/browser-profiles/browser-proxy-store";
-import { agentLaunchPath } from "../backend/cli";
+import { agentLaunchPath, type LoginPathCaller } from "../backend/cli";
 import { createConversationSearch } from "../backend/conversation-search";
 import { type CrmHandle, createCrm } from "../backend/crm/crm";
 import { CrmError } from "../backend/crm/crm-handle";
@@ -1824,13 +1824,14 @@ export async function createApplicationServices({
   await runCauseEffect(libraryFolders.initialize());
   const dashboard = new DashboardStore(join(workspaceData, DASHBOARD_FILE));
   await runCauseEffect(dashboard.initialize());
+  const refreshCommandContext = (agentId: string, caller: LoginPathCaller) =>
+    agentLaunchPath(process.platform, caller).pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.map((path) => ({ cwd: store.get(agentId)?.workspacePath, env: dashboardCommandEnvironment(path) })),
+    );
   const dashboardRefresher = new DashboardRefresher({
     store: dashboard,
-    context: (agentId) =>
-      agentLaunchPath().pipe(
-        Effect.orElseSucceed(() => null),
-        Effect.map((path) => ({ cwd: store.get(agentId)?.workspacePath, env: dashboardCommandEnvironment(path) })),
-      ),
+    context: refreshCommandContext,
   });
   const dashboardService = new DashboardService({ store: dashboard, refresher: dashboardRefresher });
   await runCauseEffect(dashboardPages.initialize());
@@ -1838,11 +1839,7 @@ export async function createApplicationServices({
   await runCauseEffect(customWidgets.initialize());
   const customWidgetRefresher = new CustomWidgetRefresher({
     store: customWidgets,
-    context: (agentId) =>
-      agentLaunchPath().pipe(
-        Effect.orElseSucceed(() => null),
-        Effect.map((path) => ({ cwd: store.get(agentId)?.workspacePath, env: dashboardCommandEnvironment(path) })),
-      ),
+    context: refreshCommandContext,
   });
   customWidgets.bindRefresher((widgetId) => customWidgetRefresher.runNow(widgetId));
   const dashboardPagesService = new DashboardPagesService(dashboardPages);

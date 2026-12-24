@@ -819,15 +819,15 @@
 }
 
 .message-entry-agent
-  .ui-bubble:has(
+  .ui-bubble
+  > .ui-bubble-content:has(
     :is(
         .message-data-table-scroll,
         .message-code-block,
         .message-markdown-page,
         .message-content-blocks :is(.message-markdown-image, .message-markdown-table-scroll)
       )
-  )
-  > .ui-bubble-content {
+  ) {
   width: 100%;
 }
 

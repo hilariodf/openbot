@@ -1,4 +1,5 @@
-import type { Marked, Token, TokensList } from "marked";
+import type { Lexer, Marked, Token, TokensList } from "marked";
+import { lexStreamedMarkdown, rawLength, type StreamedMarkdown } from "./markdown-stream";
 
 const WRAPPER_NAMES = ["div", "p", "span"];
 const WRAPPER_ATTRIBUTES = /^(?:\s+(?:dir|style|align)\s*=\s*(?:"[^"<>]*"|'[^'<>]*'|[^\s"'=<>`{]+))*\s*$/iu;
@@ -23,6 +24,7 @@ const PARTIAL_TAG = /<(\/?)([a-z]*)((?:\s+(?:[a-z]*|(?:dir|style|align)\b[^<>]*)
 const FENCE_START = /(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/uy;
 const INDENTED_LINE = /(?: {4}| {0,3}\t)[^\n]*/uy;
 const ONLY_WRAPPER_TAGS = /^(?:[ \t]*<\/?(?:div|p|span)(?=[\s>])(?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*>)*[ \t]*(?:\n|$)/iu;
+const SCAN_STOP = /[\n\\`<]/gu;
 const INDENTED_TEXT_FOLLOWS = /^[ \t]*\n(?: {4}| {0,3}\t)[ \t]*[^\s<]/u;
 
 interface HtmlTag {
@@ -149,6 +151,10 @@ function htmlTags(body: string, streaming: boolean): HtmlTag[] {
       if (tag) tags.push(tag);
       index = tag?.end ?? index + 1;
     }
+    if (!lineStart) {
+      SCAN_STOP.lastIndex = index;
+      index = SCAN_STOP.exec(body)?.index ?? body.length;
+    }
   }
   return tags;
 }
@@ -237,23 +243,47 @@ function hidesWrapperTag(token: Token): boolean {
   return token.type === "space" && token.raw.includes("<");
 }
 
-export function lexWrappedReply(
-  parser: Marked,
-  source: string,
-  streaming?: { previous: readonly Token[] | undefined },
-): TokensList | undefined {
-  if (!source.includes("<")) return undefined;
-  const body = source.replace(/\r\n?/gu, "\n");
-  const ranges = wrapperTags(body, streaming !== undefined);
-  if (ranges.length === 0 && !streaming?.previous?.some(hidesWrapperTag)) return undefined;
-  const lexer = new parser.Lexer(parser.defaults);
-  let from = 0;
+function keepsWrapperTags(settled: readonly Token[], ranges: readonly TextRange[]): boolean {
+  let start = 0;
+  let index = 0;
+  for (const token of settled) {
+    if (hidesWrapperTag(token)) {
+      const range = ranges[index];
+      if (range?.start !== start || range.end !== start + token.raw.trimEnd().length) return false;
+      index += 1;
+    }
+    start += token.raw.length;
+  }
+  return (ranges[index]?.start ?? start) >= start;
+}
+
+function lexAroundWrapperTags(lexer: Lexer, body: string, ranges: readonly TextRange[]) {
+  let from = rawLength(lexer.tokens);
   for (const range of ranges) {
+    if (range.start < from) continue;
     lexer.blockTokens(body.slice(from, range.start), lexer.tokens);
     lexer.tokens.push({ type: "space", raw: body.slice(range.start, range.end) });
     from = range.end;
   }
   lexer.blockTokens(body.slice(from), lexer.tokens);
   for (const { src, tokens } of lexer.inlineQueue.splice(0)) lexer.inlineTokens(src, tokens);
-  return lexer.tokens;
+}
+
+export function lexWrappedReply(
+  parser: Marked,
+  source: string,
+  streaming?: { previous: StreamedMarkdown | undefined },
+): TokensList | undefined {
+  if (!source.includes("<")) return undefined;
+  const body = source.replace(/\r\n?/gu, "\n");
+  const ranges = wrapperTags(body, streaming !== undefined);
+  const previous = streaming?.previous?.tokens.some(hidesWrapperTag) ? streaming.previous : undefined;
+  if (ranges.length === 0 && !previous) return undefined;
+  return lexStreamedMarkdown(
+    parser,
+    body,
+    previous,
+    (lexer) => lexAroundWrapperTags(lexer, body, ranges),
+    (settled) => keepsWrapperTags(settled, ranges),
+  );
 }

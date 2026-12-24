@@ -847,7 +847,9 @@ folders: `~/.local/bin`, `~/.npm-global/bin`, `~/.volta/bin`, `~/.bun/bin`, the 
 and the system folders. nvm folders are not searched, because only nvm's shell setup selects a
 version. The login shell is `$SHELL` when it is a known POSIX shell or fish; otherwise macOS uses
 `/bin/zsh`. A shell that does not answer in 5 s does not replace the `PATH` of the last shell that
-answered. When no shell answered yet, a provider whose CLI was not found keeps its "not downloaded"
+answered. A periodic refresh of a dashboard card or a custom widget keeps this `PATH` for up to 1 hour, while
+the shell profile files stay the same; the next start of a provider or an agent then waits for a new
+read. When no shell answered yet, a provider whose CLI was not found keeps its "not downloaded"
 row, and `ProviderRuntime` reads the shell again every 30 s, up to 10 times, and again after a wake
 (`recoverLoginPath`). Each of these reads can take 2 minutes. A read that is too slow gets SIGTERM 10 s
 before SIGKILL, because a hard stop can leave a lock file of a version manager. When one of these

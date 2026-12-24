@@ -263,6 +263,65 @@ async function checkWrapperTags(page: Page) {
   report.checks.push("The mobile parser hides the same tags in agent replies, also while a reply arrives.");
 }
 
+async function checkLongStreams(page: Page) {
+  const wrapper = '<div dir="rtl">';
+  const prose = ["First **bold** text.", "Second `code` text.", "Third text.", "Fourth text."].join("\n\n");
+  const replies = {
+    "open wrapper": `${wrapper}\n\n${prose}`,
+    "closed wrapper": `Before.\n\n${wrapper}\n${prose}\n</div>\n\n${prose}`,
+    "two wrappers": `${wrapper}\n${prose}\n</div>\n\n${wrapper}\n${prose}\n</div>\n\nAfter.`,
+    "sample after a wrapper": `${wrapper}\n${prose}\n\n\`\`\`html\n${wrapper}\nx\n</div>\n\`\`\`\n\n${prose}`,
+    "comment cut by a wrapper": `<!-- note\n\nMore.\n\n${wrapper}\n\nThird text.\n\nUse <kbd>K</kbd>.`,
+    "math block": `Intro.\n\n$$\nE = mc^2\n$$\n\n${prose}`,
+    "link definition": `See [guide][g].\n\n[g]: ${GUIDE}\n\n${prose}\n\nRead the [guide][g].`,
+    "late link definition": `See [guide][g].\n\n${prose}\n\n[g]: ${GUIDE}\n\n${prose}`,
+    "closed tag": `Press <kbd>K</kbd> now.\n\n${prose}\n\nOpen ${GUIDE} next.`,
+    "open tag": `Press <kbd>K now.\n\n${prose}\n\nOpen ${GUIDE} next.`,
+  };
+  const parsedAlone = (body: string) => {
+    for (let index = 0; index < 8; index += 1) parseStreamingChatMarkdown(`\u0001${index}`, true, true);
+    return parseStreamingChatMarkdown(body, true, true);
+  };
+  for (const [form, body] of Object.entries(replies)) {
+    for (const text of [body, body.replaceAll("\n", "\r\n")]) {
+      const alone = Array.from(text, (_, index) => parsedAlone(text.slice(0, index + 1)));
+      for (const [index, expected] of alone.entries()) {
+        const streamed = parseStreamingChatMarkdown(text.slice(0, index + 1), true, true);
+        assert.deepEqual([...streamed], [...expected], `${form}: ${text.slice(0, index + 1)}`);
+        assert.deepEqual(streamed.links, expected.links, form);
+      }
+    }
+  }
+  report.checks.push(
+    "The mobile parser gives the same blocks and links for each step of a reply as for its full text.",
+  );
+
+  const text = page.locator(".message-markdown");
+  const shown = async () => {
+    await page.waitForFunction(() =>
+      document.querySelector(".message-markdown")?.textContent?.trimEnd().endsWith("End."),
+    );
+    return (await text.textContent())?.replaceAll(/\s/gu, "");
+  };
+  for (const [form, body] of Object.entries(replies)) {
+    if (form.includes("comment") || form.includes("open tag")) continue;
+    const whole = `${body}\n\nEnd.`;
+    await reply(page, "Next reply");
+    await text.getByText("Next reply").waitFor();
+    for (let end = 20; end < whole.length; end += 20) await reply(page, whole.slice(0, end), true);
+    await reply(page, whole, true);
+    const streamed = await shown();
+    await reply(page, "Next reply");
+    await text.getByText("Next reply").waitFor();
+    await reply(page, whole, true);
+    assert.equal(streamed, await shown(), form);
+    if (form.includes("link")) {
+      assert.equal(await text.getByRole("link", { name: "guide" }).first().getAttribute("href"), GUIDE, form);
+    }
+  }
+  report.checks.push("A reply that arrives in steps shows the same text and links as the full reply.");
+}
+
 async function checkImageAfterTable(page: Page) {
   const story = "conversation-messagebody--named-image-file";
   await open(page, story);
@@ -411,6 +470,7 @@ try {
   await checkStreaming(page);
   await checkTableBoundaries(page);
   await checkWrapperTags(page);
+  await checkLongStreams(page);
   await checkLongReply(page);
   await checkImageAfterTable(page);
   await page.setViewportSize({ width: 380, height: 820 });

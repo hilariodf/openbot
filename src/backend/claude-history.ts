@@ -129,7 +129,12 @@ const SCHEMA = `
     timestamp TEXT,
     final_answer_uuid TEXT
   );
+  CREATE TRIGGER IF NOT EXISTS derived_key_cleared AFTER UPDATE ON history_meta WHEN NEW.key = 'size'
+  BEGIN
+    DELETE FROM history_meta WHERE key = 'derived_key';
+  END;
 `;
+const DERIVED_TABLES_VERSION = 1;
 const MAX_TRANSCRIPT_RECORD_BYTES = 256 * 1024 * 1024;
 const MAX_TURN_FRAGMENT_ITEMS = 50;
 
@@ -265,18 +270,26 @@ async function scanClaudeHistory(
               (before.size === stored.scanOffset && before.mtimeMs !== stored.mtimeMs);
         if (reset) resetIndex(database);
         const startOffset = reset ? 0 : (stored?.scanOffset ?? 0);
-        const nextOffset = await buildIndex(transcript, database, startOffset, before.size, before, signal);
-        const after = await fileIdentity(transcript);
-        const afterCommittedPrefixHash = after
-          ? await prefixHash(transcript, Math.min(before.size, PREFIX_FINGERPRINT_BYTES))
-          : null;
-        if (!after || changed(before, after) || afterCommittedPrefixHash !== before.prefixHash) {
-          resetIndex(database);
-          continue;
+        if (reset || readDerivedKey(database) !== derivedKey(before, startOffset, request.items)) {
+          const nextOffset = await buildIndex(transcript, database, startOffset, before.size, before, signal);
+          const after = await fileIdentity(transcript);
+          const afterCommittedPrefixHash = after
+            ? await prefixHash(transcript, Math.min(before.size, PREFIX_FINGERPRINT_BYTES))
+            : null;
+          if (!after || changed(before, after) || afterCommittedPrefixHash !== before.prefixHash) {
+            resetIndex(database);
+            continue;
+          }
+          writeHistoryState(database, after, nextOffset, await scanBoundaryHash(transcript, nextOffset));
+          await selectConversation(database, signal);
+          await populateTurnMetadata(
+            database,
+            transcript,
+            request.items === "full",
+            derivedKey(before, nextOffset, request.items),
+            signal,
+          );
         }
-        writeHistoryState(database, after, nextOffset, await scanBoundaryHash(transcript, nextOffset));
-        await selectConversation(database, signal);
-        await populateTurnMetadata(database, transcript, request.items === "full", signal);
         if (request.items === "none") await emitMetadata(database, transcript, consume, signal);
         else {
           const { resumeKey } = request;
@@ -472,6 +485,17 @@ function writeHistoryState(database: DatabaseSync, identity: FileIdentity, scanO
   }
 }
 
+function derivedKey(scanned: FileIdentity, scanOffset: number, items: ProviderHistoryRequest["items"]): string {
+  const { dev, ino, size, mtimeMs, prefixHash } = scanned;
+  return JSON.stringify([DERIVED_TABLES_VERSION, dev, ino, size, mtimeMs, prefixHash, scanOffset, items]);
+}
+
+function readDerivedKey(database: DatabaseSync): string | null {
+  const raw = database.prepare("SELECT value FROM history_meta WHERE key = 'derived_key'").get();
+  const row = raw === undefined ? null : databaseRow(raw);
+  return row ? requiredStringColumn(row, "value") : null;
+}
+
 function resetIndex(database: DatabaseSync): void {
   withTransaction(database, () => {
     database.exec(
@@ -532,7 +556,7 @@ async function writeSelectedConversation(database: DatabaseSync, signal: AbortSi
     .prepare(
       `SELECT e.uuid FROM entries e
        WHERE NOT EXISTS (SELECT 1 FROM entries child WHERE child.parent_uuid = e.uuid)
-       AND e.type IN ('user', 'assistant') AND e.is_sidechain = 0 AND e.is_meta = 0 AND e.team_name IS NULL
+       AND +e.type IN ('user', 'assistant') AND e.is_sidechain = 0 AND e.is_meta = 0 AND e.team_name IS NULL
        ORDER BY e.seq DESC LIMIT 1`,
     )
     .get();
@@ -583,6 +607,7 @@ async function populateTurnMetadata(
   database: DatabaseSync,
   filePath: string,
   includeAnswerMetadata: boolean,
+  completedKey: string,
   signal: AbortSignal,
 ): Promise<void> {
   const turnRows = database.prepare(
@@ -591,8 +616,8 @@ async function populateTurnMetadata(
      WHERE e.type = 'user' AND e.visible_user = 1 AND e.is_meta = 0 ORDER BY e.seq`,
   );
   const nextTurn = database.prepare(
-    `SELECT MIN(e.seq) AS seq FROM entries e JOIN selected s ON s.seq = e.seq
-     WHERE e.type = 'user' AND e.visible_user = 1 AND e.is_meta = 0 AND e.seq > ?`,
+    `SELECT e.seq FROM entries e JOIN selected s ON s.seq = e.seq
+     WHERE e.type = 'user' AND e.visible_user = 1 AND e.is_meta = 0 AND e.seq > ? ORDER BY e.seq LIMIT 1`,
   );
   const insert = database.prepare(
     "INSERT OR REPLACE INTO turn_metadata (turn_id, start_seq, end_seq, timestamp, final_answer_uuid) VALUES (?, ?, ?, ?, ?)",
@@ -613,6 +638,7 @@ async function populateTurnMetadata(
     } finally {
       if (file) await file.close();
     }
+    database.prepare("INSERT OR REPLACE INTO history_meta (key, value) VALUES ('derived_key', ?)").run(completedKey);
   });
 }
 
@@ -705,7 +731,7 @@ async function lastStepEnded(
   const statement = database.prepare(
     `SELECT e.seq, e.uuid, e.type, e.offset, e.length, e.session_id
      FROM entries e JOIN selected s ON s.seq = e.seq
-     WHERE e.seq >= ? AND e.seq < ? AND e.type IN ('user', 'assistant') AND e.is_sidechain = 0 AND e.is_meta = 0
+     WHERE e.seq >= ? AND e.seq < ? AND +e.type IN ('user', 'assistant') AND e.is_sidechain = 0 AND e.is_meta = 0
        AND e.team_name IS NULL ORDER BY e.seq DESC`,
   );
   for (const raw of statement.iterate(startSeq, endSeq)) {

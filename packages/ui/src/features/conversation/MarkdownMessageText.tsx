@@ -12,6 +12,7 @@ import { type DashboardPageBlocks, dashboardPageBlocks } from "@openbot/contract
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { dashboardPageActionId, dashboardPageLinkId } from "@openbot/contracts/ipc";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
+import { lexStreamedMarkdown, type StreamedMarkdown } from "@openbot/contracts/markdown-stream";
 import { replyTables } from "@openbot/contracts/markdown-tables";
 import { lexWrappedReply } from "@openbot/contracts/markdown-wrapper-tags";
 import { isMaskedLinkTarget } from "@openbot/contracts/masked-text";
@@ -223,15 +224,9 @@ function lexBlockTokens(body: string, parser = markdown, fromAgent = false): Tok
   return tokens;
 }
 
-interface StreamedTokens {
-  parser: Marked;
-  body: string;
-  tokens: TokensList;
-}
-
-function lexStreamingTokens(body: string, previous: StreamedTokens | undefined, parser: Marked): TokensList {
+function lexStreamingTokens(body: string, previous: StreamedMarkdown | undefined, parser: Marked): TokensList {
   if (previous?.parser !== parser || !body.startsWith(previous.body) || Object.keys(previous.tokens.links).length > 0) {
-    return parser.lexer(body);
+    return lexStreamedMarkdown(parser, body, previous);
   }
   let kept = previous.tokens.length - 1;
   while (kept > 0 && previous.tokens[kept]?.type === "space") kept -= 1;
@@ -272,7 +267,7 @@ export function markdownBlocks(body: string): DashboardPageBlocks {
 }
 
 export function MarkdownMessageText(props: MarkdownMessageTextProps) {
-  let streamed: StreamedTokens | undefined;
+  let streamed: StreamedMarkdown | undefined;
   const tokens = createMemo(() => {
     const parser = props.agentReply ? replyMarkdown : markdown;
     const fromAgent = props.agentReply === true || props.agentText === true;
@@ -282,7 +277,7 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       return wrapped ?? lexBlockTokens(props.body, parser, fromAgent);
     }
     const body = props.body.replace(/\r\n?/gu, "\n");
-    const wrapped = fromAgent ? lexWrappedReply(parser, body, { previous: streamed?.tokens }) : undefined;
+    const wrapped = fromAgent ? lexWrappedReply(parser, body, { previous: streamed }) : undefined;
     const tokens = wrapped ?? lexStreamingTokens(body, streamed, parser);
     streamed = { body, tokens, parser };
     return tokens;

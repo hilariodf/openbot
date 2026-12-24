@@ -441,6 +441,7 @@ is one folder per plugin in [`marketplace/plugin-catalog/`](../../marketplace/pl
    ```
    The build writes `src/renderer/src/features/settings/marketplace-plugin-catalog.ts`,
    `apps/auth-api/src/lib/plugin-catalog.generated.ts`,
+   `apps/auth-api/src/lib/plugin-panel.generated.ts` (the header panel of the public site),
    `apps/mobile/src/features/marketplace/model/plugin-catalog.generated.ts` and
    `resources/plugin-catalog/`. Do not edit them by hand. The mobile copy states its own types and
    leaves out the vendor icon addresses: the phone loads icons from `/plugins/icon/<slug>?app=<id>`.

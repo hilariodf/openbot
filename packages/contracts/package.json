@@ -69,6 +69,7 @@
     "./markdown-lists": "./src/markdown-lists.ts",
     "./mcp-accounts": "./src/mcp-accounts.ts",
     "./markdown-preview-text": "./src/markdown-preview-text.ts",
+    "./markdown-stream": "./src/markdown-stream.ts",
     "./markdown-tables": "./src/markdown-tables.ts",
     "./markdown-wrapper-tags": "./src/markdown-wrapper-tags.ts",
     "./coordinator-text": "./src/coordinator-text.ts",

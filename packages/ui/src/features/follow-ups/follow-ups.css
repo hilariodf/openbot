@@ -499,7 +499,7 @@
   margin-inline-start: auto;
 }
 
-.follow-up-nav:not(:has(h3)) > button:first-child {
+.follow-up-nav > button:first-child:not(.ui-icon-button) {
   margin-inline-start: calc(-1 * var(--openbot-space-3));
 }
 

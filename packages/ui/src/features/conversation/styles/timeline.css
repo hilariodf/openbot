@@ -72,8 +72,8 @@
 
 .virtual-chat-row[data-next-grouped="agent"]
   > .message-entry-agent.message-entry-actions-beside
-  .message-shell:not(:has(> .agent-steps-panel))
-  > .ui-bubble {
+  .message-shell
+  > .ui-bubble:not(:has(~ .agent-steps-panel)) {
   min-width: 0;
 }
 

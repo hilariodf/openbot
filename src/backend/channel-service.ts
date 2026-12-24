@@ -2219,9 +2219,8 @@ export class ChannelService {
   }
 
   page(channelId: string, before?: number): ChannelPage {
-    const stored = this.store.page(channelId, before);
-    if (before !== undefined) return stored;
-    const page = { ...stored, tasks: this.store.withSeenDependencies(channelId, stored.tasks) };
+    const page = this.store.shownPage(channelId, before);
+    if (before !== undefined) return page;
     const waits = this.taskWaits(channelId, page.tasks);
     const startingTaskIds = this.startingTaskIds(channelId, page.tasks);
     return {
@@ -2321,7 +2320,7 @@ export class ChannelService {
   }
 
   taskWaits(channelId: string, tasks: readonly ChannelTask[]): ChannelTaskWait[] {
-    const assignments = this.store.assignments(channelId).filter(activeAssignment);
+    const assignments = this.store.assignmentsInStates(channelId, ACTIVE_ASSIGNMENT_STATES);
     let scheduling: { tasks: ReadonlyMap<string, ChannelTask>; assignments: ChannelAssignment[] } | undefined;
     const parallelLimit = channelParallelLimit(this.store.get(channelId));
     const byId = new Map(tasks.map((task) => [task.id, task]));
@@ -3115,7 +3114,13 @@ export class ChannelService {
   private capture(snapshot: ConversationSnapshot, turnId?: string): boolean {
     const channelId = snapshot.threadId ? this.store.channelForThread(snapshot.threadId) : null;
     if (!channelId) return false;
-    const assignments = this.store.agentAssignments(channelId, snapshot.agentId);
+    const assignments =
+      turnId === undefined
+        ? this.store.agentAssignments(channelId, snapshot.agentId)
+        : this.store
+            .assignmentsInStates(channelId, ACTIVE_ASSIGNMENT_STATES)
+            .filter((item) => item.agentId === snapshot.agentId);
+    const turnOwner = turnId === undefined ? null : this.store.turnAssignment(channelId, snapshot.agentId, turnId);
     const author = this.hooks.agents().find((agent) => agent.id === snapshot.agentId);
     const name = author?.name ?? "Former member";
     const taskReads = new Map<string, ChannelTask | null>();
@@ -3154,7 +3159,7 @@ export class ChannelService {
       provisional ??= this.hooks.provisionalAnswers?.(snapshot.agentId) === true;
       return provisional;
     };
-    const active = assignments.find((item) => item.agentId === snapshot.agentId && activeAssignment(item));
+    const active = assignments.find(activeAssignment);
     for (let message of turnId === undefined
       ? snapshot.messages
       : snapshot.messages.filter((item) => item.turnId === turnId)) {
@@ -3164,7 +3169,7 @@ export class ChannelService {
         lateId === undefined
           ? undefined
           : (assignments.find((item) => item.id === lateId) ?? this.store.assignment(channelId, lateId) ?? undefined);
-      const owner = assignments.find((item) => item.turnId === message.turnId) ?? late;
+      const owner = turnOwner ?? assignments.find((item) => item.turnId === message.turnId) ?? late;
       if (!owner && message.turnId !== undefined && this.#providerTurns.has(message.turnId)) continue;
       const note = channelNote(message, author?.provider, this.hooks.channelNote);
       const resultNoteId = `${message.id}${CHANNEL_RESULT_NOTE_SUFFIX}`;
