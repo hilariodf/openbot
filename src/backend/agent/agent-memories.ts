@@ -99,12 +99,17 @@ export class AgentMemories {
   readonly #memories: AgentMemoryStore;
   readonly #pending = new Map<string, PendingMemoryMutation[]>();
   readonly #epochs = new Map<string, number>();
+  #markdownSyncListener: ((agentId: string) => void) | null = null;
 
   constructor(options: AgentMemoriesOptions) {
     this.#conversation = options.conversation;
     this.#emit = options.emit;
     this.#emitError = options.emitError;
     this.#memories = new AgentMemoryStore(options.store.database, options.limit);
+  }
+
+  setMarkdownSyncListener(listener: ((agentId: string) => void) | null): void {
+    this.#markdownSyncListener = listener;
   }
 
   limit(): number {
@@ -803,6 +808,7 @@ export class AgentMemories {
     const agent = this.#conversation.requireKnownAgent(agentId);
     this.#conversation.unloadAgentThreads(agent.id);
     this.#emit({ type: "memories-changed", agentId });
+    this.#markdownSyncListener?.(agentId);
   }
 
   #projectedMemories(
