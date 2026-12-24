@@ -8,6 +8,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   type AgentStatus,
+  type AgentSteeringModel,
   type AgentTask,
   type AvatarColor,
   CHANNEL_CHATS_CAPABILITY,
@@ -111,7 +112,7 @@ export interface OpenChat {
   sending: boolean;
   error: string | null;
   queue: QueueDelivery[];
-  steers: boolean;
+  steers: boolean | null;
   queueAction: string | null;
 }
 
@@ -196,7 +197,7 @@ export function queuedUserDelivery(chat: OpenChat, message: ConversationMessage)
 }
 
 export function queuedMessageAction(chat: OpenChat, deliveryId: string): QueuedMessageAction | null {
-  if (chat.taskId !== null || chat.activeTurnId === null) return null;
+  if (chat.taskId !== null || chat.activeTurnId === null || chat.steers === null) return null;
   const waiting = waitingDeliveries(chat.queue);
   const delivery = waiting.find((entry) => entry.id === deliveryId);
   if (!delivery || delivery.editing) return null;
@@ -278,7 +279,8 @@ export function createWorkspace(
   let readsTimer: ReturnType<typeof setTimeout> | null = null;
   let chatGeneration = 0;
   let queueReads = 0;
-  const steering = new Map<string, boolean>();
+  let steeringShows = 0;
+  let steeringRead: Promise<AgentSteeringModel[] | null> | null = null;
   let chatReads = 0;
   let deltasDuringRead: ConversationDelta[] = [];
   let shownPage: { threadId: string | null; revision: number } | null = null;
@@ -633,37 +635,47 @@ export function createWorkspace(
     const waits = snapshot.messages.some((message) => message.delivery?.status === "queued");
     const value = waits ? await raw("GET", TEAM_API_ROUTES.agent.queue(agentId)).catch(() => null) : null;
     const queue = isQueueSnapshot(value) && value.agentId === agentId ? value.deliveries : [];
-    await showQueue(agentId, queue, generation, read);
+    if (generation !== chatGeneration || read !== queueReads) return;
+    showQueue(agentId, queue);
   }
 
-  async function showQueue(agentId: string, queue: QueueDelivery[], generation: number, read: number): Promise<void> {
-    const agent = state.agents.find((entry) => entry.id === agentId);
-    const steers = agent && queue.some((delivery) => delivery.status === "queued") ? await agentSteers(agent) : false;
-    if (generation !== chatGeneration || read !== queueReads) return;
+  function showQueue(agentId: string, queue: QueueDelivery[]): void {
     setState((draft) => {
-      if (!draft.chat) return;
-      draft.chat.queue = queue;
-      draft.chat.steers = steers;
+      if (draft.chat) draft.chat.queue = queue;
+    });
+    if (queue.some((delivery) => delivery.status === "queued")) void showSteering(agentId);
+  }
+
+  async function showSteering(agentId: string): Promise<void> {
+    const agent = state.agents.find((entry) => entry.id === agentId);
+    if (!agent) return;
+    const generation = chatGeneration;
+    const show = ++steeringShows;
+    const steers = await agentSteers(agent);
+    if (generation !== chatGeneration || show !== steeringShows) return;
+    setState((draft) => {
+      if (draft.chat) draft.chat.steers = steers;
     });
   }
 
-  async function agentSteers(agent: ClientAgentSummary): Promise<boolean> {
-    const key = `${agent.provider}\n${agent.model}`;
-    const known = steering.get(key);
-    if (known !== undefined) return known;
-    const runtime = { provider: agent.provider, model: agent.model };
+  async function agentSteers(agent: ClientAgentSummary): Promise<boolean | null> {
     const reported =
       isKnownAgentProvider(agent.provider) && agentProviderDescriptor(agent.provider).steer === "reported";
-    const models =
-      reported && has(MODEL_STEERING_CAPABILITY)
-        ? await request("POST", MODEL_STEERING_ROUTES.list, decodeAgentSteeringModels, {}).catch(() => null)
-        : [];
-    const steers = agentSteersTurns(
-      runtime,
-      (models ?? []).map((model) => ({ ...model, steersTurns: true })),
+    const models = reported && has(MODEL_STEERING_CAPABILITY) ? await steeringModels() : [];
+    if (!models) return null;
+    return agentSteersTurns(
+      { provider: agent.provider, model: agent.model },
+      models.map((model) => ({ ...model, steersTurns: true })),
     );
-    if (models) steering.set(key, steers);
-    return steers;
+  }
+
+  async function steeringModels(): Promise<AgentSteeringModel[] | null> {
+    steeringRead ??= request("POST", MODEL_STEERING_ROUTES.list, decodeAgentSteeringModels, {}).catch(() => null);
+    const read = steeringRead;
+    const models = await read;
+    if (steeringRead !== read) return steeringModels();
+    if (!models) steeringRead = null;
+    return models;
   }
 
   async function sendQueuedNow(deliveryId: string): Promise<void> {
@@ -750,7 +762,7 @@ export function createWorkspace(
         sending: false,
         error: null,
         queue: [],
-        steers: false,
+        steers: null,
         queueAction: null,
       };
     });
@@ -775,7 +787,7 @@ export function createWorkspace(
         sending: false,
         error: null,
         queue: [],
-        steers: false,
+        steers: null,
         queueAction: null,
       };
     });
@@ -1036,6 +1048,7 @@ export function createWorkspace(
   }
 
   function connection(update: RemoteTeamConnectionUpdate): void {
+    if (update.state !== "online") steeringRead = null;
     if (!sync) return;
     if (update.state !== "online") {
       syncPaused = true;
@@ -1088,8 +1101,15 @@ export function createWorkspace(
         });
         return;
       case "queue-changed":
-        if (mainChatOf(event.snapshot.agentId))
-          void showQueue(event.snapshot.agentId, event.snapshot.deliveries, chatGeneration, ++queueReads);
+        if (mainChatOf(event.snapshot.agentId)) {
+          queueReads += 1;
+          showQueue(event.snapshot.agentId, event.snapshot.deliveries);
+        }
+        return;
+      case "status":
+        steeringRead = null;
+        if (chat && mainChatOf(chat.agentId) && chat.queue.some((delivery) => delivery.status === "queued"))
+          void showSteering(chat.agentId);
         return;
       case "queue-invalidated":
         if (mainChatOf(event.agentId)) void reloadChat();
