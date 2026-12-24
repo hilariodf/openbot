@@ -73,6 +73,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Usługa kont zaakceptowała inny host.",
   "error.remote.inviteIdentityChanged": "Tożsamość hosta zaproszenia zmieniła się podczas akceptacji.",
   "error.remote.localServerRemove": "Nie można usunąć lokalnego serwera.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot nie może przenieść plików tego serwera do kosza. Zamknij programy, które używają tych plików, lub uruchom ponownie komputer, a potem spróbuj ponownie.",
   "error.remote.desktopSetupHostUpdate": "Zaktualizuj OpenBot na hoście, aby sprawdzić konfigurację zdalnego pulpitu.",
   "error.remote.desktopTestHostUpdate":
     "Zaktualizuj OpenBot na hoście, aby przetestować konfigurację zdalnego pulpitu.",
@@ -182,6 +184,8 @@ export const messages = {
   "error.remote.sessionNotActive": "Zdalna sesja nie jest aktywna.",
   "error.remote.accountSessionEnded": "Sesja konta zakończyła się.",
   "error.remote.hostOffline": "Host jest offline.",
+  "error.remote.ownerSignedOutHere":
+    "Ten serwer jest na tym komputerze. Działa tylko wtedy, gdy konto jego właściciela jest tutaj zalogowane w OpenBot. Zaloguj się kontem właściciela, aby go otworzyć.",
   "error.remote.sessionEnded": "Zdalna sesja zakończyła się.",
   "error.remote.ticketInvalidOrExpired": "Zdalny bilet jest nieprawidłowy lub wygasł.",
   "error.remote.signalInvalidMessage": "Signal zwrócił nieprawidłową wiadomość.",
@@ -226,6 +230,8 @@ export const messages = {
   "error.remote.hostRefused": "Host odrzucił żądanie ({status}).",
   "error.remote.formUnavailable": "Ten formularz nie jest już dostępny.",
   "error.remote.hostedServerRemoval": "Użyj sekcji Rozliczenia, aby usunąć hostowany serwer.",
+  "error.remote.hostInUseElsewhere":
+    "Inna kopia OpenBot używa teraz tego serwera. Zamknij OpenBot na drugim komputerze lub spróbuj ponownie za 10 minut.",
   "error.remote.hostRemoved": "Właściciel usunął ten serwer z konta.",
   "error.remote.ownerTransferSelf": "Ten serwer już należy do Ciebie. Wpisz e-mail nowego właściciela.",
   "error.remote.ownerTransferHosted": "Serwer hostowany przez OpenBot nie może zmienić właściciela.",

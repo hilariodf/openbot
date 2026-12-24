@@ -43,8 +43,11 @@ function storedBrowser(channel: Channel | undefined): Pick<Channel, "browser"> {
   return channel?.browser === undefined ? {} : { browser: channel.browser };
 }
 
-function storedParallelLimit(channel: Channel | undefined): Pick<Channel, "parallelLimit"> {
-  return channel?.parallelLimit === undefined ? {} : { parallelLimit: channel.parallelLimit };
+function storedLimits(channel: Channel | undefined): Pick<Channel, "parallelLimit" | "assignmentLimit"> {
+  return {
+    ...(channel?.parallelLimit === undefined ? {} : { parallelLimit: channel.parallelLimit }),
+    ...(channel?.assignmentLimit === undefined ? {} : { assignmentLimit: channel.assignmentLimit }),
+  };
 }
 
 export interface MockChannelSeed {
@@ -103,7 +106,7 @@ export function createMockChannels(
         input.type === "save"
           ? {
               retryRule: channels.get(input.channelId)?.retryRule ?? "wait",
-              ...storedParallelLimit(channels.get(input.channelId)),
+              ...storedLimits(channels.get(input.channelId)),
               ...storedPicture(channels.get(input.channelId)),
               ...(channels.get(input.channelId)?.isolated ? { isolated: true } : {}),
               ...storedBrowser(channels.get(input.channelId)),
@@ -125,6 +128,7 @@ export function createMockChannels(
         }
       if (input.type === "set-retry") channel.retryRule = input.rule;
       if (input.type === "set-parallel-limit") channel.parallelLimit = input.limit;
+      if (input.type === "set-assignment-limit") channel.assignmentLimit = input.limit;
       for (const task of work) {
         if (task.state !== "waiting" || task.retry?.at == null) continue;
         const retryNow = input.type === "retry-now";

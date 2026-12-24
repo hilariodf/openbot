@@ -2,6 +2,7 @@ import {
   type AgentEvent,
   type AgentMemory,
   decodeAgentInstructionsFileFromMain,
+  FIXED_AGENT_SKILL_LIMIT,
   isAgentMemory,
   type TeamRealtimeEvent,
 } from "@openbot/contracts/ipc";
@@ -17,6 +18,7 @@ import {
   browseChannelFolders,
   excludeAgentFolder,
   getHostAgentMemoryLimit,
+  getHostAgentSkillLimit,
   getRoutineResultDestination,
   includeAgentFolder,
   listRoutineResultOptions,
@@ -131,4 +133,8 @@ export function webRoutineResultsCalls(request: () => TeamApiRequest): RoutineRe
 
 export function webAgentMemoryLimit(request: () => TeamApiRequest): () => Promise<number> {
   return async () => (await run(getHostAgentMemoryLimit(request()))).limit;
+}
+
+export async function webAgentSkillLimit(request: TeamApiRequest, supported: boolean): Promise<number> {
+  return supported ? (await run(getHostAgentSkillLimit(request))).limit : FIXED_AGENT_SKILL_LIMIT;
 }

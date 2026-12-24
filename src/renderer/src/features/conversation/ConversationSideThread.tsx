@@ -3,6 +3,7 @@ import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
 import { Input } from "@openbot/ui";
 import type { AgentMessage } from "@openbot/ui/data";
+import { CardAgent } from "@openbot/ui/features/conversation/CardAgent";
 import { contextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
 import { AgentThreadView } from "@openbot/ui/features/conversation/threads/AgentThreadView";
 import type { AgentThreadBranchSource } from "@openbot/ui/features/conversation/threads/BranchDivider";
@@ -22,23 +23,29 @@ import { deviceQuoteShortcut } from "../../send-shortcut-preference";
 import { remoteAgentError } from "../agents/agent-error-text";
 import { useRemoteChatContent } from "../servers/remote-chat-content";
 import { useThreadVisualReplyCard } from "./ChatVisualReply";
+import { answerShownApproval, useCardPaymentApproval } from "./card-payment-approval";
+import { shownVisualReply } from "./chat-visual-url";
 import { latestVisibleAgentMessageId } from "./conversation-read-state";
 import { conversationRuntime } from "./conversation-runtime";
 import { useConversationViewScope } from "./conversation-scope";
 import type { SideThread } from "./conversation-types";
 import { useThreadDashboardPageCard } from "./DashboardPageChatCard";
+import { splitDroppedItems } from "./dropped-files";
 import { useThreadMarketplaceSuggestionCard } from "./MarketplaceSuggestionChatCard";
 import { useThreadMcpSignInCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction } from "./message-backdrop";
 import { useThreadNearPaymentCard } from "./NearPaymentThreadCard";
 import { classicThreadRows, naturalThreadRows } from "./narration-rows";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
+import { createPlacedPages } from "./placed-pages";
 import { threadReadingPlaces } from "./reading-places";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
+import { composerUploadFiles } from "./stores/attachment-upload-store";
 import { createThreadQuestionCard } from "./ThreadQuestionCard";
 import { createTurnSteps } from "./turn-steps";
 import { createTurnStreamHold } from "./turn-stream-hold";
 import { useTurnTrace } from "./turn-trace";
+import { useThreadUsageReadingCard } from "./UsageReadingChatCard";
 
 export function ConversationSideThread(props: { threadId: string; resizer: JSX.Element }) {
   const {
@@ -57,6 +64,10 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     taggableThreads,
     openTaggedReference,
     threadComposer,
+    threadUploads,
+    threadUploadFailed,
+    removeUpload,
+    retryUpload,
     threadQueue,
     threadVoice,
     besideFocusRequest,
@@ -69,6 +80,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     openWaitingAgent,
     shownSubagentId,
     toggleSubagentPanel,
+    typedPromptAnswersOf,
   } = useConversationViewScope();
   const remoteChatContent = useRemoteChatContent();
   const backdropAction = useMessageBackdropAction(conversationRuntime(view));
@@ -76,6 +88,10 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     taskId === undefined ? undefined : view.backgroundWorkSince?.(taskId);
   const { t, errorMessage } = useText();
   const { card: nearPaymentCard } = useNearPaymentApproval(() => nearWalletApi(view.server, view.runtime));
+  const { card: cardPaymentCard } = useCardPaymentApproval(
+    () => view.server,
+    () => view.runtime,
+  );
   const readingPlaces = createMemo(() => threadReadingPlaces(view.server?.id ?? LOCAL_SERVER_ID));
   const failureToast = (fallback: AppTextKey) => ({
     onError: (error: unknown) => {
@@ -86,7 +102,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   });
   const thread = (): SideThread | undefined => view.threads?.side.thread(props.threadId);
   const item = () => view.threads?.side.tabs.find((tab) => tab.id === props.threadId);
-  const awaiting = createMemo(() => threadAwaitingReplies(thread()?.task, view.agents, view.agentWaits));
+  const awaiting = createMemo(() => threadAwaitingReplies(thread()?.task, view.agents, view.agentWaits, view.queue));
   const convertedMessages = createMemo(() => {
     const messages = thread()?.conversation?.messages.filter((message) => message.questionPrompt?.resolution !== null);
     return messages ? toAgentMessages(messages, view.agent?.id) : [];
@@ -99,10 +115,17 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
       ? naturalThreadRows(messages, view.agent?.provider, streamHeld, showAcpNotes())
       : classicThreadRows(messages, view.agent?.provider),
   );
+  const placedPages = createPlacedPages(
+    shownMessages,
+    untrack(() => conversationRuntime(view).visualPage),
+  );
   const turnSteps = createTurnSteps({
     messages: () => messages,
     lines: () => undefined,
+    pagePlaced: (messageId) => placedPages().replyByPage.has(messageId),
+    drawnAsPage: (message) => shownVisualReply(message, conversationRuntime(view).visualPage) !== null,
     activeTurnId: () => thread()?.task.activeTurnId,
+    shownRows: shownMessages,
   });
   const turnTrace = useTurnTrace({
     turnSteps,
@@ -158,10 +181,12 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
       const rect = panel()?.getBoundingClientRect();
       if (!rect || event.clientX < rect.left || event.clientX > rect.right) return;
       if (event.clientY < rect.top || event.clientY > rect.bottom) return;
-      const files = droppedFiles(event.dataTransfer);
+      const { files, folderNames } = splitDroppedItems(event.dataTransfer);
       if (!files.length) return;
       event.preventDefault();
       event.stopPropagation();
+      if (folderNames.length > 0)
+        actionToast.warning(t("composer.error.folderNotAttached", { name: folderNames.join(", ") }));
       attachFiles(files);
     };
     conversation.addEventListener("drop", takeDrop, { capture: true });
@@ -171,7 +196,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     const key = draftKey();
     if (!key) return Promise.resolve(false);
     return threadQueue.editOf(side.task.id)
-      ? threadComposer.importsEnded(key).then(() => threadQueue.save(key))
+      ? threadComposer.afterUploads(key, () => threadQueue.save(key))
       : threadComposer.send(side, text, key);
   }
   const waitsForAnswer = () => {
@@ -180,18 +205,23 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   };
   const answerCard = () =>
     waitsForAnswer() ? (
-      <TaskAnswerCard agentName={view.agent?.name ?? ""} onAnswer={() => movePanelThreadToChat(props.threadId)} />
+      <CardAgent agent={view.agent}>
+        <TaskAnswerCard agentName={view.agent?.name ?? ""} onAnswer={() => movePanelThreadToChat(props.threadId)} />
+      </CardAgent>
     ) : undefined;
   const mcpSignInCard = useThreadMcpSignInCard((body) => thread()?.onSend(body, [], null) ?? Promise.resolve(false));
   const marketplaceCard = useThreadMarketplaceSuggestionCard();
   const settingLinkCard = useThreadSettingLinkCard();
+  const usageReadingCard = useThreadUsageReadingCard();
   const dashboardPageCard = useThreadDashboardPageCard();
   const paymentRecordCard = useThreadNearPaymentCard();
   const visualReplyCard = useThreadVisualReplyCard(draftKey, undefined, () => props.threadId);
   const questionCard = createThreadQuestionCard({
     agents: () => view.agents,
+    threads: () => view.threads,
     onSelectAgent: (agentId) => view.onSelectAgent(agentId),
     onOpenLink: (url) => void openExternalMessageUrl(url, { fromThread: true }),
+    typedAnswers: typedPromptAnswersOf,
   });
   const branch = () => {
     if (!view.threads?.onBranch) return undefined;
@@ -265,6 +295,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             agent={current().agent}
             agents={view.agents}
             messages={shownMessages()}
+            placedPages={placedPages()}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}
@@ -275,6 +306,10 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             draftAttachments={draft()?.attachments}
             rowAttachments={rowImages()}
             pendingImages={threadComposer.pendingImages(draftKey())}
+            uploads={composerUploadFiles(threadUploads(draftKey()))}
+            uploadFailed={threadUploadFailed(draftKey())}
+            onRemoveUpload={removeUpload}
+            onRetryUpload={retryUpload}
             onRemoveAttachment={(attachment) => threadComposer.removeAttachment(draftKey(), attachment.id)}
             onPasteFiles={(files, selection, text) => threadComposer.pasteFiles(files, selection, draftKey(), text)}
             onDraftChange={(text) => threadComposer.setText(draftKey(), text)}
@@ -294,11 +329,12 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             onSend={(text) => sendSide(current().thread, text)}
             onStop={() => current().thread.onStop()}
             onOpenLink={(url) => void openExternalMessageUrl(url, { fromThread: true })}
-            onOpenFile={(kind, agentId, path, asWritten) =>
-              fromThread(() => openThreadFile(kind, agentId, path, asWritten))
+            onOpenFile={(kind, agentId, path, asWritten, cutPath) =>
+              fromThread(() => openThreadFile(kind, agentId, path, asWritten, cutPath))
             }
             onSelectAgent={view.onSelectAgent}
             onOpenWaitingAgent={openWaitingAgent}
+            onOpenWaitingChannel={view.onOpenChannel}
             changeMarkerActions={changeMarkerActions}
             onPreview={(attachment) => fromThread(() => void previewAttachment(attachment))}
             onAttachmentAction={(attachment, action) => fromThread(() => attachmentAction(attachment, action))}
@@ -309,13 +345,15 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             onRespondApproval={(decision) =>
               current().thread.onRespondApproval(decision, failureToast("prompt.approval.answerFailed"))
             }
-            approvalCard={(approval) =>
-              nearPaymentCard(
-                approval,
-                () => current().thread.onRespondApproval("accept", failureToast("prompt.approval.answerFailed")),
-                () => current().thread.onRespondApproval("decline", failureToast("prompt.approval.answerFailed")),
-              )
-            }
+            approvalCard={(approval) => {
+              const accept = () =>
+                answerShownApproval(approval, current().thread.approval, () =>
+                  current().thread.onRespondApproval("accept", failureToast("prompt.approval.answerFailed")),
+                );
+              const decline = () =>
+                current().thread.onRespondApproval("decline", failureToast("prompt.approval.answerFailed"));
+              return nearPaymentCard(approval, accept, decline) ?? cardPaymentCard(approval, accept, decline);
+            }}
             context={contextUsageView(current().thread.contextState)}
             onCompactContext={current().thread.onCompactContext}
             waitsForAnswer={waitsForAnswer()}
@@ -325,6 +363,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
               mcpSignInCard(message) ??
               marketplaceCard(message) ??
               settingLinkCard(message) ??
+              usageReadingCard(message) ??
               dashboardPageCard(message) ??
               paymentRecordCard(message) ??
               questionCard(message)
@@ -336,6 +375,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             factsAbove={turnSteps.factsAbove}
             traceAbove={turnTrace}
             activeSteps={turnSteps.activeSteps()}
+            latestStepInChat={turnSteps.latestStepInChat()}
             backgroundWorkSince={threadBackgroundWorkSince(current().thread.task?.id)}
             stepsOpenByDefault={showAgentSteps()}
             onCopyMessage={(message) => void copyMessage(message)}
@@ -363,13 +403,3 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
 }
 
 const SIDE_DROP_TARGETS = "#side-thread-panel, .attachment-drop-overlay, .agent-folders-chat-drop";
-
-function droppedFiles(transfer: DataTransfer | null): File[] {
-  if (!transfer) return [];
-  const items = Array.from(transfer.items).filter((item) => item.kind === "file");
-  if (items.some((item) => item.webkitGetAsEntry()?.isDirectory === true)) return [];
-  return items.flatMap((item) => {
-    const file = item.getAsFile();
-    return file ? [file] : [];
-  });
-}

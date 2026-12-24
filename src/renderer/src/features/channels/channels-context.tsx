@@ -1,10 +1,12 @@
 import {
+  CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY,
   CHANNEL_CHATS_CAPABILITY,
   CHANNEL_PARALLEL_LIMIT_CAPABILITY,
   CHANNEL_TASK_CANCEL_CAPABILITY,
   CHANNEL_TASK_RETRY_CAPABILITY,
 } from "@openbot/contracts/ipc";
 import { CHANNEL_BROWSER_CAPABILITY } from "@openbot/contracts/team-protocol/channel-browser-v1";
+import { CHANNEL_COMPACT_START_CAPABILITY } from "@openbot/contracts/team-protocol/channel-compact-start-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
@@ -20,6 +22,7 @@ import { createContext, onSettled, type ParentProps, untrack, useContext } from 
 import { noteAgentRequest } from "../../agent-requests";
 import { useAuth } from "../account/account-context";
 import { useAgents } from "../agents/agents-context";
+import { cancelChatLinkRequest } from "../chat-links/chat-link-requests";
 import { useDirectMessages } from "../conversation/direct-messages-context";
 import { saveRemoteFrameChannels } from "../servers/remote-workspace-frame";
 import { serverRoleCanAdminister } from "../servers/server-capabilities";
@@ -97,6 +100,7 @@ export function ChannelsProvider(props: ParentProps) {
     taskCancelSupported: () => activeServerSupportsCapability(CHANNEL_TASK_CANCEL_CAPABILITY),
     taskRetrySupported: () => activeServerSupportsCapability(CHANNEL_TASK_RETRY_CAPABILITY),
     parallelLimitSupported: () => activeServerSupportsCapability(CHANNEL_PARALLEL_LIMIT_CAPABILITY),
+    assignmentLimitSupported: () => activeServerSupportsCapability(CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY),
     isolationSupported: () => activeServerSupportsCapability(CHANNEL_ISOLATION_CAPABILITY),
     browserSupported: () => activeServerSupportsCapability(CHANNEL_BROWSER_CAPABILITY),
     messageDeletionSupported: () => activeServerSupportsCapability(MESSAGE_DELETE_CAPABILITY),
@@ -105,6 +109,8 @@ export function ChannelsProvider(props: ParentProps) {
       activeServer()?.kind === "local" || activeServerSupportsCapability(CHANNEL_PICTURE_CAPABILITY),
     contextActionsSupported: () =>
       activeServer() !== undefined && activeServerSupportsCapability(CHAT_HISTORY_CAPABILITY),
+    compactStartConfirmed: () =>
+      activeServer()?.kind === "local" || activeServerSupportsCapability(CHANNEL_COMPACT_START_CAPABILITY),
     foldersMode: () => {
       const server = activeServer();
       if (server?.kind === "local") return "local";
@@ -120,6 +126,7 @@ export function ChannelsProvider(props: ParentProps) {
       clearDirectSelection();
       windowPage.showAgents();
     },
+    onUserOpen: cancelChatLinkRequest,
     canMarkRead: () => document.hasFocus() && !windowPage.conversationCovered(),
     onList: (channels) => {
       const server = remoteServer();

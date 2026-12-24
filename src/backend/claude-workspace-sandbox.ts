@@ -7,7 +7,7 @@ import { Effect, Result } from "effect";
 import { linkSafeRealPaths, sandboxWritePaths, workspaceTemporaryPaths } from "./agent/workspace-sandbox";
 import { runCauseEffect } from "./effect-boundary";
 import { isMissingFileError } from "./file-errors";
-import { listHomeSkills, skillFolderNames } from "./home-skills";
+import { listHomeSkills, MAX_SESSION_HOME_SKILLS, skillFolderNames } from "./home-skills";
 import { isPathInside } from "./path-containment";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
 
@@ -59,7 +59,7 @@ export const claudeHomeSkillPlugin = Effect.fn("ClaudeWorkspace.homeSkillPlugin"
     ...(yield* skillFolderNames(join(configDirectory, "skills"))),
     ...(yield* skillFolderNames(join(cwd, ".claude", "skills"))),
   ]);
-  const skills = (yield* listHomeSkills()).filter((skill) => !read.has(skill.slug));
+  const skills = (yield* listHomeSkills(MAX_SESSION_HOME_SKILLS)).filter((skill) => !read.has(skill.slug));
   if (skills.length === 0) return null;
   const hash = createHash("sha256")
     .update(skills.map((skill) => skill.directory).join("\0"))

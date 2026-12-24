@@ -1,3 +1,4 @@
+import { withCurrentAgentNames } from "@openbot/contracts/chat-tag-references";
 import {
   type AgentTask,
   type ChannelTask,
@@ -36,7 +37,9 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
       agent,
       name: agent?.name ?? t("chat.activity.agentFallback"),
       state,
-      ...(reply ? { preview: previewText(replyResult(reply.text)), detail: readsNext, deliveryId: reply.id } : {}),
+      ...(reply
+        ? { preview: previewText(replyResult(reply.text), input.agents), detail: readsNext, deliveryId: reply.id }
+        : {}),
     };
   };
   const lastUserIndex = input.messages.findLastIndex((message) => message.author === "you");
@@ -79,6 +82,7 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
     }
   });
   attachWaits(waitHolders, input.waits);
+  rows.push(...channelRequestRows(input.queue, null, input.agents));
   for (const reply of replies) {
     if (shownReplies.has(reply.id) || reply.sender.kind !== "agent") continue;
     rows.push(rowFor(reply.sender.agentId, "replied", reply.id, reply));
@@ -86,10 +90,32 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
   return rows;
 }
 
+function channelRequestRows(
+  queue: QueueSnapshot | undefined,
+  taskId: string | null,
+  agents: readonly AgentProfile[],
+): AwaitingReplyItem[] {
+  return (queue?.channelRequests ?? []).flatMap((request) => {
+    if (request.taskId !== taskId) return [];
+    const workers = request.agentIds.flatMap((id) => agents.find((agent) => agent.id === id)?.name ?? []);
+    return [
+      {
+        id: request.id,
+        name: request.channelName,
+        state: request.state,
+        channelId: request.channelId,
+        stoppable: false,
+        ...(workers.length ? { preview: workers.join(", ") } : {}),
+      },
+    ];
+  });
+}
+
 export function threadAwaitingReplies(
   task: AgentTask | null | undefined,
   agents: readonly AgentProfile[],
   waits: Record<string, SidebarAgentWait> | undefined,
+  queue: QueueSnapshot | undefined,
 ): AwaitingReplyItem[] {
   const { t } = currentText();
   const waitHolders = new Map<string, AwaitingReplyItem>();
@@ -105,6 +131,7 @@ export function threadAwaitingReplies(
     return row;
   });
   attachWaits(waitHolders, waits);
+  if (task && queue?.agentId === task.agentId) rows.push(...channelRequestRows(queue, task.id, agents));
   return rows;
 }
 
@@ -162,7 +189,7 @@ export function channelAwaitingReplies(input: ChannelAwaitingInput): AwaitingRep
         agent: input.agents.find((candidate) => candidate.id === task.ownerAgentId),
         name: input.name(task.ownerAgentId),
         state,
-        preview: previewText(task.instruction),
+        preview: previewText(task.instruction, input.agents),
         ...(state === "replied" && parent.ownerAgentId
           ? { detail: t("chat.awaiting.readsNext", { name: input.name(parent.ownerAgentId) }) }
           : {}),
@@ -184,6 +211,7 @@ function replyResult(text: string): string {
   return result || text;
 }
 
-function previewText(text: string): string {
-  return markdownPreviewText(markdownPreviewSource(text)).slice(0, PREVIEW_LIMIT);
+function previewText(text: string, agents: readonly AgentProfile[]): string {
+  const current = withCurrentAgentNames(text, (agentId) => agents.find((agent) => agent.id === agentId)?.name);
+  return markdownPreviewText(markdownPreviewSource(current)).slice(0, PREVIEW_LIMIT);
 }

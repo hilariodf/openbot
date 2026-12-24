@@ -54,6 +54,7 @@ import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { useText } from "@/shared/lib/text";
 import { useDiscardGuard } from "@/shared/lib/use-discard-guard";
 import { Check } from "@/shared/ui/icons";
+import { InstructionsLimit, instructionsTooLong } from "./instructions-limit";
 import { RoutineEndTimeSection, routineEndTimePassed, sameRoutineEndTime } from "./routine-end-time";
 import { type RoutineResultChoice, RoutineResultDestinationSection } from "./routine-result-destination";
 import { RoutineScheduleFields } from "./routine-schedule-fields";
@@ -172,20 +173,27 @@ export function MemoryEditor({
   }, [finished]);
   const disabled =
     !available || action.pending || inclusion.pending || archive.pending || (!memory && savedText !== null);
+  const tooLong = instructionsTooLong(text.trim(), INPUT_LIMITS.agentMemoryText);
   return (
     <View className="gap-5">
-      <SheetFormField
-        label={t("mobile.agent.record.memory")}
-        appearance="soft"
-        multiline
-        value={text}
-        editable={!disabled}
-        maxLength={INPUT_LIMITS.agentMemoryText}
-        onChangeText={(value) => setEditedText(value === (memory?.text ?? "") ? undefined : value)}
-      />
+      <View className="gap-1">
+        <SheetFormField
+          label={t("mobile.agent.record.memory")}
+          appearance="soft"
+          multiline
+          value={text}
+          editable={!disabled}
+          onChangeText={(value) => setEditedText(value === (memory?.text ?? "") ? undefined : value)}
+        />
+        <InstructionsLimit
+          text={text.trim()}
+          limit={INPUT_LIMITS.agentMemoryText}
+          tooLong="mobile.agent.record.memoryTooLong"
+        />
+      </View>
       <SheetSaveAction
         dirty={dirty}
-        canSave={!disabled && Boolean(text.trim())}
+        canSave={!disabled && Boolean(text.trim()) && !tooLong}
         pending={action.pending}
         onSave={() =>
           void action.run(
@@ -739,6 +747,7 @@ export function RoutineEditor({
       value={trigger === "webhook" ? "webhook" : scheduleDraft.kind}
       webhook={Boolean(webhookRoutine || eventsSupported)}
       once={onceSupported || savedSchedule.kind === "once"}
+      interval={scheduleDraft.kind === "interval"}
       disabled={disabled}
       onSelect={selectTrigger}
     />
@@ -773,6 +782,7 @@ export function RoutineEditor({
           draft={scheduleDraft}
           disabled={disabled}
           header={triggerPicker}
+          timeZone={timezone}
           onChange={setSchedule}
           footer={
             routine ? (

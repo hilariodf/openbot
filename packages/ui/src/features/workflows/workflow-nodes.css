@@ -3836,6 +3836,18 @@ fieldset.wfn-picker-group {
   overflow-wrap: anywhere;
 }
 
+.wfn-start-wait {
+  align-items: flex-start;
+  background: color-mix(in srgb, var(--openbot-text-primary) 6%, transparent);
+  color: var(--openbot-text-secondary);
+}
+
+.wfn-start-wait > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .wfn-alert[data-tone="danger"] {
   background: var(--openbot-danger-soft);
   color: var(--openbot-danger-text);

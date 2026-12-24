@@ -1,5 +1,4 @@
 import { X_AGENT_LISTING_ID, X_EXTENSION_URL } from "@openbot/contracts/browser-extension-x";
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AddedAgent,
   ClientAgentSummary,
@@ -82,7 +81,7 @@ import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { writeClipboardText } from "../../clipboard";
-import type { AgentSkillCalls } from "../../skills-port";
+import { type AgentSkillCalls, readSkillLimit } from "../../skills-port";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
 import type { McpServerSignIn, McpServerTools } from "../servers/mcp-server-tools";
 import { mcpSignInRecord } from "../servers/mcp-servers";
@@ -395,6 +394,13 @@ export function createMarketplaceController(
     read: Record<string, SkillRead>;
     installed: Record<string, InstalledSkill[]>;
   }>({ read: {}, installed: {} });
+  const [skillLimit, setSkillLimit] = createSignal<number | null>(null);
+  let limitReads = 0;
+  async function readLimit() {
+    const read = ++limitReads;
+    const limit = await readSkillLimit(skillCalls());
+    if (read === limitReads) setSkillLimit(limit);
+  }
   const skillReads = new Map<string, number>();
   const storedSkill = (agentId: string, skillId: string) =>
     skills.installed[agentId]?.find((skill) => skill.skillId === skillId);
@@ -493,6 +499,7 @@ export function createMarketplaceController(
         const state = skills.read[agent.id] ?? "idle";
         if (state === "idle" || state === "failed") void readInstalled(agent.id);
       }
+      void readLimit();
     });
     void readLibrary();
   }
@@ -510,6 +517,8 @@ export function createMarketplaceController(
         });
         libraryReads += 1;
         setLibrary(undefined);
+        limitReads += 1;
+        setSkillLimit(null);
       }
       if (!open || !current.onChanged) return;
       return current.onChanged((agentId) => {
@@ -610,9 +619,10 @@ export function createMarketplaceController(
       if (restores.includes(agentId) || storedSkill(agentId, skill.id)) continue;
       const list = skills.installed[agentId] ?? [];
       const replaces = list.some((item) => isOtherGithubCommit(skill.id, item.skillId));
-      if (!replaces && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= INPUT_LIMITS.agentSkills) {
+      const limit = skillLimit();
+      if (!replaces && limit !== null && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= limit) {
         failed.push(nameOf(agentId));
-        reasons.add(t("skill.marketplace.limitReason", { limit: INPUT_LIMITS.agentSkills }));
+        reasons.add(t("skill.marketplace.limitReason", { limit }));
       } else installs.push(agentId);
     }
     const removes: Omit<ChangeRemoval, "removal">[] = [];
@@ -898,6 +908,9 @@ export function createMarketplaceController(
   };
   const accountName = (app: MarketplacePluginApp, row: McpServerConfig) =>
     row.name === app.server.name ? app.name : row.name;
+  const accountRenamable = (app: MarketplacePluginApp, row: McpServerConfig) =>
+    mcpAccountFragment(row.url) !== null ||
+    (app.server.transport === "http" && sameSignInAddress(row.url, app.server.url));
   function appConnection(app: MarketplacePluginApp): MarketplaceAppConnection {
     const rows = heldApps(app);
     const accounts = rows.map((row) => ({
@@ -905,7 +918,7 @@ export function createMarketplaceController(
       name: accountName(app, row),
       signInNeeded: signIns()[row.id]?.needsSignIn === true,
       signedIn: signIns()[row.id]?.signedIn ?? true,
-      renamable: mcpAccountFragment(row.url) !== null,
+      renamable: accountRenamable(app, row),
     }));
     return {
       held: accounts.length > 0,
@@ -955,6 +968,9 @@ export function createMarketplaceController(
       : null;
   });
 
+  const isCatalogServer = (server: McpServerConfig) =>
+    translatedPlugins().some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app)));
+
   const apps = createMemo((): MarketplaceApp[] => {
     const plugins = translatedPlugins();
     return [
@@ -998,7 +1014,7 @@ export function createMarketplaceController(
         }),
       ),
       ...servers()
-        .filter((server) => !plugins.some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app))))
+        .filter((server) => !isCatalogServer(server))
         .map(
           (server): MarketplaceApp => ({
             kind: "custom",
@@ -1090,6 +1106,7 @@ export function createMarketplaceController(
   );
   const mcpAccess: MarketplaceMcpAccess = {
     entry: (mcpServerId) => accessServers()?.[mcpServerId] ?? DEFAULT_MCP_SERVER_ACCESS,
+    covers: (mcpServerId) => accessServers()?.[mcpServerId] !== undefined,
     roles: accessRoles,
     busy: accessBusy,
     set: async (changes) => {
@@ -1309,6 +1326,7 @@ export function createMarketplaceController(
 
   const mcpTools: McpServerTools = {
     servers,
+    isCatalogServer,
     signIns,
     save: async (config) => {
       const next = await changeMcpServers("mcp_server_saved", "mcp_server_save_failed", (serverId) =>
@@ -1752,7 +1770,7 @@ export function createMarketplaceController(
     const serverId = props.pluginServerId;
     const row = heldApps(app).find((candidate) => candidate.id === accountId);
     const next = name.trim();
-    if (!serverId || !row || mcpAccountFragment(row.url) === null) return false;
+    if (!serverId || !row || !next || !accountRenamable(app, row)) return false;
     if (next === row.name) return true;
     const key = `app:${plugin.slug}`;
     if (busy[key]) return false;
@@ -1950,6 +1968,7 @@ export function createMarketplaceController(
     skillRead: (agentId) => skills.read[agentId] ?? "idle",
     installedSkill,
     installedSkills,
+    skillLimit,
     skillBusy,
     changeSkill,
     setSkillEnabled,

@@ -42,7 +42,7 @@ export interface SkillsPort {
     | "testMcpServer"
     | "uninstallAgentSkill"
   >;
-  hostAdmin: Pick<OpenBotDesktopApi["hostAdmin"], "getAgentAccess">;
+  hostAdmin: Pick<OpenBotDesktopApi["hostAdmin"], "getAgentAccess" | "getAgentSkillLimit">;
   marketplaceAgents: Pick<OpenBotDesktopApi["marketplaceAgents"], "get" | "getListing" | "install" | "list">;
   macAutomation: Pick<OpenBotDesktopApi["macAutomation"], "request">;
   t3Code: Pick<OpenBotDesktopApi["t3Code"], "find">;
@@ -69,6 +69,7 @@ export function skillsPort(): SkillsPort {
 export type SkillCatalogCalls = Pick<SkillsPort["skills"], "get" | "list">;
 
 export interface AgentSkillCalls {
+  skillLimit(): Promise<number>;
   listInstalled(agentId: string): Promise<InstalledSkill[]>;
   install(input: InstallSkillInput): Promise<InstalledSkill>;
   uninstall(input: UninstallSkillInput): Promise<void>;
@@ -85,8 +86,10 @@ export function agentSkillCalls(hostServerId?: string): AgentSkillCalls {
     port.agent.onEvent((event) => {
       if (event.type === "skills-changed") listener(event.agentId);
     });
+  const skillLimit = async () => (await port.hostAdmin.getAgentSkillLimit(hostServerId ?? LOCAL_SERVER_ID)).limit;
   if (!hostServerId)
     return {
+      skillLimit,
       listInstalled: (agentId) => port.skills.listInstalled(agentId),
       install: (input) => port.skills.install(input),
       uninstall: (input) => port.skills.uninstall(input),
@@ -97,6 +100,7 @@ export function agentSkillCalls(hostServerId?: string): AgentSkillCalls {
       onChanged,
     };
   return {
+    skillLimit,
     listInstalled: (agentId) => port.agent.listAgentSkills(agentId, hostServerId),
     install: (input) => port.agent.installAgentSkill(input, hostServerId),
     uninstall: (input) => port.agent.uninstallAgentSkill(input, hostServerId),
@@ -106,4 +110,8 @@ export function agentSkillCalls(hostServerId?: string): AgentSkillCalls {
     deleteLibrary: (skillIds) => port.agent.deleteLibrarySkills({ skillIds: [...skillIds] }, hostServerId),
     onChanged,
   };
+}
+
+export function readSkillLimit(calls: AgentSkillCalls): Promise<number | null> {
+  return calls.skillLimit().catch(() => null);
 }

@@ -79,6 +79,11 @@ export const messages = {
   "workflow.node.place.choose": "Elegir canal",
   "workflow.node.result.title": "Resultado",
   "workflow.node.result.copy": "Copiar resultado",
+  "workflow.node.result.empty": "Sin salida",
+  "workflow.node.startWait.retry": "{provider} no se inició. OpenBot lo intentará de nuevo a las {time}.",
+  "workflow.node.startWait.notReady":
+    "{provider} no está listo. Este paso empieza cuando {provider} esté listo. Para comprobarlo, abre Proveedores en el ordenador que ejecuta OpenBot.",
+  "workflow.node.result.inputShortened": "La entrada era demasiado larga. Este paso no la recibió completa.",
   "workflow.node.result.yes": "Sí",
   "workflow.node.result.no": "No",
   "workflow.node.result.list": "Resultados",
@@ -368,6 +373,9 @@ export const messages = {
   "workflow.telegram.event.mention": "Mención a OpenBot",
   "workflow.telegram.text": "El texto contiene",
   "workflow.telegram.anyText": "Cualquier texto",
+  "workflow.telegram.directChat": "Chat directo",
+  "workflow.telegram.directChatText": "Un mensaje con este texto lo inicia",
+  "workflow.telegram.directChatNoText": "Añade texto para iniciarlo en un chat directo",
   "workflow.telegram.on": "En",
   "workflow.telegram.sameMessage": "Mismo mensaje",
   "workflow.telegram.action": "Acción",
@@ -395,7 +403,7 @@ export const messages = {
   "workflow.github.event.issue.closed": "Incidencia cerrada",
   "workflow.github.event.issue.labeled": "Incidencia etiquetada",
   "workflow.github.event.pr.opened": "Pull request abierta",
-  "workflow.github.event.pr.updated": "Nuevos commits",
+  "workflow.github.event.pr.updated": "Commits de pull request",
   "workflow.github.event.pr.reviewRequested": "Revisión solicitada",
   "workflow.github.event.pr.reviewSubmitted": "Revisión enviada",
   "workflow.github.event.pr.checksFailed": "Checks fallidos",
@@ -421,6 +429,8 @@ export const messages = {
   "workflow.github.alert.missing": "OpenBot no puede ver {repository} en GitHub.",
   "workflow.github.alert.readOnly": "OpenBot no puede cambiar incidencias ni pull requests en {repository}.",
   "workflow.github.alert.eventsOff": "GitHub aún no envía eventos de {repository}.",
+  "workflow.github.alert.notReceiving":
+    "OpenBot no recibe eventos de {repository} ahora. Los eventos nuevos no inician ejecuciones hasta que se vuelva a conectar.",
   "workflow.github.alert.noEvent":
     "El activador no es un evento de GitHub. Elige un repositorio y toma el número de la entrada.",
   "workflow.github.alert.pullRequestOnly":

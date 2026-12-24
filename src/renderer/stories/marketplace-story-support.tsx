@@ -2,6 +2,7 @@ import { X_AGENT_LISTING_ID, X_EXTENSION_URL } from "@openbot/contracts/browser-
 import {
   AVATAR_HUES,
   type ClientAgentSummary,
+  DEFAULT_AGENT_SKILL_LIMIT,
   DEFAULT_MCP_SERVER_ACCESS,
   type InstalledSkill,
   type LibrarySkill,
@@ -603,6 +604,7 @@ export function MarketplaceStory(props: StoryProps) {
     });
   const serverTools: McpServerTools = {
     servers: customServers,
+    isCatalogServer: () => false,
     signIns,
     save: async (config) => {
       const saved = { ...config, id: config.id || `story-${config.name.toLocaleLowerCase().replace(/\W+/g, "-")}` };
@@ -657,6 +659,7 @@ export function MarketplaceStory(props: StoryProps) {
     skillRead: () => "loaded",
     installedSkill: (agentId, skillId) => state.installed[agentId]?.find((skill) => skill.skillId === skillId),
     installedSkills: (agentId) => state.installed[agentId] ?? [],
+    skillLimit: () => DEFAULT_AGENT_SKILL_LIMIT,
     skillBusy: () => false,
     changeSkill: async (skill, change) => changeSkill(skill.id, change),
     librarySkills: () =>
@@ -787,6 +790,7 @@ export function MarketplaceStory(props: StoryProps) {
       ? undefined
       : {
           entry: (id) => access()[id] ?? DEFAULT_MCP_SERVER_ACCESS,
+          covers: () => true,
           roles: () => STORY_ROLES,
           busy: () => false,
           set: async (changes) => {

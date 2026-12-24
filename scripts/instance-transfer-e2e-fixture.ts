@@ -50,6 +50,10 @@ function offlineSkills(): TransferSkills {
       const cause = unexpected("installLocal");
       return Effect.fail(new SkillMarketplaceFailure({ cause }));
     },
+    restoreCatalogSkill() {
+      const cause = unexpected("restoreCatalogSkill");
+      return Effect.fail(new SkillMarketplaceFailure({ cause }));
+    },
     library: () => catalog,
   };
 }
@@ -101,11 +105,12 @@ export function emptyInstanceTransferService(
       throw unexpected("importArchivedMemories");
     },
     getMemorySelection: forExported("getMemorySelection", { selections: [] }),
-    setMemoryInclusion: (_input) => {
-      throw unexpected("setMemoryInclusion");
+    restoreMemorySelection: (_agentId, _selections) => {
+      throw unexpected("restoreMemorySelection");
     },
     resolveAvatar: forExported("resolveAvatar", null),
     listModels: forbidden("listModels"),
+    setMarketplaceSource: forbidden("setMarketplaceSource"),
     createRoutine: forbidden("createRoutine"),
     createMemory: forbidden("createMemory"),
     memoryLimit: forbidden("memoryLimit"),
@@ -177,6 +182,7 @@ export function emptyInstanceTransferService(
     busyMessageMode: preference("busyMessageMode", { mode: "queue" as const }),
     agentDefaults: preference("agentDefaults", DEFAULT_AGENT_DEFAULTS),
     memoryLimit: preference("memoryLimit", { limit: 128 as const }),
+    skillLimit: preference("skillLimit", { limit: 128 as const }),
     memoryReview: preference("memoryReview", { interval: 0 as const }),
     skillLearning: preference("skillLearning", { mode: "automatic" as const }),
     promptCacheTtl: preference("promptCacheTtl", "5m" as const),
@@ -185,6 +191,7 @@ export function emptyInstanceTransferService(
     claudeUserSetup: preference("claudeUserSetup", false),
     cacheExpiryCompaction: preference("cacheExpiryCompaction", true),
     backgroundCompaction: preference("backgroundCompaction", false),
+    appStudio: preference("appStudio", true),
     promptSuggestions: preference("promptSuggestions", true),
     mediaApprovalCredits: preference("mediaApprovalCredits", DEFAULT_MEDIA_APPROVAL_CREDITS_SETTING),
     claudeCompactWindow: preference<number | null>("claudeCompactWindow", null),

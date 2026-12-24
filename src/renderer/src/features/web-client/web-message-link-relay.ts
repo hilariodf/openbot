@@ -15,8 +15,8 @@ export type WebMessageLinks = Pick<
   "openMessageLink" | "pasteMessageLink" | "cancelMessageLink"
 >;
 
-export function openWebMessageLink(url: string): Promise<void> {
-  return openWebLink(withOpenBotSource(url));
+export function openWebMessageLink(url: string, showSource: boolean): Promise<void> {
+  return openWebLink(showSource ? withOpenBotSource(url) : url);
 }
 
 export function webMessageLinks(request: () => TeamApiRequest, enabled: () => boolean): WebMessageLinks {
@@ -27,8 +27,8 @@ export function webMessageLinks(request: () => TeamApiRequest, enabled: () => bo
   });
 
   return {
-    openMessageLink: async ({ agentId, url }) => {
-      await openWebMessageLink(url);
+    openMessageLink: async ({ agentId, url, showSource }) => {
+      await openWebMessageLink(url, showSource);
       const page = relayableSignInLink(url);
       if (!page || !enabled()) return null;
       relay.cancel(page);

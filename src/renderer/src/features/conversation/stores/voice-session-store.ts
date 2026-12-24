@@ -20,6 +20,8 @@ export function createVoiceSessions() {
   const owner = getOwner();
   let session: VoiceSession | undefined;
   const [activeAgentId, setActiveAgentId] = createSignal<string | null>(null);
+  const [ownVoiceAgentId, setOwnVoiceAgentId] = createSignal<string | null>(null);
+  let carriedMute = false;
 
   function end(ended: VoiceSession | undefined = session): void {
     if (!ended || ended !== session) return;
@@ -34,22 +36,40 @@ export function createVoiceSessions() {
     start(agentId: string): void {
       if (activeAgentId() === agentId) return;
       if (session?.agentId !== agentId) end();
+      setOwnVoiceAgentId(null);
+      carriedMute = false;
       setActiveAgentId(agentId);
     },
     stop(agentId: string): void {
       if (activeAgentId() !== agentId) return;
+      setOwnVoiceAgentId(null);
+      carriedMute = false;
       setActiveAgentId(null);
       if (session?.agentId === agentId) end();
+    },
+    ownVoice(agentId: string): boolean {
+      return ownVoiceAgentId() === agentId;
+    },
+    switchToOwnVoice(agentId: string, muted: boolean): void {
+      if (activeAgentId() !== agentId) return;
+      carriedMute = muted;
+      setOwnVoiceAgentId(agentId);
     },
     running(agentId: string): VoiceConversationKind | null {
       return session?.agentId === agentId ? session.kind : null;
     },
-    open(agentId: string, kind: VoiceConversationKind, create: () => VoiceConversation): VoiceConversation {
+    open(
+      agentId: string,
+      kind: VoiceConversationKind,
+      create: (startMuted: boolean) => VoiceConversation,
+    ): VoiceConversation {
       if (session?.agentId === agentId && session.kind === kind) return session.conversation;
       end();
+      const startMuted = carriedMute;
+      carriedMute = false;
       const next = runWithOwner(owner, () =>
         createRoot((dispose): VoiceSession => {
-          const opened: VoiceSession = { agentId, kind, conversation: create(), dispose };
+          const opened: VoiceSession = { agentId, kind, conversation: create(startMuted), dispose };
           createEffect(
             () => activeAgentId() === agentId,
             (on) => {

@@ -3,9 +3,9 @@ import type { messages as source } from "../../en/error/skill";
 
 export const messages = {
   "error.skill.symlinks": "Beceri paketleri sembolik bağlantılar içeremez.",
-  "error.skill.expandedTooLarge": "Açılmış beceri 10 MB altında olmalı.",
+  "error.skill.expandedTooLarge": "Açılmış beceri {limit} MB altında olmalı.",
   "error.skill.irregularEntry": "Beceri paketleri yalnızca normal dosya ve klasörler içerebilir.",
-  "error.skill.packageTooLarge": "Beceri paketi 10 MB altında olmalı.",
+  "error.skill.packageTooLarge": "Beceri paketi {limit} MB altında olmalı.",
   "error.skill.missingSkillFile": "Beceri paketinin kökünde SKILL.md bulunmalı.",
   "error.skill.frontmatterMissing": "SKILL.md, YAML ön bilgisiyle başlamalı.",
   "error.skill.metadataInvalid": "SKILL.md meta verileri geçerli değil.",
@@ -31,6 +31,8 @@ export const messages = {
   "error.skill.notFound": "Böyle bir beceri yok.",
   "error.skill.disableModified":
     "Bu becerinin yerel değişiklikleri var. Devre dışı bırakmadan önce her iki sağlayıcı kopyasını kaydedin veya uzlaştırın.",
+  "error.skill.disableDifferentChanges":
+    "Bu beceri iki farklı şekilde değiştirildi. Ajandan yalnızca bir sürümü tutmasını isteyin, sonra beceriyi yeniden devre dışı bırakın.",
   "error.skill.disableNeedsRepair": "Bu becerinin devre dışı bırakılabilmesi için onarılması gerekiyor.",
   "error.skill.enableNeedsRepair": "Bu becerinin etkinleştirilebilmesi için onarılması gerekiyor.",
   "error.skill.providerFolderOccupied":

@@ -53,7 +53,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
   const { selectAgent, messageFocusRequest, globalSearchOpen } = useNavigation();
   const auth = useAuth();
   const { teamPresence, readerMemberId } = usePresence();
-  const { activeServer, activeServerId, activeServerSupportsCapability, joinServerOpen } = useServers();
+  const { activeServer, activeServerId, activeServerSupportsCapability, hostStatus, joinServerOpen } = useServers();
   const { serverSettingsOpen } = useServerSettings();
   const {
     appSettingsOpen,
@@ -62,6 +62,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     setPendingMcpSignIn,
     mcpSignIns,
     refreshMcpSignIns,
+    openMarketplaceApp,
     generalSettings,
     openAppSettingRow,
   } = useSettings();
@@ -81,6 +82,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     const state = auth.centralAuth();
     return isReaderAuthor(senderId, {
       memberId: readerMemberId(),
+      formerMemberIds: hostStatus().formerMemberIds,
       accountUserId: state.status === "signed_in" ? state.user.id : null,
       onOwnComputer: activeServer()?.kind === "local",
     });
@@ -140,6 +142,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
       notice={<ChannelErrorNotice />}
       platform={device()}
       connectors={connectors.active}
+      onOpenMarketplaceApp={openMarketplaceApp}
       appSettingOpener={appSettingRowOpener(
         () => ({
           platform: device(),
@@ -207,7 +210,6 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
         ...view.mediaApproval,
         setDefault: desktopMediaApprovalDefault(activeServerId),
         hold: creditsHoldControls({
-          agents: agentList,
           credits: windowPage.creditsMenu,
           walletId: () =>
             activeServer()?.kind === "local" ? (windowPage.creditsMenu().localServerId ?? null) : activeServerId(),
@@ -236,7 +238,8 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
       })()}
       mcpSignedIn={(mcpServerId) => {
         const known = mcpSignIns();
-        return known?.serverId === activeServer()?.id && known?.states[mcpServerId]?.signedIn === true;
+        if (!known || known.serverId !== activeServer()?.id) return undefined;
+        return known.states[mcpServerId]?.signedIn === true;
       }}
       refreshMcpSignIns={() => refreshMcpSignIns(activeServer()?.id)}
     />

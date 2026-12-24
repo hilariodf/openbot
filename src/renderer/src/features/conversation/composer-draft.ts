@@ -51,6 +51,9 @@ function appendDraftLine(draft: ComposerDraft, line: string): ComposerDraft {
 
 export const QUEUE_EDIT_STORAGE_KEY = "openbot:queue-edit";
 type StoredQueueSave = Extract<QueueEditRequest, { action: "save" }>;
+export interface QueueEditBackup extends ComposerDraft {
+  spokenWords?: string;
+}
 export interface StoredQueueEdit {
   agentId: string;
   serverId: string;
@@ -59,7 +62,7 @@ export interface StoredQueueEdit {
   originalAttachmentIds: string[];
   originalText?: string;
   draft: ComposerDraft;
-  backup: ComposerDraft;
+  backup: QueueEditBackup;
   pendingSave?: StoredQueueSave;
 }
 function isComposerDraft(value: unknown): value is ComposerDraft {
@@ -69,6 +72,12 @@ function isComposerDraft(value: unknown): value is ComposerDraft {
     Array.isArray(value.attachments) &&
     value.attachments.every(isAttachmentSummary) &&
     (value.replyToMessageId === null || isString(value.replyToMessageId))
+  );
+}
+function isQueueEditBackup(value: unknown): value is QueueEditBackup {
+  return (
+    isComposerDraft(value) &&
+    (!("spokenWords" in value) || value.spokenWords === undefined || isString(value.spokenWords))
   );
 }
 export function clearStoredQueueEdit(): void {
@@ -95,7 +104,7 @@ function decodeStoredQueueEdit(value: unknown): StoredQueueEdit | null {
     !value.originalAttachmentIds.every(isString) ||
     (value.originalText !== undefined && !isString(value.originalText)) ||
     !isComposerDraft(value.draft) ||
-    !isComposerDraft(value.backup)
+    !isQueueEditBackup(value.backup)
   )
     return null;
   let pendingSave: StoredQueueSave | undefined;
@@ -130,7 +139,7 @@ export function draftAfterEndedEdit(
 ): { next: ComposerDraft; dropped: DraftAttachment[] } {
   const original = new Set(originalAttachmentIds);
   const added = draft.attachments.filter((attachment) => !original.has(attachment.id));
-  if (!changed) return { next: backup, dropped: added };
+  if (!changed) return { next: copyComposerDraft(backup), dropped: added };
   const attachments = [...backup.attachments, ...added];
   const before = backup.text.trim();
   return {

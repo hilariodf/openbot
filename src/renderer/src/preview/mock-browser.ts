@@ -90,6 +90,7 @@ export function createMockBrowser(
     },
     reload: async () => undefined,
     stop: async () => undefined,
+    clearSiteData: async () => undefined,
     answerPermission: async ({ tabId, requestId }) => {
       browserTabs = browserTabs.map((tab) => {
         if (tab.id !== tabId || tab.permissionRequest?.id !== requestId) return tab;
@@ -143,6 +144,7 @@ export function createMockBrowser(
       emit(browserLiveViewListeners, { type: "stopped", tabId, reason: "The preview has no host to watch." });
     },
     stopLiveView: async () => undefined,
+    sendLiveViewFiles: async () => undefined,
     sendLiveViewInput: async () => undefined,
     onLiveViewEvent: (listener) => {
       browserLiveViewListeners.add(listener);
@@ -155,6 +157,7 @@ export function createMockBrowser(
     openPictureInPicture: async (bounds) => bounds ?? { x: 16, y: 16, width: 420, height: 300 },
     closePictureInPicture: async () => undefined,
     openLocalSignIn: async () => undefined,
+    restartLocalSignIn: async () => undefined,
     finishLocalSignIn: async ({ send }) => (send ? { cookies: 12, signedIn: true } : null),
     answerHttpSignIn: async ({ tabId }) => {
       if (!browserTabs.some((tab) => tab.id === tabId && tab.httpSignIn))

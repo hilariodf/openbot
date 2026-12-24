@@ -24,8 +24,12 @@ export function openHttpLink(url: string, openExternal: (url: string) => Promise
   return openExternal(parsed.toString());
 }
 
-export function openMessageLink(url: string, openExternal: (url: string) => Promise<void>): Promise<void> {
-  return openHttpLink(url, (address) => openExternal(withOpenBotSource(address)));
+export function openMessageLink(
+  url: string,
+  showSource: boolean,
+  openExternal: (url: string) => Promise<void>,
+): Promise<void> {
+  return openHttpLink(url, (address) => openExternal(showSource ? withOpenBotSource(address) : address));
 }
 
 export interface MessageLinkRelayDependencies {
@@ -39,7 +43,7 @@ export interface MessageLinkRelayDependencies {
     ): Effect.Effect<T, RemoteWorkflowError>;
   };
   relay: Pick<SignInRelayClient, "run" | "paste">;
-  openUrl: (url: string) => Promise<void>;
+  openUrl: (url: string, showSource: boolean) => Promise<void>;
 }
 
 export class MessageLinkRelay {
@@ -55,11 +59,12 @@ export class MessageLinkRelay {
     serverId: string,
     agentId: string,
     url: string,
+    showSource: boolean,
   ): Effect.fn.Return<McpSignInRelayPage | null, RemoteWorkflowError> {
     const { remoteServers, relay, openUrl } = this.#dependencies;
     const page = relayableSignInLink(url);
     if (!page || !remoteServers.supportsCapability(serverId, SIGN_IN_RELAY_CAPABILITY)) {
-      yield* remoteCall(() => openUrl(url));
+      yield* remoteCall(() => openUrl(url, showSource));
       return null;
     }
     const key = linkKey(serverId, page);
@@ -75,7 +80,7 @@ export class MessageLinkRelay {
       ),
     );
     if (!flow) {
-      yield* remoteCall(() => openUrl(url));
+      yield* remoteCall(() => openUrl(url, showSource));
       return null;
     }
     const shown = yield* Effect.callback<McpSignInRelayPage | null, RemoteWorkflowError>((resume) => {

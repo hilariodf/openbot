@@ -3,9 +3,9 @@ import type { messages as source } from "../../en/error/skill";
 
 export const messages = {
   "error.skill.symlinks": "Pacotes de habilidade não podem ter links simbólicos.",
-  "error.skill.expandedTooLarge": "A habilidade expandida deve ter menos de 10 MB.",
+  "error.skill.expandedTooLarge": "A habilidade expandida deve ter menos de {limit} MB.",
   "error.skill.irregularEntry": "Pacotes de habilidades só podem conter arquivos e pastas comuns.",
-  "error.skill.packageTooLarge": "O pacote da habilidade precisa ter menos de 10 MB.",
+  "error.skill.packageTooLarge": "O pacote da habilidade precisa ter menos de {limit} MB.",
   "error.skill.missingSkillFile": "O pacote da habilidade precisa ter SKILL.md na raiz.",
   "error.skill.frontmatterMissing": "O SKILL.md deve começar com um frontmatter YAML.",
   "error.skill.metadataInvalid": "Os metadados do SKILL.md são inválidos.",
@@ -31,6 +31,8 @@ export const messages = {
   "error.skill.notFound": "Não encontramos a habilidade.",
   "error.skill.disableModified":
     "Esta habilidade tem alterações locais. Salve ou reconcilie as duas cópias do provedor antes de desativá-la.",
+  "error.skill.disableDifferentChanges":
+    "Esta habilidade foi alterada de duas formas diferentes. Peça ao agente para manter só uma versão e desative a habilidade de novo.",
   "error.skill.disableNeedsRepair": "Esta habilidade precisa de reparo antes de poder ser desativada.",
   "error.skill.enableNeedsRepair": "Esta habilidade precisa de reparo antes de poder ser ativada.",
   "error.skill.providerFolderOccupied":

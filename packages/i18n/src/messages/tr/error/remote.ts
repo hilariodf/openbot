@@ -73,6 +73,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "Hesap hizmeti farklı bir ana makineyi kabul etti.",
   "error.remote.inviteIdentityChanged": "Davet kabul edilirken davetin ana makine kimliği değişti.",
   "error.remote.localServerRemove": "Yerel sunucuyu kaldıramazsınız.",
+  "error.remote.localServerTrashFailed":
+    "OpenBot bu sunucunun dosyalarını çöp kutusuna taşıyamıyor. Bu dosyaları kullanan programları kapatın veya bilgisayarı yeniden başlatın, sonra tekrar deneyin.",
   "error.remote.desktopSetupHostUpdate":
     "Uzak masaüstü kurulumunu kontrol etmek için ana makinede OpenBot'u güncelleyin.",
   "error.remote.desktopTestHostUpdate": "Uzak masaüstü kurulumunu test etmek için ana makinede OpenBot'u güncelleyin.",
@@ -181,6 +183,8 @@ export const messages = {
   "error.remote.sessionNotActive": "Uzak oturum aktif değil.",
   "error.remote.accountSessionEnded": "Hesap oturumu bitti.",
   "error.remote.hostOffline": "Ana makine çevrimdışı.",
+  "error.remote.ownerSignedOutHere":
+    "Bu sunucu bu bilgisayarda. Yalnızca sahibinin hesabı burada OpenBot'ta oturum açmışken çalışır. Açmak için sahip hesabıyla oturum açın.",
   "error.remote.sessionEnded": "Uzak oturum bitti.",
   "error.remote.ticketInvalidOrExpired": "Uzak bilet geçerli değil ya da süresi bitmiş.",
   "error.remote.signalInvalidMessage": "Signal geçersiz bir mesaj döndürdü.",
@@ -224,6 +228,8 @@ export const messages = {
   "error.remote.hostRefused": "Ana makine isteği reddetti ({status}).",
   "error.remote.formUnavailable": "Bu form artık kullanılamıyor.",
   "error.remote.hostedServerRemoval": "Barındırılan bir sunucuyu silmek için Faturalandırma'yı kullanın.",
+  "error.remote.hostInUseElsewhere":
+    "Bu sunucuyu şu anda OpenBot'un başka bir kopyası kullanıyor. Diğer bilgisayarda OpenBot'tan çıkın veya 10 dakika sonra tekrar deneyin.",
   "error.remote.hostRemoved": "Sahibi bu sunucuyu hesaptan kaldırdı.",
   "error.remote.ownerTransferSelf": "Bu sunucunun sahibi zaten sizsiniz. Yeni sahibin e-posta adresini girin.",
   "error.remote.ownerTransferHosted": "OpenBot'un barındırdığı bir sunucunun sahibi değiştirilemez.",

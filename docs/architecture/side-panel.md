@@ -88,7 +88,6 @@ these in the real app:
 `scripts/side-panel-panes-e2e.ts` checks the launcher and Add menu order, selection, close, collapse,
 maximize, an agent change with the panel open and closed, and the side question release in the
 `App/Playground` story.
-`scripts/web-side-panel-e2e.ts` compares the web and desktop panels in Storybook.
 
 An agent change closes Agent settings, Files, and a file preview (`resetPanelsForAgent` in
 `conversation-scope.ts`). The tabs stay. When the panel stays open, it then shows the last tab again.
@@ -108,5 +107,9 @@ its user can view.
 - A read with `exactPath`, such as an inline picture that loads with no click, keeps the agent's
   limits: the workspace and the added folders, or all files with Full access.
 - Other members read only the agent's workspace (`resolveWorkspaceFile`).
+- When a click finds no file, the client asks the host to search the subfolders of the workspace
+  (`findWorkspacePath`) and opens the path that the host answers. The tab keeps that path. A refresh, a
+  reopened tab and a cell edit do not search. The host answers a path only when one file matches. It
+  skips hidden folders and `node_modules`, does not follow folder links, and stops after 100,000 entries.
 
 `scripts/workspace-file-viewer-access-e2e.ts` checks these rules with a real host.

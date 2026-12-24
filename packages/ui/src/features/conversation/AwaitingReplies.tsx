@@ -1,5 +1,5 @@
 import { Button, IconButton, X } from "@openbot/ui";
-import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import type { AgentProfile } from "../../data";
 import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
@@ -23,6 +23,12 @@ export interface AwaitingReplyItem {
   deliveryId?: string | undefined;
   wait?: SidebarAgentWait | undefined;
   stoppable?: boolean | undefined;
+  channelId?: string | undefined;
+}
+
+function openRepliesFirst(items: readonly AwaitingReplyItem[]): AwaitingReplyItem[] {
+  const rank = (item: AwaitingReplyItem) => (item.wait ? 0 : awaitingReplyEnded(item.state) ? 2 : 1);
+  return [...items].sort((left, right) => rank(left) - rank(right));
 }
 
 export interface AwaitingReplyListProps {
@@ -31,6 +37,7 @@ export interface AwaitingReplyListProps {
   defaultOpen?: boolean;
   onDismiss?: () => void;
   onOpenAgent?: ((agentId: string) => void) | undefined;
+  onOpenChannel?: ((channelId: string) => void) | undefined;
   onSteer?: ((deliveryId: string) => void) | undefined;
   onStop?: ((id: string) => void) | undefined;
   stopDisplay?: "button" | "icon" | undefined;
@@ -66,6 +73,7 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
   const panelId = createUniqueId();
   const playState = createTaskListPlayState();
   const [open, setOpen] = createSignal(untrack(() => props.defaultOpen ?? true));
+  const rows = createMemo(() => openRepliesFirst(props.items));
   const total = () => props.items.length;
   const done = () => props.items.filter((item) => item.state === "replied").length;
   const active = () => {
@@ -90,6 +98,9 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
   const preview = (item: AwaitingReplyItem): string | undefined =>
     (item.wait?.kind === "waiting" ? item.wait.detail : null) ?? item.preview;
   const openAction = (item: AwaitingReplyItem) => {
+    const channelId = item.channelId;
+    const openChannel = props.onOpenChannel;
+    if (channelId && openChannel) return { label: t("chat.awaiting.openChannel"), run: () => openChannel(channelId) };
     const wait = item.wait;
     const agentId = item.agent?.id;
     const open = props.onOpenAgent;
@@ -111,6 +122,11 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
   const stopIcon = () => props.stopDisplay === "icon";
   const failed = () => props.items.filter((item) => item.state === "failed").length;
   const ended = () => failed() > 0 && done() + failed() === total();
+  const title = () => {
+    if (ended()) return t("chat.awaiting.ended");
+    if (props.title !== undefined) return props.title;
+    return done() === total() ? t("chat.awaiting.allIn") : t("chat.awaiting.title");
+  };
   return (
     <section
       style={{ "--task-list-play-state": playState() }}
@@ -124,7 +140,7 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
           panelId={panelId}
           done={done()}
           total={total()}
-          title={ended() ? t("chat.awaiting.ended") : (props.title ?? t("chat.awaiting.title"))}
+          title={title()}
           active={active()}
           summary={
             ended()
@@ -155,7 +171,7 @@ function AwaitingReplyList(props: AwaitingReplyListProps) {
       </div>
       <div id={panelId} class="task-list-panel" inert={open() ? undefined : true}>
         <ol class="task-list-items">
-          <For each={props.items} keyed={(item) => item.id}>
+          <For each={rows()} keyed={(item) => item.id}>
             {(item, index) => {
               const rowId = createUniqueId();
               return (

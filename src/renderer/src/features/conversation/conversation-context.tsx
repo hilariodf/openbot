@@ -75,6 +75,7 @@ type ConversationDeltaEvent = Extract<AgentEvent, { type: "conversation-delta" }
 
 const LATEST_PAGE_SIZE = 50;
 const REMOTE_LATEST_PAGE_SIZE = 24;
+const REMOTE_RETURN_REFRESH_INTERVAL_MS = 30_000;
 const MAX_IDLE_CHAT_PAGES = 20;
 
 interface IdleChatPlan {
@@ -200,6 +201,15 @@ const Conversation = createSimpleContext({
     let queuedDeltas: ConversationDeltaEvent[] = [];
     let cancelDeltaFrame: (() => void) | undefined;
 
+    function keepStreamingBodies(read: ConversationSnapshot | ConversationPage): void {
+      if (read.activeTurnId === null) deleteAgentMessageBodies(rawAgentMessageBodies, read.agentId);
+      for (const message of read.messages) {
+        const key = agentMessageKey(read.agentId, message.id);
+        if (message.author !== "user" && message.status === "streaming") rawAgentMessageBodies.set(key, message.text);
+        else rawAgentMessageBodies.delete(key);
+      }
+    }
+
     function setConversations(update: (current: Record<string, ConversationState>) => void): void {
       flushConversationDeltas();
       writeConversations(update);
@@ -270,6 +280,44 @@ const Conversation = createSimpleContext({
           (!requestKey || messagePromptRequestKey(message) !== requestKey),
       );
       return [...messages, ...(uiErrors()[agentConversationKey(activeServerId(), agent.id)] ?? [])];
+    });
+
+    const lastRemoteReturnRefreshAt = new Map<string, number>();
+
+    function refreshOpenRemoteChatOnReturn(): void {
+      const server = activeServer();
+      const agentId = activeAgentId();
+      if (server?.kind !== "remote" || server.state !== "online" || !agentId || !isAgentChatOpen(agentId)) return;
+      if (document.visibilityState !== "visible" || conversations[agentId]?.loaded !== true) return;
+      const serverId = activeServerId();
+      const trackingKey = agentConversationKey(serverId, agentId);
+      const now = Date.now();
+      if (now - (lastRemoteReturnRefreshAt.get(trackingKey) ?? 0) < REMOTE_RETURN_REFRESH_INTERVAL_MS) return;
+      lastRemoteReturnRefreshAt.set(trackingKey, now);
+      const pageRequest = conversationPageRequests.get(agentId) ?? 0;
+      const readAtStart = conversations[agentId]?.read;
+      const limit = latestPageSize(agentId, true);
+      void conversationPort()
+        .agent.readConversationPage({ agentId, anchor: { type: "latest" }, limit }, serverId)
+        .then((page) => {
+          if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== pageRequest) return;
+          const { readState, ...pageWithoutReadState } = page;
+          const readUnchanged = conversations[agentId]?.read === readAtStart;
+          if (!applyConversationPage(readState && readUnchanged ? page : pageWithoutReadState, "latest", "latest"))
+            return;
+          updateConversation(agentId, (conversation) => {
+            conversation.loadError = null;
+          });
+        })
+        .catch(() => undefined);
+    }
+
+    function refreshOpenRemoteChatWhenVisible(): void {
+      if (document.visibilityState === "visible") refreshOpenRemoteChatOnReturn();
+    }
+
+    createEffect(appFocused, (focused, previous) => {
+      if (focused && previous === false) untrack(refreshOpenRemoteChatOnReturn);
     });
 
     createEffect(
@@ -592,11 +640,7 @@ const Conversation = createSimpleContext({
       const pending = pendingConversationSnapshots.get(agentId);
       const pendingRevision = pending?.revision ?? -1;
       if (snapshot.revision < Math.max(appliedRevision, pendingRevision)) return;
-      for (const message of snapshot.messages) {
-        const key = agentMessageKey(agentId, message.id);
-        if (message.author !== "user" && message.status === "streaming") rawAgentMessageBodies.set(key, message.text);
-        else rawAgentMessageBodies.delete(key);
-      }
+      keepStreamingBodies(snapshot);
       pendingConversationSnapshots.set(agentId, snapshot);
       cancelConversationFrame ??= onNextFrame(applyPendingConversations);
     }
@@ -1005,11 +1049,7 @@ const Conversation = createSimpleContext({
         if (merge !== "older") keepOlderHistoryPlace(page);
         return false;
       }
-      for (const message of page.messages) {
-        const key = agentMessageKey(page.agentId, message.id);
-        if (message.author !== "user" && message.status === "streaming") rawAgentMessageBodies.set(key, message.text);
-        else rawAgentMessageBodies.delete(key);
-      }
+      keepStreamingBodies(page);
       const mapped = toAgentMessages(page.messages, page.agentId);
       updateConversation(page.agentId, (conversation) => {
         const currentMessages = conversation.messages;
@@ -1605,8 +1645,10 @@ const Conversation = createSimpleContext({
     }
 
     document.addEventListener("visibilitychange", applyPendingConversations);
+    document.addEventListener("visibilitychange", refreshOpenRemoteChatWhenVisible);
     onCleanup(() => {
       document.removeEventListener("visibilitychange", applyPendingConversations);
+      document.removeEventListener("visibilitychange", refreshOpenRemoteChatWhenVisible);
       cancelConversationFrame?.();
       cancelDeltaFrame?.();
       cancelRuntimeReplyFrame?.();

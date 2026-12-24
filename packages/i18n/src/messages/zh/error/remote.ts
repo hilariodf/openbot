@@ -65,6 +65,8 @@ export const messages = {
   "error.remote.inviteAcceptedOtherHost": "账户服务接受了另一台主机。",
   "error.remote.inviteIdentityChanged": "接受邀请期间，邀请中的主机身份发生了变化。",
   "error.remote.localServerRemove": "无法移除本地服务器。",
+  "error.remote.localServerTrashFailed":
+    "OpenBot 无法将此服务器的文件移到回收站。请关闭使用这些文件的程序，或重启电脑，然后重试。",
   "error.remote.desktopSetupHostUpdate": "请在主机上更新 OpenBot，以检查远程桌面设置。",
   "error.remote.desktopTestHostUpdate": "请在主机上更新 OpenBot，以测试远程桌面设置。",
   "error.remote.viewerProxyUnavailable": "本地的远程查看器代理无法使用。",
@@ -167,6 +169,8 @@ export const messages = {
   "error.remote.sessionNotActive": "远程会话未处于活动状态。",
   "error.remote.accountSessionEnded": "账户会话已结束。",
   "error.remote.hostOffline": "该主机已离线。",
+  "error.remote.ownerSignedOutHere":
+    "此服务器在这台电脑上。只有当其所有者账户在此处登录 OpenBot 时它才会运行。请使用所有者账户登录以打开它。",
   "error.remote.sessionEnded": "远程会话结束了。",
   "error.remote.ticketInvalidOrExpired": "远程凭证无效或已过期。",
   "error.remote.signalInvalidMessage": "Signal 返回了无效的消息。",
@@ -206,6 +210,8 @@ export const messages = {
   "error.remote.hostRefused": "该主机拒绝了请求（{status}）。",
   "error.remote.formUnavailable": "此表单已不可用。",
   "error.remote.hostedServerRemoval": "请在“账单”中删除托管服务器。",
+  "error.remote.hostInUseElsewhere":
+    "另一个 OpenBot 正在使用该服务器。请在另一台电脑上退出 OpenBot，或在 10 分钟后重试。",
   "error.remote.hostRemoved": "所有者已将该服务器从账户中移除。",
   "error.remote.ownerTransferSelf": "你已经是该服务器的所有者。请输入新所有者的邮箱。",
   "error.remote.ownerTransferHosted": "由 OpenBot 托管的服务器无法更换所有者。",

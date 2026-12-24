@@ -3,9 +3,9 @@ import type { messages as source } from "../../en/error/skill";
 
 export const messages = {
   "error.skill.symlinks": "แพ็กเกจสกิลต้องไม่มีลิงก์สัญลักษณ์",
-  "error.skill.expandedTooLarge": "สกิลที่แตกไฟล์แล้วต้องมีขนาดไม่ถึง 10 MB",
+  "error.skill.expandedTooLarge": "สกิลที่แตกไฟล์แล้วต้องมีขนาดไม่ถึง {limit} MB",
   "error.skill.irregularEntry": "แพ็กเกจสกิลมีได้เฉพาะไฟล์และโฟลเดอร์ปกติ",
-  "error.skill.packageTooLarge": "แพ็กเกจสกิลต้องมีขนาดไม่ถึง 10 MB",
+  "error.skill.packageTooLarge": "แพ็กเกจสกิลต้องมีขนาดไม่ถึง {limit} MB",
   "error.skill.missingSkillFile": "แพ็กเกจสกิลต้องมี SKILL.md ที่รูท",
   "error.skill.frontmatterMissing": "SKILL.md ต้องเริ่มต้นด้วย YAML frontmatter",
   "error.skill.metadataInvalid": "เมทาดาทาของ SKILL.md ไม่ถูกต้อง",
@@ -30,6 +30,7 @@ export const messages = {
   "error.skill.removeModified": "สกิลนี้มีการเปลี่ยนแปลงในเครื่อง ยืนยันการนำออกเพื่อลบการเปลี่ยนแปลงเหล่านั้น",
   "error.skill.notFound": "ไม่พบสกิล",
   "error.skill.disableModified": "สกิลนี้มีการเปลี่ยนแปลงในเครื่อง บันทึกหรือปรับสำเนาของผู้ให้บริการทั้งสองให้ตรงกันก่อนปิดใช้งาน",
+  "error.skill.disableDifferentChanges": "สกิลนี้ถูกเปลี่ยนในสองแบบที่ต่างกัน ขอให้เอเจนต์เก็บไว้เพียงเวอร์ชันเดียว แล้วปิดสกิลอีกครั้ง",
   "error.skill.disableNeedsRepair": "ต้องซ่อมแซมสกิลนี้ก่อนจึงจะปิดใช้งานได้",
   "error.skill.enableNeedsRepair": "ต้องซ่อมแซมสกิลนี้ก่อนจึงจะเปิดใช้งานได้",
   "error.skill.providerFolderOccupied": "โฟลเดอร์ผู้ให้บริการของสกิลนี้มีไฟล์อยู่แล้ว ย้ายหรือปรับไฟล์ให้ตรงกันก่อนเปิดใช้งาน",
