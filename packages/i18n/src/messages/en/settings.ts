@@ -1289,4 +1289,15 @@ export const messages = defineMessages("settings", {
   "settings.googleApps.apps.bar": "{app}: {calls} in {month}",
   "settings.googleApps.tierNotice":
     "Google changes its policy for these apps on {date}. On that date, the free calls and the prices can change.",
+  "settings.featurePacks.title": "Feature packs",
+  "settings.featurePacks.description":
+    "Enable or disable optional vertical modules. Turning a pack off pauses listeners without deleting saved records.",
+  "settings.featurePacks.enabled": "Enabled",
+  "settings.featurePacks.disabled": "Module disabled — re-enable in Settings",
+  "settings.featurePacks.pack.crm": "CRM",
+  "settings.featurePacks.pack.near-wallet": "NEAR Wallet",
+  "settings.featurePacks.pack.google-meet": "Google Meet",
+  "settings.featurePacks.pack.remote-desktop": "Remote Desktop",
+  "settings.featurePacks.pack.local-voice-onnx": "Local Voice (ONNX)",
+  "settings.featurePacks.pack.messaging": "External Messaging",
 });

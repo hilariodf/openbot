@@ -210,6 +210,7 @@
     "./team-protocol/v6-base-adapter": "./src/team-protocol/v6-base-adapter.ts",
     "./team-protocol/v6-webrtc-adapter": "./src/team-protocol/v6-webrtc-adapter.ts",
     "./validation": "./src/validation.ts",
+    "./feature-packs": "./src/feature-packs.ts",
     "./team-protocol/channels-v1": "./src/team-protocol/channels-v1.ts",
     "./team-protocol/channel-app-suggestions-v1": "./src/team-protocol/channel-app-suggestions-v1.ts",
     "./team-protocol/channel-browser-v1": "./src/team-protocol/channel-browser-v1.ts",
