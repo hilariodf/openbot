@@ -110,9 +110,16 @@ export interface DashboardCard {
   updatedAt: string;
 }
 
+export interface DashboardTab {
+  id: string;
+  name: string;
+  cardIds: string[];
+}
+
 export interface DashboardSnapshot {
   revision: number;
   cards: DashboardCard[];
+  tabs?: DashboardTab[];
 }
 
 export interface DashboardWindowTarget {
@@ -662,7 +669,9 @@ function cardView(card: DashboardCard): DashboardCard {
 }
 
 export function dashboardSnapshotView(snapshot: DashboardSnapshot): DashboardSnapshot {
-  return { revision: snapshot.revision, cards: snapshot.cards.map(cardView) };
+  const view: DashboardSnapshot = { revision: snapshot.revision, cards: snapshot.cards.map(cardView) };
+  if (snapshot.tabs !== undefined) view.tabs = snapshot.tabs;
+  return view;
 }
 
 function invalid(label: string): never {
@@ -848,6 +857,30 @@ function decodeCard(value: unknown): DashboardCard {
   return card;
 }
 
+function decodeDashboardTabs(value: unknown, validCardIds: ReadonlySet<string>): DashboardTab[] {
+  if (!Array.isArray(value) || value.length > DASHBOARD_LIMITS.cards) invalid("dashboard tabs");
+  const seenTabIds = new Set<string>();
+  const tabs: DashboardTab[] = [];
+  for (const raw of value) {
+    const input = exact(raw, ["id", "name", "cardIds"], "dashboard tab");
+    const id = identifier(input.id, "dashboard tab");
+    if (seenTabIds.has(id)) continue;
+    seenTabIds.add(id);
+    const name = boundedText(input.name, DASHBOARD_LIMITS.title, "dashboard tab name");
+    if (!Array.isArray(input.cardIds) || input.cardIds.length > DASHBOARD_LIMITS.cards) invalid("dashboard tab cards");
+    const seenCardIds = new Set<string>();
+    const cardIds: string[] = [];
+    for (const rawCardId of input.cardIds) {
+      const cardId = identifier(rawCardId, "dashboard tab card");
+      if (!validCardIds.has(cardId) || seenCardIds.has(cardId)) continue;
+      seenCardIds.add(cardId);
+      cardIds.push(cardId);
+    }
+    tabs.push({ id, name, cardIds });
+  }
+  return tabs;
+}
+
 export function decodeDashboardSnapshot(value: unknown): DashboardSnapshot {
   if (!isDynamicRecord(value)) invalid("dashboard");
   if (!isNumber(value.revision) || !Number.isSafeInteger(value.revision) || value.revision < 0)
@@ -859,7 +892,9 @@ export function decodeDashboardSnapshot(value: unknown): DashboardSnapshot {
     seen.add(card.id);
     return true;
   });
-  return { revision: value.revision, cards };
+  const snapshot: DashboardSnapshot = { revision: value.revision, cards };
+  if (value.tabs !== undefined) snapshot.tabs = decodeDashboardTabs(value.tabs, seen);
+  return snapshot;
 }
 
 export function decodeOptionalDashboardSnapshot(value: unknown): DashboardSnapshot | null {

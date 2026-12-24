@@ -938,6 +938,18 @@ jobs:
         with:
           subject-checksums: dist/SHA256SUMS-${{ matrix.suffix }}.txt
 
+      - name: Sign Linux AppImage with Cosign (optional)
+        if: github.event_name == 'push' && vars.ENABLE_COSIGN_SIGNING == 'true'
+        run: |
+          set -euo pipefail
+          if ! command -v cosign >/dev/null 2>&1; then
+            echo "cosign is not installed on this runner; skipping optional AppImage signature." >&2
+            exit 0
+          fi
+          for appImage in dist/*.AppImage; do
+            cosign sign-blob --yes --bundle "${appImage}.sigstore.json" "$appImage"
+          done
+
       - name: Upload Linux release assets
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

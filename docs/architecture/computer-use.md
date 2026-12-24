@@ -932,3 +932,22 @@ A loaded session keeps the plugins of its start, so the session fingerprint has 
 `codex-computer-use-off`. A session that started with Codex's own Computer Use on is replaced once at
 the next turn, with the usual handoff. Other sessions keep their fingerprint: a resumed session gets
 the new browser value, and is not replaced.
+
+## Linux Wayland roadmap (`xdg-desktop-portal` + PipeWire)
+
+Current Linux Computer Use support focuses on X11 environments where window capture and synthetic
+input are directly exposed. Native Wayland sessions isolate clients from one another, so the planned
+support path builds on standard desktop portals:
+
+1. **Screen capture (`org.freedesktop.portal.ScreenCast` + PipeWire):**
+   Request a user-approved screencast session via `xdg-desktop-portal`, negotiate a PipeWire node
+   stream, and sample frames only while a Computer Use turn is active (dropping the stream on pause
+   or revoke).
+2. **Input injection (`org.freedesktop.portal.RemoteDesktop`):**
+   Use the portal's pointer/keyboard device methods gated by explicit session consent, persisting
+   only the portal restore token inside the OS-backed secret store.
+3. **Graceful fallback & capability probe:**
+   Extend the sandbox/platform capability probe to report `wayland-portal` vs. `x11` vs.
+   `unavailable`, surfacing actionable setup guidance when `pipewire` or a compatible desktop portal
+   backend (`xdg-desktop-portal-gnome`, `-kde`, or `-wlr`) is absent.
+

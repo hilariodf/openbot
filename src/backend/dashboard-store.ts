@@ -12,6 +12,7 @@ import {
   decodeDashboardSnapshot,
   EMPTY_DASHBOARD,
 } from "@openbot/contracts/ipc";
+import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Semaphore } from "effect";
 import { writeFileAtomically } from "./atomic-json-file";
@@ -20,15 +21,36 @@ import { readVersionedJsonFile, type VersionedJsonFormat } from "./versioned-jso
 
 export const DASHBOARD_FILE = "openbot-dashboard-v1.json";
 
-const STORED_VERSION = 3;
+const STORED_VERSION = 4;
+const SPARKLINE_VERSION = 3;
 const NUMBER_FORMS_VERSION = 2;
 const PLAIN_NUMBERS_VERSION = 1;
 
 const REFRESH_WRITE_DELAY_MS = 60_000;
 
+function decodeV3ToV4(file: DynamicRecord): DashboardSnapshot {
+  const snapshot = decodeDashboardSnapshot(file);
+  if (snapshot.tabs && snapshot.tabs.length > 0) return snapshot;
+  return {
+    ...snapshot,
+    tabs: [
+      {
+        id: "default",
+        name: "Overview",
+        cardIds: snapshot.cards.map((card) => card.id),
+      },
+    ],
+  };
+}
+
 const DASHBOARD_FORMAT: VersionedJsonFormat<DashboardSnapshot> = {
   current: STORED_VERSION,
-  releases: { 1: decodeDashboardSnapshot, 2: decodeDashboardSnapshot, 3: decodeDashboardSnapshot },
+  releases: {
+    1: decodeV3ToV4,
+    2: decodeV3ToV4,
+    3: decodeV3ToV4,
+    4: decodeDashboardSnapshot,
+  },
 };
 
 export class DashboardChangeRefused extends Error {
@@ -147,7 +169,15 @@ export class DashboardStore {
       Effect.gen({ self: this }, function* () {
         const cards = this.#snapshot.cards.filter((card) => card.agentId !== agentId);
         if (cards.length === this.#snapshot.cards.length) return this.getSnapshot();
-        yield* this.#commit({ revision: this.#snapshot.revision + 1, cards });
+        const remainingIds = new Set(cards.map((card) => card.id));
+        const next: DashboardSnapshot = { revision: this.#snapshot.revision + 1, cards };
+        if (this.#snapshot.tabs !== undefined) {
+          next.tabs = this.#snapshot.tabs.map((tab) => ({
+            ...tab,
+            cardIds: tab.cardIds.filter((cardId) => remainingIds.has(cardId)),
+          }));
+        }
+        yield* this.#commit(next);
         return this.getSnapshot();
       }),
     );
@@ -167,11 +197,13 @@ export class DashboardStore {
   }
 
   #write = Effect.fn("Dashboard.write")(function* (this: DashboardStore, next: DashboardSnapshot) {
-    const version = next.cards.some(({ body }) => body.kind === "stat" && body.sparkline)
+    const version = next.tabs
       ? STORED_VERSION
-      : dashboardSnapshotUsesNumberForms(next)
-        ? NUMBER_FORMS_VERSION
-        : PLAIN_NUMBERS_VERSION;
+      : next.cards.some(({ body }) => body.kind === "stat" && body.sparkline)
+        ? SPARKLINE_VERSION
+        : dashboardSnapshotUsesNumberForms(next)
+          ? NUMBER_FORMS_VERSION
+          : PLAIN_NUMBERS_VERSION;
     yield* writeFileAtomically(this.#writePath, `${JSON.stringify({ version, ...next })}\n`).pipe(
       Effect.mapError(({ cause }) => new StoredStateFailure({ cause })),
     );
