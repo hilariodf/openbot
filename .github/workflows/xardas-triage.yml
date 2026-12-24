@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: openbot-hub/xardas
-          ref: 43a3db5df7b4df1104e91681fa7102fb3d559291
+          ref: 8a24e91463ac6d641f67111f58d6300b91e2b250
           token: ${{ secrets.XARDAS_READ_TOKEN }}
           path: .xardas
           persist-credentials: false
@@ -30,3 +30,4 @@ jobs:
           judge-effort: high
           confirm-model: claude-sonnet-5-6
           score-features: "true"
+          score-bugs: "true"
