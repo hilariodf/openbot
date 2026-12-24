@@ -11,11 +11,15 @@ const TOOL_CALL_ONLY_NAME = /DSML|function_call|tool_call|arg_/u;
 
 const CODE =
   /(^|\n)([ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?)(`{3,}|~{3,})[\s\S]*?(?:\n[ \t>]*\3[`~]*[ \t]*(?=\n|$)|$)|`[^`\n]+`/gu;
-const TAG_IS_NAMED = /[:：]$/u;
 const TOOL_NAME = /^[\w.-]+(?::[\w.-]+)*$/u;
 const JOINED_WORDS = /[a-z0-9][._]+[a-z0-9]/iu;
-const SENTENCE_GOES_ON = /[\p{L}\p{M}\p{N},，、;(（[]$/u;
-const LATIN_WORD = /[\p{Script=Latin}\p{N}]$/u;
+const LINE_MARKS = /^(?:[\s>|•*+-]|\[[ x]\]|(?:\d+|\p{L})[.)](?=\s|$))+/iu;
+const HEADING = /^#{1,6}\s/u;
+const LABEL = /^(\*\*|__|\*|_)[^*_]+\1$/u;
+const CLOSING_MARKS = " \t*_~|";
+const NAMES_MARKUP = /\b(?:tags?|xml|html|markup)\b/iu;
+const SENTENCE_END = /(?:^|[^.])[.!?。！？।؟]$/u;
+const LEADS_ON = /[:：,，、;；\p{Pd}\p{Ps}\p{Pi}\p{Sm}\u2190-\u21ff\u2794-\u27bf\u2900-\u297f\u2b00-\u2b11]$/u;
 
 const CALL_TAG = new RegExp(`^${CALL_NAME}`, "u");
 const FREE_TEXT_TAG = /arg_key|arg_value|parameter|execute/u;
@@ -58,6 +62,22 @@ function isCallHead(text: string): boolean {
   return head === "" || TOOL_NAME.test(head) || isJsonObject(head);
 }
 
+function withoutClosingMarks(line: string): string {
+  let end = line.length;
+  while (end > 0 && CLOSING_MARKS.includes(line.charAt(end - 1))) end -= 1;
+  return line.slice(0, end);
+}
+
+function endsReply(before: string, gap: string, tagCount: number): boolean {
+  if (before === "") return true;
+  const line = before.slice(before.lastIndexOf("\n") + 1).trim();
+  const said = withoutClosingMarks(line);
+  if (said.replace(LINE_MARKS, "") === "" || NAMES_MARKUP.test(line)) return false;
+  if (SENTENCE_END.test(said)) return true;
+  if (HEADING.test(line) || LABEL.test(line) || LEADS_ON.test(said)) return false;
+  return tagCount > 1 && (gap === "" || gap.includes("\n"));
+}
+
 function leftoverTagsStart(prose: string): number | null {
   const tags: { closing: boolean; name: string }[] = [];
   let end = prose.trimEnd().length;
@@ -79,11 +99,8 @@ function leftoverTagsStart(prose: string): number | null {
   if (open.length > 0) return null;
   const before = prose.slice(0, end);
   if ([...before.matchAll(TAG)].some((tag) => tag[1] === "")) return null;
-  if (TAG_IS_NAMED.test(before) || endsWithCallContent(before)) return null;
-  const gap = prose.slice(end, start);
-  const inSentence = !gap.includes("\n") && SENTENCE_GOES_ON.test(before);
-  const joined = gap === "" && (tags.length > 1 || LATIN_WORD.test(before));
-  return inSentence && !joined ? null : start;
+  if (endsWithCallContent(before)) return null;
+  return endsReply(before, prose.slice(end, start), tags.length) ? start : null;
 }
 
 function holdsOnlyACall(answer: string, tags: readonly RegExpExecArray[]): boolean {

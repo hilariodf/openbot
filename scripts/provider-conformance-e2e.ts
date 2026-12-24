@@ -227,6 +227,18 @@ const INVENTED_PROMPT_TURNS: readonly ReplyTurn[] = [
 const TOOL_NOTE = "The teammate finished the update.";
 const WHOLE_CALL = "<tool_call>execute\n<arg_key>code</arg_key>\n<arg_value>x</arg_value>\n</tool_call>";
 const NAMED_TAGS = [
+  "The parser now strips these tags:\n\n- </arg_value>\n- </tool_call>",
+  "Remove these:\n1. </arg_value>\n2. </tool_call>",
+  "**Last part:**\n</tool_call>",
+  "**Last part**\n</arg_value></tool_call>",
+  "## Last part\n</arg_value></tool_call>",
+  "The last part → </tool_call>",
+  "The last part = </tool_call>",
+  "You wrote:\n> </tool_call>",
+  "| Part |\n| --- |\n| </tool_call>",
+  "The last part (it closes) </tool_call>",
+  "The last part is\n</tool_call>",
+  "These are the closing tags.\n</arg_value></tool_call>",
   "The reply ends with </tool_call>",
   "The closing tag is:\n</tool_call>",
   "Use `<tool_call></tool_call>`",
@@ -268,6 +280,11 @@ const TEXT_TOOL_CALL_TURNS: readonly ReplyTurn[] = [
       shown: [`final_answer: ${TOOL_NOTE}`],
     })),
   ),
+  ...["All good! ✅", "**Done.**", "- item one\n- item two", "| a | b |", "Fertig", "完了。"].map((reply) => ({
+    steps: inChunks(`${reply}\n</arg_value></tool_call>`, 7),
+    streamed: `${reply}\n</arg_value></tool_call>`,
+    shown: [`final_answer: ${reply}`],
+  })),
   {
     steps: [`${"_".repeat(80)}\n${TOOL_NOTE}\n</arg_value></tool_call>`],
     streamed: `${"_".repeat(80)}\n${TOOL_NOTE}\n</arg_value></tool_call>`,
