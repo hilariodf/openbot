@@ -226,20 +226,44 @@ async function slowSteerOfHeldPrompt(): Promise<Seen[]> {
   return own.seen;
 }
 
-async function failedTurnDuringCommand(): Promise<Seen[]> {
-  const own = await openHeld("failed-turn");
+async function failTurnDuringCommand(name: string) {
+  const own = await openHeld(name);
   await own.turns(1);
   await startTurn(own.client, own.thread, true, "break");
   await own.turns(2);
-  assert.equal(own.seen.at(-1)?.status, "failed");
+  assert.equal(own.seen.findLast((entry) => entry.method === "turn/completed")?.status, "failed");
+  assert.equal(await waits(own.client, own.thread), true, "A failed turn must keep the wait for the command.");
+  return own;
+}
+
+async function messageAfterFailedTurn(): Promise<Seen[]> {
+  const own = await failTurnDuringCommand("failed-turn");
   await startTurn(own.client, own.thread, true, "third");
-  await waitFor(async () => (await own.entries("prompt")).length === 3, "the third prompt reaches the agent");
+  await own.turns(3);
+  assert.equal(finalAnswers(own.seen).at(-1), "Answer to third.");
+  assert.equal((await own.entries("answered")).length, 2, "The third turn must end while its prompt is open.");
+  await own.signal("end");
+  await own.turns(4);
+  assert.equal(finalAnswers(own.seen).at(-1), "The command finished by itself.");
+  assert.equal(await waits(own.client, own.thread), false);
+  return own.seen;
+}
+
+async function reportAfterFailedTurn(): Promise<Seen[]> {
+  const own = await failTurnDuringCommand("report-after-failure");
   await own.signal("end");
   await own.turns(3);
-  assert.ok(
-    own.seen.some((entry) => entry.text?.includes("The command finished by itself.")),
-    "The report of the command must show after a failed turn.",
-  );
+  assert.equal(finalAnswers(own.seen).at(-1), "The command finished by itself.");
+  assert.equal(await waits(own.client, own.thread), false);
+  return own.seen;
+}
+
+async function processExitDuringCommand(): Promise<Seen[]> {
+  const own = await openHeld("process-exit");
+  await own.turns(1);
+  await startTurn(own.client, own.thread, true, "crash");
+  await own.turns(2);
+  await waitFor(async () => !(await waits(own.client, own.thread)), "the wait ends with the agent process");
   return own.seen;
 }
 
@@ -320,7 +344,9 @@ try {
     steer: steerOfHeldPrompt,
     refusedSteer: refusedSteerOfHeldPrompt,
     slowSteer: slowSteerOfHeldPrompt,
-    failedTurn: failedTurnDuringCommand,
+    messageAfterFailedTurn,
+    reportAfterFailedTurn,
+    processExitDuringCommand,
     failedFollowUp,
     commandsOfTwoTurns,
     teammateTurn: teammateTurnDuringCommand,

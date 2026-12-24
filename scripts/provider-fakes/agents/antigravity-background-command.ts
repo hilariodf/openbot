@@ -12,6 +12,7 @@ const sessions = new Map<string, { cwd: string; updatedAt: number; commandAt: nu
 let opened = 0;
 let replies = 0;
 const heldPrompts = new Map<string, AcpRequest>();
+const followedSessions = new Set<string>();
 
 function promptText(request: AcpRequest): string {
   return (request.params.prompt ?? [])
@@ -119,13 +120,14 @@ function startCommand(peer: AcpPeer, sessionId: string, toolCallId: string): voi
 function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, text: string): void {
   const held = heldPrompts.get(sessionId);
   const word = text.split(/[\s>]/u).at(-1);
+  if (word === "crash") process.exit(1);
   if (word === "refuse") {
     peer.fail(request, { code: -32603, message: "The agent waits for a permission." });
     return;
   }
   heldPrompts.set(sessionId, request);
-  if (held) {
-    answerPrompt(peer, held);
+  if (held) answerPrompt(peer, held);
+  if (followedSessions.has(sessionId)) {
     if (word === "slowly") return;
     if (word === "break") {
       heldPrompts.delete(sessionId);
@@ -138,6 +140,7 @@ function promptWhileHeld(request: AcpRequest, peer: AcpPeer, sessionId: string, 
     endResponse(peer, sessionId);
     return;
   }
+  followedSessions.add(sessionId);
   startCommand(peer, sessionId, COMMAND);
   peer.say(sessionId, "The report is ready.");
   endResponse(peer, sessionId);

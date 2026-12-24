@@ -7148,7 +7148,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const kept = earlier && Date.now() < earlier.until ? earlier : null;
     const keptWakes = Math.max(0, (kept?.left ?? 0) - endedCommandWake);
     const repliedDuringCommand = turn.awaitedOwnReply && stillRunning !== "" ? 1 : 0;
-    const left = status === "completed" && !turn.stopped ? Math.max(keptWakes, repliedDuringCommand) + selfWakes : 0;
+    const commandOutlivesFailure =
+      status === "failed" && !turn.abandoned && turn.stallCancel === null && this.#earlierCommandRuns(thread);
+    const keepsWait = !turn.stopped && (status === "completed" || commandOutlivesFailure);
+    const left = keepsWait ? Math.max(keptWakes, repliedDuringCommand) + selfWakes : 0;
     if (left > 0) {
       const keptCommands = kept ? stillRunning : "";
       const wakeCommands = commandWake
