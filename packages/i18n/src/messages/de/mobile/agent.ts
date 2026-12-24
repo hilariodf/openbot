@@ -431,7 +431,12 @@ export const messages = {
     "Wenn {model} sein Nutzungslimit erreicht, bevor {name} zu schreiben beginnt, fragt {name} dich, welches Modell verwendet werden soll.",
   "mobile.agent.backupModels.introAutomatic":
     "Wenn {model} sein Nutzungs- oder Ausgabenlimit erreicht, wechselt {name} zum ersten verfügbaren Modell in der Reihenfolge. {name} kann auch wechseln, wenn {model} mit einem Anbieterfehler scheitert.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Wenn von einem Nutzungslimit von {model} noch höchstens {percent} übrig sind, beginnt {name} die nächste Nachricht mit dem ersten verfügbaren Modell in der Reihenfolge. Nach dem Zurücksetzen wechselt {name} zurück zu {model}. {name} kann auch wechseln, wenn {model} mit einem Anbieterfehler scheitert.",
   "mobile.agent.backupModels.ask": "Vor dem Wechsel fragen",
+  "mobile.agent.backupModels.switchAt": "Wechseln bei",
+  "mobile.agent.backupModels.switchAtLimit": "Am Limit",
+  "mobile.agent.backupModels.switchAtPercent": "{percent} übrig",
   "mobile.agent.backupModels.order": "Reihenfolge",
   "mobile.agent.backupModels.empty": "Keine Reihenfolge festgelegt. {name} bietet jedes verfügbare Modell an.",
   "mobile.agent.backupModels.add": "Ersatzmodell hinzufügen",

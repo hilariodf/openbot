@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Kullanım sınırına ulaşıldı. {model} modeline geçildi.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Çalışma başladıktan sonra kullanım sınırına ulaşıldı. Çalışma, yedek modeller sırasındaki ilk kullanılabilir model olan {model} ile sürdü.",
+  "status.agent.modelSwitchedForLowUsage":
+    "{previous} için en fazla %{percent} kullanım kaldı. {model} modeline geçildi.",
+  "status.agent.modelReturnedWithoutBackup": "Hazır yedek model yok. {model} modeline geri dönüldü.",
   "status.agent.modelReturnedAfterLimit": "Kullanım sınırı bitti. {model} modeline geri dönüldü.",
   "status.agent.modelTriedAfterLimit":
     "Yeniden denemek için {model} modeline geri dönüldü. Sağlayıcı, kullanım sınırının bitip bitmediğini göstermedi.",

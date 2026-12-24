@@ -177,6 +177,7 @@ import {
   AGENT_BACKUP_MODEL_EFFORT_CAPABILITY,
   AGENT_BACKUP_MODELS_CAPABILITY,
   AGENT_BACKUP_MODELS_ROUTES,
+  AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY,
 } from "@openbot/contracts/team-protocol/agent-backup-models-v1";
 import {
   AGENT_BUILTIN_MEMORY_CAPABILITY,
@@ -6284,6 +6285,33 @@ try {
         isDeepStrictEqual(olderSave.body, { backupModels: keptEfforts, usageLimitReturn: null }) &&
         isDeepStrictEqual(callsOf("updateAgent").at(-1), [{ agentId: "agent-ada", backupModels: keptEfforts }]),
       summary(olderSave),
+    );
+    const switchCapabilities = [
+      ...backupCapabilities,
+      AGENT_BACKUP_MODEL_EFFORT_CAPABILITY,
+      AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY,
+    ];
+    const withSwitchPercent = { ...withEfforts, switchAtPercentLeft: 10 };
+    const updateBackups = (json: unknown, capabilities: readonly string[]) =>
+      call("POST", AGENT_BACKUP_MODELS_ROUTES.update, {
+        token: adaToken,
+        json: { agentId: "agent-ada", backupModels: json },
+        capabilities: [...capabilities],
+        protocol: TEAM_PROTOCOL_V10,
+      });
+    const percentSet = await updateBackups(withSwitchPercent, switchCapabilities);
+    const percentRefused = await updateBackups({ ...withEfforts, switchAtPercentLeft: 51 }, switchCapabilities);
+    const percentKept = await updateBackups(withEfforts, [...backupCapabilities, AGENT_BACKUP_MODEL_EFFORT_CAPABILITY]);
+    const percentCleared = await updateBackups(withEfforts, switchCapabilities);
+    check(
+      "an admin sets and clears the percentage left, and a peer without its capability keeps it",
+      list(field(effortCompatibility.body, "capabilities")).includes(AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY) &&
+        !list(field(effortOlder.body, "capabilities")).includes(AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY) &&
+        isDeepStrictEqual(field(percentSet.body, "backupModels"), withSwitchPercent) &&
+        percentRefused.status === 400 &&
+        isDeepStrictEqual(field(percentKept.body, "backupModels"), withSwitchPercent) &&
+        isDeepStrictEqual(field(percentCleared.body, "backupModels"), withEfforts),
+      [summary(percentSet), summary(percentRefused), summary(percentKept), summary(percentCleared)],
     );
     const ada = agents.find((item) => item.id === "agent-ada");
     const usageLimitReturn = {

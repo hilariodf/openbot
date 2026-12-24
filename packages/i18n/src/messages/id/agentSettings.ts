@@ -78,7 +78,12 @@ export const messages = {
     "Jika {model} mencapai batas penggunaan sebelum {name} mulai menulis, {name} akan menanyakan model yang akan digunakan.",
   "agentSettings.backupModels.introAutomatic":
     "Jika {model} mencapai batas penggunaan atau pengeluaran, {name} beralih ke model pertama yang tersedia sesuai urutan. {name} juga dapat beralih jika {model} gagal karena kesalahan penyedia.",
+  "agentSettings.backupModels.introLowUsage":
+    "Jika sisa salah satu batas penggunaan {model} {percent} atau kurang, {name} memulai pesan berikutnya dengan model pertama yang tersedia sesuai urutan. {name} kembali ke {model} setelah batas direset. {name} juga dapat beralih jika {model} gagal karena kesalahan penyedia.",
   "agentSettings.backupModels.ask": "Tanya sebelum beralih",
+  "agentSettings.backupModels.switchAt": "Beralih saat",
+  "agentSettings.backupModels.switchAtLimit": "Batas tercapai",
+  "agentSettings.backupModels.switchAtPercent": "Sisa {percent}",
   "agentSettings.backupModels.order": "Urutan",
   "agentSettings.backupModels.listLabel": "Model cadangan sesuai urutan",
   "agentSettings.backupModels.position": "Model cadangan {position}",

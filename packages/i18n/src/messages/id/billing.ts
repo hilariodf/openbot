@@ -300,6 +300,9 @@ export const messages = {
   "billing.details.businessMissing": "Masukkan nama dan alamat perusahaan.",
   "billing.details.countryMissing": "Pilih negara penagihan Anda.",
   "billing.details.saveFailed": "Gagal menyimpan detail penagihan",
+  "billing.countryPrompt.title": "Sebelum membayar",
+  "billing.countryPrompt.description":
+    "Pilih negara penagihan Anda. OpenBot memerlukannya untuk menghitung PPN atas pembayaran ini.",
   "billing.referral.split":
     "Teman Anda mendapat diskon {percent} untuk pembayaran pertama. Anda mendapat kredit sebesar {percent} dari setiap pembayaran teman Anda.",
   "billing.referral.split.friend": "Diskon {percent} untuk pembayaran pertama teman Anda",

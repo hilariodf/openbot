@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { usageGroupForModel } from "@openbot/contracts/agent-providers";
 import { Effect } from "effect";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/claude-model-scoped-hold-e2e");
@@ -185,6 +186,21 @@ try {
 
   const blindHaiku = await readerCase("model_scoped absent for Haiku", HAIKU, shared());
   check("an absent model_scoped keeps a Haiku reading known", [blindHaiku.usedPercent, blindHaiku.unknown], [2, false]);
+
+  answer = {
+    rate_limits_available: true,
+    rate_limits: { ...shared(), model_scoped: [bucket("Fable only", 97, 60), bucket("Opus", 40, 60)] },
+  };
+  const haikuReading = normalizeAccountUsage(await runCauseEffect(read(HAIKU))).limits[0];
+  const ownWindows = (model: string) =>
+    (haikuReading?.modelWindows ?? [])
+      .filter((group) => usageGroupForModel([group], model) !== undefined)
+      .map((group) => group.secondary?.usedPercent);
+  check(
+    "one reading keeps the own window of each model",
+    [ownWindows(FABLE), ownWindows("claude-opus-5-5"), ownWindows(HAIKU), haikuReading?.secondary?.usedPercent],
+    [[97], [40], [], 2],
+  );
 
   const accounts = ProviderAccounts.support("claude");
   const ownWindow = (model: string) =>

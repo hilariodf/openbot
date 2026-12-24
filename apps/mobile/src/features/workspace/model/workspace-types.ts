@@ -857,6 +857,7 @@ export interface MobileWorkspaceContextValue {
   loadAgentHostSettings: (agentId: string, serverId: string) => Promise<AgentHostSettings | null>;
   updateAgentHostSettings: (input: UpdateAgentHostSettingsInput, serverId: string) => Promise<AgentHostSettings>;
   canManageAgentBackupModels: (serverId: string) => boolean;
+  canManageAgentBackupSwitchPercent: (serverId: string) => boolean;
   loadAgentBackupModels: (agentId: string, serverId: string) => Promise<AgentBackupModelSettings | null>;
   updateAgentBackupModels: (input: UpdateAgentBackupModelsInput, serverId: string) => Promise<AgentBackupModelSettings>;
   canManageAgentTaskLimit: (serverId: string) => boolean;
@@ -1265,6 +1266,7 @@ type ServerCheckKey =
   | "canManageAgentAccess"
   | "canManageAgentHostSettings"
   | "canManageAgentBackupModels"
+  | "canManageAgentBackupSwitchPercent"
   | "canManageAgentTaskLimit"
   | "canManageAgentNewChat"
   | "canManageAgentPlanCard"

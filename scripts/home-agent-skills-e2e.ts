@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { chmod, mkdir, mkdtemp, readdir, readFile, readlink, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { agentSkillFolders } from "@openbot/contracts/agent-providers";
 import { type AgentSummary, DEFAULT_AGENT_DEFAULTS } from "@openbot/contracts/ipc";
 import { displayMessageReferences } from "../src/backend/agent/delivery-content";
 import { developerInstructions } from "../src/backend/agent/developer-instructions";
@@ -35,6 +36,7 @@ interface Report {
     claudeCli?: { version: string; skills: string[] } | "skipped: no claude on PATH";
     instructions?: string;
     tag?: string;
+    customAgentFolders?: string;
     longFolders?: { workspace: number; home: number; session: number };
   };
   error?: string;
@@ -339,6 +341,54 @@ try {
   );
   report.checks.tag = provider;
 
+  const mixedWorkspace = join(root, "mixed-workspace");
+  for (const [folder, slug] of [
+    [".agents", "in-agents"],
+    [".agent", "in-agent"],
+    [".claude", "in-claude"],
+    [".omp", "in-omp"],
+  ] as const)
+    await writeSkill(join(mixedWorkspace, folder, "skills", slug), slug, "In one folder.");
+  const customAgents = [
+    { id: "pi-bot", command: "C:\\Tools\\omp.cmd" },
+    { id: "goose-bot", command: "/usr/bin/goose" },
+  ];
+  const listedFor = async (agent: Pick<AgentSummary, "model"> & { provider: "acp" | "antigravity" }) =>
+    (
+      await runCauseEffect(
+        listFolderSkills(
+          { ...agent, workspacePath: mixedWorkspace },
+          new Set(),
+          agentSkillFolders(agent, customAgents),
+        ),
+      )
+    ).map((skill) => [skill.slug, skill.problem === undefined]);
+  const onlyAgentsFolderRead = [
+    ["in-agents", true],
+    ["in-claude", false],
+  ];
+  assert.deepEqual(
+    await listedFor({ provider: "acp", model: "pi-bot/default" }),
+    [
+      ["in-agent", true],
+      ["in-agents", true],
+      ["in-claude", true],
+      ["in-omp", true],
+    ],
+    "An Oh My Pi agent can use the skills of each folder that Oh My Pi reads.",
+  );
+  assert.deepEqual(
+    await listedFor({ provider: "acp", model: "goose-bot/default" }),
+    onlyAgentsFolderRead,
+    "Another custom agent keeps the warning, and does not list the folders of Oh My Pi.",
+  );
+  assert.deepEqual(
+    await listedFor({ provider: "antigravity", model: "gemini" }),
+    onlyAgentsFolderRead,
+    "A Gemini agent gets no warning for the folders that only Oh My Pi adds.",
+  );
+  report.checks.customAgentFolders = "omp reads its own folders, other agents do not list them";
+
   const longWorkspace = join(root, "long-workspace");
   const slugs = Array.from({ length: 436 }, (_, index) => `skill-${String(index).padStart(3, "0")}`);
   await Promise.all([
@@ -351,7 +401,7 @@ try {
     writeSkill(join(longWorkspace, ".claude", "skills", "skill-000"), "skill-000", "Also in the Claude folder."),
   ]);
   const inWorkspace = await runCauseEffect(
-    listFolderSkills({ provider: "codex", workspacePath: longWorkspace }, new Set()),
+    listFolderSkills({ provider: "codex", workspacePath: longWorkspace }, new Set(), [".agents/skills"]),
   );
   assert.deepEqual(
     inWorkspace.map((skill) => [skill.slug, skill.location, skill.problem]),

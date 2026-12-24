@@ -423,7 +423,12 @@ export const messages = {
     "Als {model} de gebruikslimiet bereikt voordat {name} begint te schrijven, vraagt {name} je welk model het moet gebruiken.",
   "mobile.agent.backupModels.introAutomatic":
     "Als {model} de gebruiks- of uitgavenlimiet bereikt, schakelt {name} over op het eerste beschikbare model in de volgorde. {name} kan ook overschakelen als {model} een fout van de aanbieder geeft.",
+  "mobile.agent.backupModels.introLowUsage":
+    "Als {model} nog {percent} of minder van een gebruikslimiet over heeft, begint {name} het volgende bericht met het eerste beschikbare model in de volgorde. Na de reset gaat {name} terug naar {model}. {name} kan ook overschakelen als {model} een fout van de aanbieder geeft.",
   "mobile.agent.backupModels.ask": "Vragen voor overschakelen",
+  "mobile.agent.backupModels.switchAt": "Overschakelen bij",
+  "mobile.agent.backupModels.switchAtLimit": "Bij de limiet",
+  "mobile.agent.backupModels.switchAtPercent": "{percent} over",
   "mobile.agent.backupModels.order": "Volgorde",
   "mobile.agent.backupModels.empty": "Geen volgorde ingesteld. {name} biedt elk beschikbaar model aan.",
   "mobile.agent.backupModels.add": "Reservemodel toevoegen",

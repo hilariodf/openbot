@@ -17,6 +17,7 @@ A skill follows the [Agent Skills specification](https://agentskills.io/specific
 | `<workspace>/.gemini/skills/` | the user, the agent | Gemini |
 | `<workspace>/.cursor/skills/` | the user, the agent | Cursor |
 | `<workspace>/.cline/skills/`, `<workspace>/.clinerules/skills/` | the user, the agent | Cline |
+| `<workspace>/.omp/skills/`, `<workspace>/.agent/skills/` | the user, the agent | a custom agent that runs `omp` (Oh My Pi), which also reads `.agents/skills/`, `.claude/skills/`, `.codex/skills/` and `.opencode/skills/`. OpenBot lists these two folders only for such an agent |
 | `~/.agents/skills/` | the user | Codex, Grok, OpenCode, Cursor, Cline, Pi; Claude through OpenBot (see below) |
 | `~/.claude/skills/` | the user | Claude Code, OpenCode, Grok, Cursor |
 | `~/.codex/skills/`, `~/.config/opencode/skills/` | the user | Codex, OpenCode |
@@ -36,7 +37,7 @@ Marketplace keeps the limit of 200 files and 10 MB (`apps/auth-api/src/server/sk
 the account Worker expands it in 128 MB of memory, and older apps refuse a larger download. The
 GitHub preview lists the first 200 files, because the released Team API codec permits no more.
 
-`src/main/skill-folder-discovery.ts` lists all other skills in the seven workspace folders as
+`src/main/skill-folder-discovery.ts` lists all other skills in the workspace skill folders as
 `workspace` skills. The list is read-only: OpenBot never writes, moves or deletes these folders, and
 they do not count toward the agent's skill limit (`agent-skill-limit-v1` in [servers.md](servers.md)). A folder without `SKILL.md` is not a skill. A
 skill gets a `problem` when its `SKILL.md` does not follow the specification, or when it is in a

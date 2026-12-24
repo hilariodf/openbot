@@ -88,7 +88,12 @@ export const messages = {
     "{model}, {name} yazmaya başlamadan önce kullanım sınırına ulaşırsa {name} hangi modelin kullanılacağını size sorar.",
   "agentSettings.backupModels.introAutomatic":
     "{model} kullanım veya harcama sınırına ulaşırsa {name} sıradaki ilk uygun modele geçer. {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapabilir.",
+  "agentSettings.backupModels.introLowUsage":
+    "{model} için bir kullanım sınırının en fazla {percent} kadarı kaldığında {name} sonraki mesaja sıradaki ilk uygun modelle başlar. Sıfırlamadan sonra {model} modeline döner. {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapabilir.",
   "agentSettings.backupModels.ask": "Değiştirmeden önce sor",
+  "agentSettings.backupModels.switchAt": "Geçiş zamanı",
+  "agentSettings.backupModels.switchAtLimit": "Sınırda",
+  "agentSettings.backupModels.switchAtPercent": "{percent} kaldı",
   "agentSettings.backupModels.order": "Sıra",
   "agentSettings.backupModels.listLabel": "Yedek modeller, sırayla",
   "agentSettings.backupModels.position": "Yedek model {position}",

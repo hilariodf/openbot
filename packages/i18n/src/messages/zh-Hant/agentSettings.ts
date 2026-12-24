@@ -80,7 +80,12 @@ export const messages = {
   "agentSettings.backupModels.intro": "當 {model} 在 {name} 開始寫入前達到用量上限時，{name} 會詢問你使用哪個模型。",
   "agentSettings.backupModels.introAutomatic":
     "當 {model} 達到用量上限或消費上限時，{name} 會切換到順序中第一個可用的模型。如果 {model} 因供應商錯誤而失敗，{name} 也可能會切換。",
+  "agentSettings.backupModels.introLowUsage":
+    "當 {model} 的某個用量上限剩餘不超過 {percent} 時，{name} 會用順序中第一個可用的模型開始下一條訊息。重置後會切換回 {model}。如果 {model} 因供應商錯誤而失敗，{name} 也可能會切換。",
   "agentSettings.backupModels.ask": "切換前先詢問",
+  "agentSettings.backupModels.switchAt": "切換時機",
+  "agentSettings.backupModels.switchAtLimit": "達到上限時",
+  "agentSettings.backupModels.switchAtPercent": "剩餘 {percent}",
   "agentSettings.backupModels.order": "先後順序",
   "agentSettings.backupModels.listLabel": "備用模型，按順序排列",
   "agentSettings.backupModels.position": "備用模型 {position}",

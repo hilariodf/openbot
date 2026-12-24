@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Gebruikslimiet bereikt. Overgeschakeld naar {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Gebruikslimiet bereikt nadat het werk begon. Het werk ging verder op {model}, het eerste beschikbare model in de volgorde van reservemodellen.",
+  "status.agent.modelSwitchedForLowUsage":
+    "{previous} heeft nog {percent}% of minder gebruik over. Overgeschakeld naar {model}.",
+  "status.agent.modelReturnedWithoutBackup": "Geen reservemodel is klaar. Teruggeschakeld naar {model}.",
   "status.agent.modelReturnedAfterLimit": "Gebruikslimiet voorbij. Teruggeschakeld naar {model}.",
   "status.agent.modelTriedAfterLimit":
     "Teruggeschakeld naar {model} om het opnieuw te proberen. De provider laat niet zien of de gebruikslimiet voorbij is.",

@@ -2667,8 +2667,8 @@ agent's `providerAccountId`, or `providerAccountEmail` when the user names the a
 OpenBot finds the account with that email on this computer, so the saved emails do not go to the
 model. It looks in the accounts of `provider`, or of the agent's provider when the call has no
 `provider`. No match, more than one match, both fields, or a model of a different provider is an
-error that changes nothing. It also takes the agent's `backupModels` (`automatic` and an `order` of provider, model,
-account and an optional reasoning effort), the same choices that the settings page offers. OpenBot checks each backup model and
+error that changes nothing. It also takes the agent's `backupModels` (`automatic`, an `order` of provider, model,
+account and an optional reasoning effort, and an optional `switchAtPercentLeft`), the same choices that the settings page offers. OpenBot checks each backup model and
 account against the lists before it writes, and the agent service checks the primary account; an
 account change, like a provider change, waits until the agent is idle. These changes apply at once,
 as the other profile fields do. `read_agent` and the `update_profile` result return the account,

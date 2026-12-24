@@ -88,7 +88,12 @@ export const messages = {
     "Als {model} de gebruikslimiet bereikt voordat {name} begint te schrijven, vraagt {name} je welk model het moet gebruiken.",
   "agentSettings.backupModels.introAutomatic":
     "Als {model} de gebruiks- of uitgavenlimiet bereikt, schakelt {name} over op het eerste beschikbare model in de volgorde. {name} kan ook overschakelen als {model} een fout van de aanbieder geeft.",
+  "agentSettings.backupModels.introLowUsage":
+    "Als {model} nog {percent} of minder van een gebruikslimiet over heeft, begint {name} het volgende bericht met het eerste beschikbare model in de volgorde. Na de reset gaat {name} terug naar {model}. {name} kan ook overschakelen als {model} een fout van de aanbieder geeft.",
   "agentSettings.backupModels.ask": "Vragen voor overschakelen",
+  "agentSettings.backupModels.switchAt": "Overschakelen bij",
+  "agentSettings.backupModels.switchAtLimit": "Bij de limiet",
+  "agentSettings.backupModels.switchAtPercent": "{percent} over",
   "agentSettings.backupModels.order": "Volgorde",
   "agentSettings.backupModels.listLabel": "Reservemodellen, op volgorde",
   "agentSettings.backupModels.position": "Reservemodel {position}",

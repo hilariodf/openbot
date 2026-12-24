@@ -118,7 +118,12 @@ export const messages = {
     "عندما يبلغ {model} حد الاستخدام قبل أن يبدأ {name} بالكتابة، يسألك {name} عن النموذج الذي يستخدمه.",
   "agentSettings.backupModels.introAutomatic":
     "عندما يبلغ {model} حد الاستخدام أو حد الإنفاق، ينتقل {name} إلى أول نموذج متاح في الترتيب. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
+  "agentSettings.backupModels.introLowUsage":
+    "عندما يتبقى {percent} أو أقل من أحد حدود استخدام {model}، يبدأ {name} الرسالة التالية بأول نموذج متاح في الترتيب. ويعود إلى {model} بعد إعادة تعيين الحد. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
   "agentSettings.backupModels.ask": "السؤال قبل التبديل",
+  "agentSettings.backupModels.switchAt": "التبديل عند",
+  "agentSettings.backupModels.switchAtLimit": "عند بلوغ الحد",
+  "agentSettings.backupModels.switchAtPercent": "تبقّي {percent}",
   "agentSettings.backupModels.order": "الترتيب",
   "agentSettings.backupModels.listLabel": "النماذج الاحتياطية بالترتيب",
   "agentSettings.backupModels.position": "النموذج الاحتياطي {position}",

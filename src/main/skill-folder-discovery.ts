@@ -1,11 +1,7 @@
 import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  AGENT_PROVIDER_DESCRIPTORS,
-  agentProviderCliName,
-  agentProviderDescriptor,
-} from "@openbot/contracts/agent-providers";
+import { AGENT_PROVIDER_DESCRIPTORS, agentProviderCliName } from "@openbot/contracts/agent-providers";
 import { type AgentSummary, type InstalledSkill, SKILL_DESCRIPTION_MAX_LENGTH } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -23,8 +19,8 @@ const MAX_SKILL_FILE_BYTES = 256 * 1024;
 export const listFolderSkills = Effect.fn("SkillFolder.listFolderSkills")(function* (
   agent: Pick<AgentSummary, "provider" | "workspacePath">,
   exclude: ReadonlySet<string>,
+  reads: readonly [string, ...string[]],
 ): Effect.fn.Return<InstalledSkill[], ArchiveOperationError> {
-  const reads = agentProviderDescriptor(agent.provider).skillFolders;
   const skills: InstalledSkill[] = [];
   for (const [slug, folders] of yield* skillFoldersEffect(agent.workspacePath, reads, exclude)) {
     const readable = folders.find((folder) => reads.includes(folder));
@@ -76,6 +72,7 @@ const skillFoldersEffect = Effect.fn("SkillFolder.skillFolders")(function* (
   const found = new Map<string, string[]>();
   const folders = [
     ...WORKSPACE_SKILL_FOLDERS.filter((folder) => reads.includes(folder)),
+    ...reads.filter((folder) => !WORKSPACE_SKILL_FOLDERS.includes(folder)),
     ...WORKSPACE_SKILL_FOLDERS.filter((folder) => !reads.includes(folder)),
   ];
   for (const folder of folders) {

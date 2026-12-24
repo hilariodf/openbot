@@ -405,7 +405,12 @@ export const messages = {
   "mobile.agent.backupModels.intro": "เมื่อ {model} ถึงขีดจำกัดการใช้งานก่อนที่ {name} จะเริ่มเขียน {name} จะถามคุณว่าจะใช้โมเดลใด",
   "mobile.agent.backupModels.introAutomatic":
     "เมื่อ {model} ถึงขีดจำกัดการใช้งานหรือขีดจำกัดค่าใช้จ่าย {name} จะเปลี่ยนไปใช้โมเดลแรกที่พร้อมใช้งานตามลำดับ {name} อาจเปลี่ยนด้วยเมื่อ {model} ล้มเหลวเพราะข้อผิดพลาดของผู้ให้บริการ",
+  "mobile.agent.backupModels.introLowUsage":
+    "เมื่อ {model} เหลือขีดจำกัดการใช้งาน {percent} หรือน้อยกว่า {name} จะเริ่มข้อความถัดไปด้วยโมเดลแรกที่ใช้ได้ตามลำดับ และจะกลับไปใช้ {model} หลังจากรีเซ็ต {name} อาจเปลี่ยนด้วยเมื่อ {model} ล้มเหลวเพราะข้อผิดพลาดจากผู้ให้บริการ",
   "mobile.agent.backupModels.ask": "ถามก่อนเปลี่ยน",
+  "mobile.agent.backupModels.switchAt": "เปลี่ยนเมื่อ",
+  "mobile.agent.backupModels.switchAtLimit": "ถึงขีดจำกัด",
+  "mobile.agent.backupModels.switchAtPercent": "เหลือ {percent}",
   "mobile.agent.backupModels.order": "ลำดับ",
   "mobile.agent.backupModels.empty": "ยังไม่ได้ตั้งลำดับ {name} จะเสนอทุกโมเดลที่พร้อมใช้งาน",
   "mobile.agent.backupModels.add": "เพิ่มโมเดลสำรอง",

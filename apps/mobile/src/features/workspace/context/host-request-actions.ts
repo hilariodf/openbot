@@ -2346,6 +2346,9 @@ export function createHostRequestActions({
           ...(providerAccountId === undefined ? {} : { providerAccountId }),
           ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
         })),
+        ...(input.backupModels.switchAtPercentLeft === undefined
+          ? {}
+          : { switchAtPercentLeft: input.backupModels.switchAtPercentLeft }),
       };
       return request(
         "POST",

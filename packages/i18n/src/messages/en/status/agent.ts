@@ -31,6 +31,8 @@ export const messages = defineMessages("status.agent", {
   "status.agent.modelSwitchedForLimit": "Usage limit reached. Switched to {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Usage limit reached after the work started, so it continued on {model}, the first available model in the backup order.",
+  "status.agent.modelSwitchedForLowUsage": "{previous} has {percent}% or less usage left. Switched to {model}.",
+  "status.agent.modelReturnedWithoutBackup": "No backup model is ready. Switched back to {model}.",
   "status.agent.modelReturnedAfterLimit": "Usage limit ended. Switched back to {model}.",
   "status.agent.modelTriedAfterLimit":
     "Switched back to {model} to try it again. The provider did not show if the usage limit ended.",

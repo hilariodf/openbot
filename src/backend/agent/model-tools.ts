@@ -18,6 +18,7 @@ import {
   defaultProviderModel,
   firstChatModel,
   sameAgentModelChoice,
+  withAgentBackupSwitchPercent,
 } from "@openbot/contracts/ipc";
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
 import { matchingSourceKeys, sourceText } from "@openbot/i18n/source";
@@ -441,9 +442,7 @@ export function agentAccountSetup(agent: AgentSummary) {
   });
   return {
     providerAccountId: agent.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID,
-    backupModels: agent.backupModels
-      ? { automatic: agent.backupModels.automatic, order: agent.backupModels.order.map(backup) }
-      : null,
+    backupModels: agent.backupModels ? { ...agent.backupModels, order: agent.backupModels.order.map(backup) } : null,
     usageLimitReturn: agent.usageLimitReturn
       ? {
           ...choice(agent.usageLimitReturn),
@@ -537,8 +536,12 @@ export function requestedBackupModels(
     };
     add(choice);
   }
+  const switchAt = request.switchAtPercentLeft ?? saved?.switchAtPercentLeft;
   return {
-    backups: request.automatic || order.length > 0 ? { automatic: request.automatic, order } : null,
+    backups:
+      request.automatic || order.length > 0
+        ? withAgentBackupSwitchPercent({ automatic: request.automatic, order }, switchAt || undefined)
+        : null,
     ownRequested,
   };
 }

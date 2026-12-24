@@ -307,6 +307,9 @@ export const messages = {
   "billing.details.businessMissing": "Gib den Firmennamen und die Adresse ein.",
   "billing.details.countryMissing": "Wähle dein Rechnungsland.",
   "billing.details.saveFailed": "Rechnungsdaten konnten nicht gespeichert werden",
+  "billing.countryPrompt.title": "Vor der Zahlung",
+  "billing.countryPrompt.description":
+    "Wähle dein Rechnungsland. OpenBot braucht es, um die Mehrwertsteuer für diese Zahlung zu berechnen.",
   "billing.credits.noTarget": "Kein Eintrag mit dem Namen „{query}“",
   "billing.credits.yours": "Privates Konto",
   "billing.credits.role.owner": "Eigentümer",

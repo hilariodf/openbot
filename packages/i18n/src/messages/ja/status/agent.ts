@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "使用量の上限に達しました。{model} に切り替えました。",
   "status.agent.modelSwitchedForLimitStartedWork":
     "作業の開始後に使用量の上限に達したため、バックアップモデルの順番で最初に使える {model} で作業を続けました。",
+  "status.agent.modelSwitchedForLowUsage":
+    "{previous} の使用量の残りが {percent}% 以下です。{model} に切り替えました。",
+  "status.agent.modelReturnedWithoutBackup": "使える予備モデルがありません。{model} に戻しました。",
   "status.agent.modelReturnedAfterLimit": "使用量の上限が解除されました。{model} に戻しました。",
   "status.agent.modelTriedAfterLimit":
     "{model} に戻して再試行します。使用量の上限が解除されたかどうかは、プロバイダーが示していません。",

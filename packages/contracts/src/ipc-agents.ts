@@ -144,6 +144,28 @@ export interface AgentBackupModelChoice extends AgentModelChoice {
 export interface AgentBackupModels {
   automatic: boolean;
   order: AgentBackupModelChoice[];
+  switchAtPercentLeft?: number | undefined;
+}
+
+export const AGENT_BACKUP_SWITCH_PERCENT_MAX = 50;
+export const AGENT_BACKUP_SWITCH_PERCENT_CHOICES: readonly number[] = [2, 5, 10, 20, 30];
+
+export function agentBackupSwitchPercentChoices(saved: number | undefined): number[] {
+  return [...new Set([...AGENT_BACKUP_SWITCH_PERCENT_CHOICES, ...(saved === undefined ? [] : [saved])])].sort(
+    (left, right) => left - right,
+  );
+}
+
+export function withAgentBackupSwitchPercent(
+  models: AgentBackupModels,
+  percent: number | undefined,
+): AgentBackupModels {
+  const { switchAtPercentLeft: _previous, ...rest } = models;
+  return percent === undefined ? rest : { ...rest, switchAtPercentLeft: percent };
+}
+
+function isAgentBackupSwitchPercent(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= AGENT_BACKUP_SWITCH_PERCENT_MAX;
 }
 
 export function isAgentModelChoice(value: unknown): value is AgentModelChoice {
@@ -196,7 +218,8 @@ export function isAgentBackupModels(value: unknown): value is AgentBackupModels 
     isBoolean(value.automatic) &&
     Array.isArray(value.order) &&
     value.order.length <= AGENT_BACKUP_MODEL_LIMIT &&
-    value.order.every(isAgentBackupModelChoice)
+    value.order.every(isAgentBackupModelChoice) &&
+    (value.switchAtPercentLeft === undefined || isAgentBackupSwitchPercent(value.switchAtPercentLeft))
   );
 }
 

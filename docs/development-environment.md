@@ -22,6 +22,10 @@ the smoke test rules are in the [smoke skill](../.agents/skills/smoke/SKILL.md).
   When nobody can click it, add `app.commandLine.appendSwitch("use-mock-keychain");` to the
   development branch of `src/main/index.ts` for the test only, and do not commit it. The saved account
   sessions then cannot be decrypted, so sign in again.
+- **macOS says that it cannot find a keychain to store "OpenBot".** The app runs with a `HOME` that has
+  no `Library/Keychains/login.keychain-db`. The dev app then uses the Chromium mock keychain, so the
+  dialog does not show. A branch without this check still shows it: click "Cancel", not "Reset To
+  Defaults", and merge `main` into the branch.
 - **A Chromium switch has no effect.** `ELECTRON_CLI_ARGS` does not reach the dev app: the
   `electron-vite` CLI replaces it with the arguments after `--`, and `scripts/dev-services.ts`
   removes `ELECTRON_EXTRA_LAUNCH_ARGS`. Add a temporary switch in the main process code.

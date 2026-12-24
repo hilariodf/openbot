@@ -293,6 +293,9 @@ export const messages = {
   "billing.details.businessMissing": "회사명과 주소를 입력하세요.",
   "billing.details.countryMissing": "청구 국가를 선택해 주세요.",
   "billing.details.saveFailed": "청구 정보를 저장할 수 없어요",
+  "billing.countryPrompt.title": "결제하기 전에",
+  "billing.countryPrompt.description":
+    "청구 국가를 선택하세요. OpenBot은 이 결제의 부가가치세를 계산하는 데 이 정보가 필요해요.",
   "billing.credits.noTarget": "‘{query}’ 이름의 항목이 없습니다",
   "billing.credits.yours": "개인 계정",
   "billing.credits.role.owner": "소유자",
