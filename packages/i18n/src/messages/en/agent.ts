@@ -144,4 +144,10 @@ export const messages = defineMessages("agent", {
   "agent.color.wine": "Wine",
   "agent.color.brown": "Brown",
   "agent.color.sand": "Sand",
+  "agent.evals.title": "Evaluation suites",
+  "agent.evals.description": "Run repeatable suites across models and compare pass rate, latency, and cost.",
+  "agent.evals.refresh": "Refresh",
+  "agent.evals.run": "Run suite",
+  "agent.evals.emptySuites": "No evaluation suites configured yet.",
+  "agent.evals.runSummary": "{passed}/{total} passed · {latency} ms avg · ${cost}",
 });

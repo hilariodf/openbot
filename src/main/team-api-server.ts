@@ -652,6 +652,7 @@ import {
   routeModelSteering,
 } from "./team-api/route-agent-admin";
 import { agentColorsOf, routeAgentColors, visibleAgentColors } from "./team-api/route-agent-colors";
+import { routeAgentEvals } from "./team-api/route-agent-evals";
 import { routeAgentFolders } from "./team-api/route-agent-folders";
 import { routeAgentHidden, visibleSnapshot } from "./team-api/route-agent-hidden";
 import { routeAgentImport } from "./team-api/route-agent-import";
@@ -1980,6 +1981,7 @@ export class TeamApiServer {
       if ((await routeFinOps(context, this.#options.finops)) === "handled") return;
       if ((await routeGitWorktree(context, this.#options.gitWorktree ?? { enabled: true })) === "handled") return;
       if ((await routeLocalRag(context, this.#options.localRag)) === "handled") return;
+      if ((await routeAgentEvals(context, this.#options.agentEvals)) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;

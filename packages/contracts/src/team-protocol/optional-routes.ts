@@ -11,6 +11,7 @@ import { AGENT_BUILTIN_MEMORY_CODECS } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CODECS } from "./agent-colors-v1";
 import { AGENT_DEFAULTS_CODECS } from "./agent-defaults-v1";
 import { AGENT_EMAIL_SEND_CODECS } from "./agent-email-send-v1";
+import { AGENT_EVALS_CODECS } from "./agent-evals-v1";
 import { AGENT_FAST_MODE_CODECS } from "./agent-fast-mode-v1";
 import { AGENT_FOLDERS_CODECS } from "./agent-folders-v1";
 import { AGENT_HIDDEN_CODECS } from "./agent-hidden-v1";
@@ -536,6 +537,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...FINOPS_BUDGETS_CODECS,
   ...GIT_WORKTREE_CODECS,
   ...LOCAL_RAG_CODECS,
+  ...AGENT_EVALS_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

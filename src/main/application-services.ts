@@ -98,6 +98,7 @@ import { ActionPolicyEngine } from "../backend/agent/action-policy-engine";
 import { toAgentRemovalFailed } from "../backend/agent/agent-removal";
 import { BudgetEnforcementService } from "../backend/agent/budget-enforcement";
 import { pasteCodeLoginSupported } from "../backend/agent/cli-code-login";
+import { EvalStore } from "../backend/agent/eval-store";
 import { toHostedSiteOperationFailed } from "../backend/agent/hosted-site-coordinator";
 import { toMcpGatewayFailed } from "../backend/agent/mcp-gateway";
 import { ProviderAccountStore } from "../backend/agent/provider-account-store";
@@ -970,6 +971,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   turnSnapshots: import("../backend/agent/turn-snapshot-service").TurnSnapshotService;
   finops: import("../backend/agent/budget-enforcement").BudgetEnforcementService;
   localRag: LocalKnowledgeIndex;
+  agentEvals: EvalStore;
   serverTimezone: ServerTimezonePreferenceStore;
   hostSignalHome: HostSignalHomeService;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
@@ -2102,6 +2104,7 @@ export async function createApplicationServices({
   const turnSnapshots = new TurnSnapshotService({ snapshotsRoot: join(store.sharedRoot, "Snapshots") });
   const finops = new BudgetEnforcementService(new FinOpsStore(store.database));
   const localRag = new LocalKnowledgeIndex(store.database, { embedder: new IsolatedEmbeddingClient() });
+  const agentEvals = new EvalStore(store.database);
   const agentAccess = new AgentAccessStore(join(workspaceData, AGENT_ACCESS_FILE), {
     audit: (serverId, before, after, actor) =>
       serverAudit.recordAgentAccess(serverId, actor, before, after, () =>
@@ -4563,6 +4566,7 @@ export async function createApplicationServices({
     turnSnapshots,
     finops,
     localRag,
+    agentEvals,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
     onMemberUse: (memberId, client) => {
@@ -6233,6 +6237,7 @@ export async function createApplicationServices({
     turnSnapshots,
     finops,
     localRag,
+    agentEvals,
     serverTimezone,
     hostSignalHome,
     hostTurnLimits,

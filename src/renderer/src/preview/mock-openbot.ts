@@ -4958,6 +4958,33 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         }),
       search: async () => clone({ mode: "fts-only" as const, hits: [] }),
     },
+    agentEvals: {
+      listSuites: async () => clone([]),
+      upsertSuite: async (input) => {
+        const now = new Date().toISOString();
+        return clone({
+          id: input.id ?? `suite-${Date.now()}`,
+          name: input.name,
+          description: input.description,
+          createdAt: now,
+          updatedAt: now,
+        });
+      },
+      deleteSuite: async () => clone({ deleted: true }),
+      listCases: async () => clone([]),
+      upsertCase: async (input) =>
+        clone({
+          id: input.id ?? `case-${Date.now()}`,
+          suiteId: input.suiteId,
+          name: input.name,
+          prompt: input.prompt,
+          fixturesJson: input.fixturesJson ?? "{}",
+          assertions: input.assertions,
+          updatedAt: new Date().toISOString(),
+        }),
+      listRuns: async () => clone([]),
+      runSuite: async (input) => clone({ suiteId: input.suiteId, candidates: [] }),
+    },
   };
 
   return {

@@ -91,6 +91,17 @@ import type {
   SetAgentDockInteractiveInput,
   SetAgentDockXWaylandInput,
 } from "./ipc-agent-dock";
+import type {
+  DeleteEvalSuiteInput,
+  EvalCase,
+  EvalComparisonReport,
+  EvalRun,
+  EvalSuite,
+  ListEvalCasesInput,
+  RunEvalSuiteInput,
+  UpsertEvalCaseInput,
+  UpsertEvalSuiteInput,
+} from "./ipc-agent-evals";
 import type { AgentIpcRequest, AgentSyncChangedEvent, ScopedAgentEvent } from "./ipc-agent-events";
 import type {
   AddAgentFolderInput,
@@ -2663,6 +2674,15 @@ export const IPC_ENDPOINTS = {
     indexSource: scopedRequest<IndexRagSourceInput, IndexRagSourceResult>()("local-rag:index-source"),
     search: scopedRequest<KnowledgeSearchInput, KnowledgeSearchResult>()("local-rag:search"),
   },
+  agentEvals: {
+    listSuites: scopedQuery<EvalSuite[]>()("agent-evals:list-suites"),
+    upsertSuite: scopedRequest<UpsertEvalSuiteInput, EvalSuite>()("agent-evals:upsert-suite"),
+    deleteSuite: scopedRequest<DeleteEvalSuiteInput, { deleted: boolean }>()("agent-evals:delete-suite"),
+    listCases: scopedRequest<ListEvalCasesInput, EvalCase[]>()("agent-evals:list-cases"),
+    upsertCase: scopedRequest<UpsertEvalCaseInput, EvalCase>()("agent-evals:upsert-case"),
+    listRuns: scopedRequest<ListEvalCasesInput, EvalRun[]>()("agent-evals:list-runs"),
+    runSuite: scopedRequest<RunEvalSuiteInput, EvalComparisonReport>()("agent-evals:run-suite"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2745,6 +2765,7 @@ export const IPC_GROUP_PATHS = {
   finops: "finops",
   gitWorkspace: "gitWorkspace",
   localRag: "localRag",
+  agentEvals: "agentEvals",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

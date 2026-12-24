@@ -240,6 +240,7 @@
     "./team-protocol/agent-backup-models-v1": "./src/team-protocol/agent-backup-models-v1.ts",
     "./team-protocol/action-policy-v1": "./src/team-protocol/action-policy-v1.ts",
     "./team-protocol/finops-budgets-v1": "./src/team-protocol/finops-budgets-v1.ts",
+    "./team-protocol/agent-evals-v1": "./src/team-protocol/agent-evals-v1.ts",
     "./team-protocol/git-worktree-v1": "./src/team-protocol/git-worktree-v1.ts",
     "./team-protocol/local-rag-v1": "./src/team-protocol/local-rag-v1.ts",
     "./team-protocol/turn-rollback-v1": "./src/team-protocol/turn-rollback-v1.ts",

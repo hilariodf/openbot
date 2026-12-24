@@ -111,6 +111,7 @@ import { registerIpcGroups } from "./ipc/define-ipc-group";
 import { dynamicIslandIpcHandlers } from "./ipc/dynamic-island-handlers";
 import { emailIpcHandlers } from "./ipc/email-handlers";
 import { emailLinkIpcHandlers } from "./ipc/email-link-handlers";
+import { evalIpcHandlers } from "./ipc/eval-handlers";
 import { eventsIpcHandlers } from "./ipc/events-handlers";
 import { finopsIpcHandlers } from "./ipc/finops-handlers";
 import { gitWorkspaceIpcHandlers } from "./ipc/git-workspace-handlers";
@@ -920,6 +921,7 @@ function registerIpcHandlers({
   turnSnapshots,
   finops,
   localRag,
+  agentEvals,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1309,6 +1311,10 @@ function registerIpcHandlers({
     }),
     ...localRagIpcHandlers({
       localRag,
+      remoteServers,
+    }),
+    ...evalIpcHandlers({
+      agentEvals,
       remoteServers,
     }),
     ...providerAdminIpcHandlers({

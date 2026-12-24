@@ -170,6 +170,7 @@ export function serverSupportsCapability(
       capability === "finops-budgets-v1" ||
       capability === "git-worktree-v1" ||
       capability === "local-rag-v1" ||
+      capability === "agent-evals-v1" ||
       capability === "server-recap-v1" ||
       capability === "discord-access-v1" ||
       capability === "whatsapp-working-message-v1" ||

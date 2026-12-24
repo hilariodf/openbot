@@ -13,6 +13,7 @@ export * from "./ipc-agent-admin";
 export * from "./ipc-agent-analytics";
 export * from "./ipc-agent-colors";
 export * from "./ipc-agent-dock";
+export * from "./ipc-agent-evals";
 export * from "./ipc-agent-events";
 export * from "./ipc-agent-folders";
 export * from "./ipc-agent-identity";

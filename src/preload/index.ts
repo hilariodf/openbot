@@ -57,6 +57,12 @@ import {
   decodeDashboardPageList,
   decodeDashboardRefreshResult,
   decodeDashboardSnapshot,
+  decodeEvalCase,
+  decodeEvalCases,
+  decodeEvalComparisonReport,
+  decodeEvalRuns,
+  decodeEvalSuite,
+  decodeEvalSuites,
   decodeFinOpsSnapshot,
   decodeFoundWorkspacePath,
   decodeGitDiffSnapshot,
@@ -2175,6 +2181,20 @@ const openbotApi: OpenBotDesktopApi = {
     },
     indexSource: decodeIndexRagSourceResult,
     search: decodeKnowledgeSearchResult,
+  }),
+  agentEvals: bridgeGroup(IPC_ENDPOINTS.agentEvals, {
+    listSuites: decodeEvalSuites,
+    upsertSuite: decodeEvalSuite,
+    deleteSuite: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("deleted" in value) || typeof value.deleted !== "boolean") {
+        throw new Error("Invalid delete eval suite response.");
+      }
+      return { deleted: value.deleted };
+    },
+    listCases: decodeEvalCases,
+    upsertCase: decodeEvalCase,
+    listRuns: decodeEvalRuns,
+    runSuite: decodeEvalComparisonReport,
   }),
 };
 

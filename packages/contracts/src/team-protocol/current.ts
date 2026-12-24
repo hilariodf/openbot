@@ -26,6 +26,7 @@ import { AGENT_DEFAULTS_CAPABILITY } from "./agent-defaults-v1";
 import { AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY } from "./agent-delete-provider-history-v1";
 import { AGENT_EMAIL_SEND_CAPABILITY } from "./agent-email-send-v1";
 import { AGENT_ERROR_LINK_CAPABILITY } from "./agent-error-link-v1";
+import { AGENT_EVALS_CAPABILITY } from "./agent-evals-v1";
 import { AGENT_FAST_MODE_CAPABILITY } from "./agent-fast-mode-v1";
 import { AGENT_FOLDERS_CAPABILITY } from "./agent-folders-v1";
 import { AGENT_HIDDEN_CAPABILITY } from "./agent-hidden-v1";
@@ -486,6 +487,7 @@ export {
   AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY,
   AGENT_EMAIL_SEND_CAPABILITY,
   AGENT_ERROR_LINK_CAPABILITY,
+  AGENT_EVALS_CAPABILITY,
   AGENT_FAST_MODE_CAPABILITY,
   AGENT_FOLDERS_CAPABILITY,
   AGENT_HIDDEN_CAPABILITY,
@@ -1280,6 +1282,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [FINOPS_BUDGETS_CAPABILITY, V10],
   [GIT_WORKTREE_CAPABILITY, V10],
   [LOCAL_RAG_CAPABILITY, V10],
+  [AGENT_EVALS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);
