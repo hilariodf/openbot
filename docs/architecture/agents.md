@@ -2031,7 +2031,8 @@ An agent that delegates work can follow and stop it. `openbot.list_agents` repor
 description to 300 characters (`read_agent` returns all of it), its
 `status` (a starting delivery and a context compaction count as `working`; `deleting` while
 `AgentRemoval` deletes the agent, and `read_agent` shows it too), `queuedMessages`
-(channel work excluded), `turnStartedAt`, `waitingFor`, and `lastActivityAt`. A turn that waits for
+(channel work excluded), `queuedBecause`, `turnStartedAt`, `waitingFor`, and `lastActivityAt`.
+`queuedBecause` is `sign-in` or `provider-restart` when a queued message waits for the agent's provider. A turn that waits for
 a person's approval, answer or browser takeover stays open, so its agent stays `working`;
 `waitingFor` names what a turn of the agent waits for, from `AttentionRegistry.waitsFor`. Another
 turn of the agent, such as a channel turn, can still work. A detached question holds no turn, so it
@@ -2198,6 +2199,13 @@ while a refused hold of the account lasts. Pi, OpenCode and other providers that
 key for each model keep the hold on the one model. `TurnLifecycle` records the hold when the error comes, before the end of the turn picks a backup,
 so no backup model on the refused account runs, and a backup on another provider or account takes over.
 A completed turn on that account, or a new sign-in (`credentialChanged`), ends the hold (#19025).
+A message in the agent's own chat, in a task or from a routine that waits because the provider needs a
+sign-in (the `sign-in` hold) also moves to the first ready backup when the agent switches without
+asking (`DrainScheduler.waitsForMissingSignIn`, #37945). The return check for the agent's own model
+runs first. While OpenBot still checks the sign-in again (`signInRecheckPending`), the message waits,
+because a short network loss can look like a missing sign-in. The switch is a provider error, so the
+agent goes back when the provider is available again. Channel work and external chats do not start
+this move. A wait for a provider restart starts no move: the restart ends by itself.
 
 A task report of the agent's own task (`senderTaskId`, sent by the agent to itself) can also end with
 no text and no step (#19076). The task tab and the report row in the main chat already show the
@@ -2613,6 +2621,9 @@ in the person's turn would make them refuse the person's own request (#11165).
 For each of these waits in a chat or a thread, the `send_message` result gives `queuedBecause`
 (`OwnTurnReason`) and a `note` that says why the message waits and what the sender can do (#35995).
 A setting, a provider or a routine run that stops every steer to the recipient is named first.
+When no turn runs and the message waits for the recipient's provider, `queuedBecause` is `sign-in` or
+`provider-restart` (`ProviderWait`), with a `note` (#37945). There is no reason when a backup model takes
+the message.
 The person can steer any queued answer into the running turn from the waiting block on desktop, the
 web and mobile; it has no other queue action. That is the person's choice, so it can take one answer
 of a group before the others.

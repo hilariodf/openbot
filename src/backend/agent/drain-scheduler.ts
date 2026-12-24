@@ -626,6 +626,17 @@ export class DrainScheduler {
     return hold !== null && OTHER_WORK_HOLDS.has(hold);
   }
 
+  waitsForMissingSignIn(agentId: string): boolean {
+    const agent = this.#store.get(agentId);
+    if (!agent) return false;
+    const provider = providerForAgent(agent);
+    if (!this.#providers.signInRequired(provider) || this.#providers.signInRecheckPending(provider)) return false;
+    return [null, ...this.#mailbox.queuedTaskIds(agentId)].some((taskId) => {
+      const next = this.#mailbox.nextQueued(agentId, taskId);
+      return next !== null && this.#waitsForSignIn(next.delivery);
+    });
+  }
+
   ownChatHold(agentId: string): string | null {
     return this.#heldBy({ agentId, taskId: null });
   }
@@ -866,7 +877,12 @@ export class DrainScheduler {
     if (hold === "machine") this.#recoverIdleLane(lane);
     if (hold === "channel-turn" || hold === "one-turn") this.#recoverOtherChannelLanes(lane);
     if (hold === "pending-runtime") queueMicrotask(() => this.#recoverIdleLane(lane));
-    if (followUsageLimit && hold === "sign-in" && this.#hooks.followUsageLimit(lane.agentId, true)) return true;
+    if (
+      followUsageLimit &&
+      hold === "sign-in" &&
+      this.#hooks.followUsageLimit(lane.agentId, !this.waitsForMissingSignIn(lane.agentId))
+    )
+      return true;
     if (
       followUsageLimit &&
       (!hold || hold === "usage-limit" || hold === "provider-failover") &&
@@ -1067,7 +1083,11 @@ export class DrainScheduler {
       Effect.ensuring(
         Effect.sync(() => {
           this.#drainingLanes.delete(key);
-          if (this.#requeuedAtLimit.delete(agentId) || this.#mailbox.nextQueued(agentId))
+          if (
+            this.#requeuedAtLimit.delete(agentId) ||
+            this.#mailbox.nextQueued(agentId) ||
+            (laneTaskId(lane) !== null && this.waitsForMissingSignIn(agentId))
+          )
             this.#scheduleLane(mainLane(agentId));
           this.#scheduleSideLanes(agentId);
           this.retrySlotWaiters();

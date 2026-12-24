@@ -391,6 +391,7 @@ import {
   type McpServerOwnerHooks,
   OpenBotToolRouter,
   type OwnTurnReason,
+  type ProviderWait,
 } from "./agent/openbot-tool-router";
 import { PlanContinuation } from "./agent/plan-continuation";
 import { type PoolAccountBlock, poolSignInText } from "./agent/pool-sign-in-text";
@@ -1798,13 +1799,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#drain.scheduleDrains(
             this.#store
               .list()
-              .filter((agent) => providerForAgent(agent) === provider)
+              .filter(
+                (agent) =>
+                  providerForAgent(agent) === provider ||
+                  (agent.usageLimitReturn?.provider === provider && agent.usageLimitReturn.cause === "provider-error"),
+              )
               .map((agent) => agent.id),
           );
           this.#retryHeldMoves();
           this.#emitProviderQueues(provider);
         },
         onProviderHeld: (provider) => this.#emitProviderQueues(provider),
+        onSignInRecheckEnded: () => this.#retryHeldMoves(),
         onAccountSignedIn: (provider, accountId) =>
           this.#usageLimits.signedIn(provider, accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? null : accountId),
         onAccountsChanged: () => this.#retryHeldMoves(),
@@ -3402,6 +3408,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         },
         steerAgentMessage: (recipientAgentId, deliveryId) =>
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
+        providerWait: (agentId, deliveryId) => this.#providerWait(agentId, deliveryId),
         searchWeb: (agentId, query) =>
           this.#searchWeb(agentId, query).pipe(Effect.mapError(({ cause }) => new ToolOperationFailed({ cause }))),
         providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,
@@ -6218,7 +6225,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
     } else if (providerChanged && !isHeld) {
       this.#drain.scheduleDrain(agent.id);
-    } else if (isHeld && input.backupModels !== undefined) {
+    } else if (input.backupModels !== undefined && (isHeld || this.#drain.waitsForMissingSignIn(agent.id))) {
       this.#drain.scheduleDrain(agent.id);
       this.#emitRuntimeSnapshot();
     }
@@ -6281,10 +6288,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (returnOnly) return null;
     const limited = !this.#usageLimits.mayDrain(agentId);
     if (limited && this.#usageLimits.mayTry(agentId) && this.#modelChoiceReady(agentModelChoice(agent))) return null;
-    const failed = !limited && this.#usageLimits.passesOver(agentId);
+    const signedOut = this.#drain.waitsForMissingSignIn(agentId);
+    const failed = !limited && (signedOut || this.#usageLimits.passesOver(agentId));
     if (!this.#hasWaitingWork(agentId)) return null;
     if (!limited && !failed) return this.#lowUsageMove(agent) ?? this.#higherBackupMove(agent);
-    const next = this.#usageLimitBackup(agentId, this.#queuedContinuation(agentId));
+    const next = this.#usageLimitBackup(agentId, !signedOut && this.#queuedContinuation(agentId));
     return next
       ? {
           input: { ...move(next, backupEffort(agent, next)), leaveUsageLimit: true },
@@ -6822,7 +6830,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #retryHeldMoves(): void {
     for (const agent of this.#store.list())
-      if (!this.#usageLimits.mayDrain(agent.id) && this.#hasWaitingWork(agent.id) && !this.#waitsAtLimit(agent.id))
+      if (
+        (!this.#usageLimits.mayDrain(agent.id) && this.#hasWaitingWork(agent.id) && !this.#waitsAtLimit(agent.id)) ||
+        (this.#drain.waitsForMissingSignIn(agent.id) && this.#usageLimitBackup(agent.id) !== undefined)
+      )
         this.#drain.scheduleDrain(agent.id);
     this.#refreshHeldAgents();
   }
@@ -7194,7 +7205,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const accountName = account?.label || (email ? account?.email : null);
       return accountName ? `${accountName} · ${model}` : model;
     };
-    const failure = showsError && left ? this.#usageLimits.failureReason(usageLimitOf(left), agent.id) : null;
+    const failure =
+      showsError && left
+        ? (this.#usageLimits.failureReason(usageLimitOf(left), agent.id) ?? this.#missingSignInText(left.provider))
+        : null;
     const failureReason = failure ? redactText(this.#mcp.redact(failure)).trim() : "";
     const note = (email: boolean) => {
       const model = name(joined, email);
@@ -9537,6 +9551,29 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
+  #missingSignInText(provider: AgentProvider): string | null {
+    if (!this.#providers.signInRequired(provider)) return null;
+    return this.#providers.status().providers?.find((status) => status.id === provider)?.message ?? null;
+  }
+
+  #providerWait(agentId: string, deliveryId: string): ProviderWait | null {
+    const agent = this.#store.get(agentId);
+    if (!agent) return null;
+    const provider = providerForAgent(agent);
+    switch (this.#drain.laneHold(agentId, this.#mailbox.laneIdForDelivery(deliveryId))) {
+      case "sign-in":
+        return this.#usageLimitMove(agentId, !this.#drain.waitsForMissingSignIn(agentId))
+          ? null
+          : { reason: "sign-in", provider };
+      case "provider-cli-replaced":
+      case "endpoint-reload":
+      case "stopped-turn":
+        return { reason: "provider-restart", provider };
+      default:
+        return null;
+    }
+  }
+
   #signInHold(agentId: string): QueueHold | null {
     const agent = this.#store.get(agentId);
     if (!agent || this.#drain.ownChatHold(agentId) !== "sign-in") return null;
@@ -9561,6 +9598,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         Effect.runFork(this.#usageLimits.credentialChanged(provider, null).pipe(Effect.forkIn(this.#scope)));
     if (changed.length > 0)
       queueMicrotask(() => {
+        this.#retryHeldMoves();
         for (const provider of changed) this.#emitProviderQueues(provider);
       });
   }
