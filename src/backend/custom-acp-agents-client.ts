@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import {
   agentProviderName,
+  agentSkillFolders,
   CUSTOM_AGENT_DEFAULT_MODEL,
   customAgentIdOfModel,
 } from "@openbot/contracts/agent-providers";
@@ -367,6 +368,9 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
 
   readonly openCodeExecute = (model: string): boolean =>
     this.#flavorOf(customAgentIdOfModel(model))?.openCodeExecute === true;
+
+  readonly skillFolders = (model: string): readonly string[] =>
+    agentSkillFolders({ provider: this.provider, model }, this.#source());
 
   #flavorOf(agentId: string | null): AcpFlavor | undefined {
     const config = agentId ? this.#source().find((candidate) => candidate.id === agentId) : undefined;

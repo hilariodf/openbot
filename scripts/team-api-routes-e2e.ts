@@ -177,6 +177,7 @@ import {
   AGENT_BACKUP_MODEL_EFFORT_CAPABILITY,
   AGENT_BACKUP_MODELS_CAPABILITY,
   AGENT_BACKUP_MODELS_ROUTES,
+  AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY,
 } from "@openbot/contracts/team-protocol/agent-backup-models-v1";
 import {
   AGENT_BUILTIN_MEMORY_CAPABILITY,
@@ -709,6 +710,8 @@ import {
   PROMPT_CACHE_TTL_CAPABILITY,
   PROMPT_CACHE_TTL_PI_CAPABILITY,
 } from "@openbot/contracts/team-protocol/prompt-cache-ttl-v1";
+import { agentTaskCodec } from "@openbot/contracts/team-protocol/agent-tasks-v1";
+import { addRecipientThreads, TEAMMATE_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/teammate-threads-v1";
 import {
   addPromptAnsweringAgents,
   TEAM_PROMPT_ANSWERED_BY_CAPABILITY,
@@ -1139,6 +1142,7 @@ import { ServerSharedInstructionsPreferenceStore } from "../src/main/server-shar
 import { SidebarPinStore } from "../src/main/sidebar-pin-store";
 import { SkillLearningPreferenceStore } from "../src/main/skill-learning-preference-store";
 import { SkillMarketplaceFailure, SkillMarketplaceService } from "../src/main/skill-marketplace-service";
+import { agentTaskWire } from "../src/main/team-api/route-agent-tasks";
 import type {
   TeamApiAgentAccess,
   TeamApiAgents,
@@ -1181,6 +1185,18 @@ const CLOSED_QUESTIONS_E2E: Record<string, AgentPromptResolution> = {
   "closed-by-person": { status: "cancelled" },
   "answered-by-teammate": ANSWERED_BY_TEAMMATE_E2E,
   "answered-by-person": ANSWERED_BY_PERSON_E2E,
+};
+const RECIPIENT_THREAD_E2E = { taskId: "task-pricing", title: "Competitor pricing" };
+const TEAMMATE_THREAD_EXCHANGE_E2E = {
+  direction: "outgoing" as const,
+  messageId: "request-pricing",
+  senderAgentId: "agent-ada",
+  recipientAgentIds: ["agent-pi"],
+  replyToMessageId: null,
+  deliveries: [
+    { id: "delivery-pricing", recipientAgentId: "agent-pi", status: "running" as const, position: null, error: null },
+  ],
+  recipientThread: RECIPIENT_THREAD_E2E,
 };
 const PROMPT_DETAIL_E2E_TEXT = "Run:\n```sh\necho hello\n```";
 const MIB = 1024 * 1024;
@@ -2720,6 +2736,7 @@ const fakeAgents: TeamApiAgents = {
                       },
                     }
                   : {}),
+                ...(anchor.messageId === "teammate-thread" ? { exchange: TEAMMATE_THREAD_EXCHANGE_E2E } : {}),
               },
             ]
           : [],
@@ -6280,6 +6297,33 @@ try {
         isDeepStrictEqual(olderSave.body, { backupModels: keptEfforts, usageLimitReturn: null }) &&
         isDeepStrictEqual(callsOf("updateAgent").at(-1), [{ agentId: "agent-ada", backupModels: keptEfforts }]),
       summary(olderSave),
+    );
+    const switchCapabilities = [
+      ...backupCapabilities,
+      AGENT_BACKUP_MODEL_EFFORT_CAPABILITY,
+      AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY,
+    ];
+    const withSwitchPercent = { ...withEfforts, switchAtPercentLeft: 10 };
+    const updateBackups = (json: unknown, capabilities: readonly string[]) =>
+      call("POST", AGENT_BACKUP_MODELS_ROUTES.update, {
+        token: adaToken,
+        json: { agentId: "agent-ada", backupModels: json },
+        capabilities: [...capabilities],
+        protocol: TEAM_PROTOCOL_V10,
+      });
+    const percentSet = await updateBackups(withSwitchPercent, switchCapabilities);
+    const percentRefused = await updateBackups({ ...withEfforts, switchAtPercentLeft: 51 }, switchCapabilities);
+    const percentKept = await updateBackups(withEfforts, [...backupCapabilities, AGENT_BACKUP_MODEL_EFFORT_CAPABILITY]);
+    const percentCleared = await updateBackups(withEfforts, switchCapabilities);
+    check(
+      "an admin sets and clears the percentage left, and a peer without its capability keeps it",
+      list(field(effortCompatibility.body, "capabilities")).includes(AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY) &&
+        !list(field(effortOlder.body, "capabilities")).includes(AGENT_BACKUP_SWITCH_PERCENT_CAPABILITY) &&
+        isDeepStrictEqual(field(percentSet.body, "backupModels"), withSwitchPercent) &&
+        percentRefused.status === 400 &&
+        isDeepStrictEqual(field(percentKept.body, "backupModels"), withSwitchPercent) &&
+        isDeepStrictEqual(field(percentCleared.body, "backupModels"), withEfforts),
+      [summary(percentSet), summary(percentRefused), summary(percentKept), summary(percentCleared)],
     );
     const ada = agents.find((item) => item.id === "agent-ada");
     const usageLimitReturn = {
@@ -12512,6 +12556,57 @@ try {
           })),
         ),
       readAnswers,
+    );
+    const threadOf = (body: Json | undefined) => field(list(field(body, "messages"))[0], "exchange", "recipientThread");
+    const threadPage = await readClosed("teammate-thread", [TEAMMATE_THREADS_CAPABILITY]);
+    const olderThreadPage = await readClosed("teammate-thread", [TEAM_PROMPT_ANSWERED_BY_CAPABILITY]);
+    const readThread = (wire: Json | undefined) => {
+      const decoded = teamHttpCodec(TEAM_PROTOCOL_V10).decodeResponse(
+        "GET",
+        closedPagePath("teammate-thread"),
+        200,
+        wire,
+      );
+      addRecipientThreads(decoded, wire);
+      return threadOf(parseJson(JSON.stringify(decoded)));
+    };
+    check(
+      "a conversation page names the teammate's thread of a request only with teammate-threads-v1, and the client keeps it",
+      !teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(TEAMMATE_THREADS_CAPABILITY) &&
+        teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).includes(TEAMMATE_THREADS_CAPABILITY) &&
+        isDeepStrictEqual(threadOf(threadPage.body), RECIPIENT_THREAD_E2E) &&
+        isDeepStrictEqual(readThread(threadPage.body), RECIPIENT_THREAD_E2E) &&
+        olderThreadPage.status === 200 &&
+        threadOf(olderThreadPage.body) === undefined &&
+        readThread(olderThreadPage.body) === undefined,
+      [summary(threadPage), summary(olderThreadPage)],
+    );
+    const startedTask = {
+      id: "task-pricing",
+      agentId: "agent-pi",
+      threadId: "thread-pricing",
+      origin: "agent" as const,
+      title: "Competitor pricing",
+      state: "running" as const,
+      outcome: null,
+      hold: null,
+      activeTurnId: null,
+      progress: null,
+      error: null,
+      queuedMessages: [],
+      createdAt: "2026-12-23T10:00:00.000Z",
+      updatedAt: "2026-12-23T10:00:00.000Z",
+      closedAt: null,
+      startedByAgentId: "agent-ada",
+    };
+    const wireStarter = (capabilities: string[]) =>
+      field(
+        parseJson(JSON.stringify(agentTaskCodec(agentTaskWire(startedTask, new Set(capabilities))))),
+        "startedByAgentId",
+      );
+    check(
+      "a thread names the agent that started it only with teammate-threads-v1",
+      wireStarter([TEAMMATE_THREADS_CAPABILITY]) === "agent-ada" && wireStarter([]) === undefined,
     );
   }
 

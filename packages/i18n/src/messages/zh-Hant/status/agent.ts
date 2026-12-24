@@ -19,6 +19,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "已達到用量上限。已切換到 {model}。",
   "status.agent.modelSwitchedForLimitStartedWork":
     "工作開始後已達到用量上限，因此已在備用模型先後順序中第一個可用的 {model} 上繼續工作。",
+  "status.agent.modelSwitchedForLowUsage": "{previous} 的剩餘用量不超過 {percent}%。已切換到 {model}。",
+  "status.agent.modelReturnedWithoutBackup": "沒有可用的備用模型。已切換回 {model}。",
   "status.agent.modelReturnedAfterLimit": "用量上限已結束。已切換回 {model}。",
   "status.agent.modelTriedAfterLimit": "已切換回 {model} 以重試。供應商未顯示用量上限是否已結束。",
   "status.agent.routineSkippedRunOpen": "已跳過：上一次執行尚未結束",

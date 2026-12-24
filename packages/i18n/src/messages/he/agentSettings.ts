@@ -92,7 +92,12 @@ export const messages = {
     "כש-{model} מגיע למגבלת השימוש שלו לפני ש-{name} מתחיל לכתוב, {name} שואל אותך באיזה מודל להשתמש.",
   "agentSettings.backupModels.introAutomatic":
     "כש-{model} מגיע למגבלת השימוש או ההוצאות שלו, {name} עובר למודל הזמין הראשון לפי הסדר. {name} יכול לעבור גם כש-{model} נכשל בשגיאת ספק.",
+  "agentSettings.backupModels.introLowUsage":
+    "כשנשארו {percent} או פחות ממגבלת שימוש של {model}, {name} מתחיל את ההודעה הבאה במודל הזמין הראשון לפי הסדר. הוא חוזר אל {model} אחרי האיפוס. {name} יכול לעבור גם כש-{model} נכשל בשגיאת ספק.",
   "agentSettings.backupModels.ask": "לשאול לפני המעבר",
+  "agentSettings.backupModels.switchAt": "מעבר כאשר",
+  "agentSettings.backupModels.switchAtLimit": "במגבלה",
+  "agentSettings.backupModels.switchAtPercent": "נשארו {percent}",
   "agentSettings.backupModels.order": "סדר",
   "agentSettings.backupModels.listLabel": "מודלי גיבוי, לפי הסדר",
   "agentSettings.backupModels.position": "מודל גיבוי {position}",

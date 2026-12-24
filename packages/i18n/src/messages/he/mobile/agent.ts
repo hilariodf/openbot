@@ -416,7 +416,12 @@ export const messages = {
     "כש-{model} מגיע למגבלת השימוש לפני ש-{name} מתחיל לכתוב, {name} שואל אותך באיזה מודל להשתמש.",
   "mobile.agent.backupModels.introAutomatic":
     "כש-{model} מגיע למגבלת השימוש או ההוצאות, {name} עובר למודל הזמין הראשון לפי הסדר. {name} יכול לעבור גם כש-{model} נכשל בשגיאת ספק.",
+  "mobile.agent.backupModels.introLowUsage":
+    "כשנשארו {percent} או פחות ממגבלת שימוש של {model}, {name} מתחיל את ההודעה הבאה במודל הזמין הראשון לפי הסדר. הוא חוזר אל {model} אחרי האיפוס. {name} יכול לעבור גם כש-{model} נכשל בשגיאת ספק.",
   "mobile.agent.backupModels.ask": "לשאול לפני המעבר",
+  "mobile.agent.backupModels.switchAt": "מעבר כאשר",
+  "mobile.agent.backupModels.switchAtLimit": "במגבלה",
+  "mobile.agent.backupModels.switchAtPercent": "נשארו {percent}",
   "mobile.agent.backupModels.order": "סדר",
   "mobile.agent.backupModels.empty": "לא נקבע סדר. {name} מציע כל מודל זמין.",
   "mobile.agent.backupModels.add": "הוספת מודל גיבוי",

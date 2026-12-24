@@ -305,6 +305,9 @@ export const messages = {
   "billing.details.businessMissing": "Informe o nome da empresa e o endereço.",
   "billing.details.countryMissing": "Escolha o país de cobrança.",
   "billing.details.saveFailed": "Não foi possível salvar os dados de cobrança",
+  "billing.countryPrompt.title": "Antes de pagar",
+  "billing.countryPrompt.description":
+    "Selecione seu país de cobrança. O OpenBot precisa dele para calcular o imposto deste pagamento.",
   "billing.credits.noTarget": "Nenhum resultado para “{query}”",
   "billing.credits.yours": "Conta pessoal",
   "billing.credits.role.owner": "Dono",

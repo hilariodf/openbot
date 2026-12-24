@@ -108,7 +108,12 @@ export const messages = {
     "Gdy {model} osiągnie limit użycia, zanim {name} zacznie pisać, {name} zapyta cię, którego modelu użyć.",
   "agentSettings.backupModels.introAutomatic":
     "Gdy {model} osiągnie limit użycia lub wydatków, {name} przełączy się na pierwszy dostępny model w kolejności. {name} może się też przełączyć, gdy {model} zawiedzie z powodu błędu dostawcy.",
+  "agentSettings.backupModels.introLowUsage":
+    "Gdy modelowi {model} zostanie najwyżej {percent} limitu użycia, {name} zacznie następną wiadomość na pierwszym dostępnym modelu w kolejności. Po odnowieniu limitu wróci na {model}. {name} może się też przełączyć, gdy {model} zawiedzie z powodu błędu dostawcy.",
   "agentSettings.backupModels.ask": "Pytaj przed przełączeniem",
+  "agentSettings.backupModels.switchAt": "Przełącz, gdy",
+  "agentSettings.backupModels.switchAtLimit": "Limit osiągnięty",
+  "agentSettings.backupModels.switchAtPercent": "Zostało {percent}",
   "agentSettings.backupModels.order": "Kolejność",
   "agentSettings.backupModels.listLabel": "Modele zapasowe w kolejności",
   "agentSettings.backupModels.position": "Model zapasowy {position}",

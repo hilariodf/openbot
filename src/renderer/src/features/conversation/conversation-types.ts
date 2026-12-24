@@ -54,6 +54,7 @@ import type { AgentThreadOlderMessages } from "@openbot/ui/features/conversation
 import type { ThreadHeaderProps, ThreadItem } from "@openbot/ui/features/conversation/threads/thread-types";
 import type { SidebarAgentWait } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import type { JSX } from "@solidjs/web";
+import type { TeammateThreads } from "../../awaiting-replies";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
 import type { FirstTask } from "../onboarding/first-run-specialist-tasks";
 import type { HostGoogleAppsUsageCalls } from "../servers/google-apps-usage-store";
@@ -234,6 +235,7 @@ export interface ConversationProps {
   browserTakeover: BrowserTakeoverRequest | undefined;
   onSelectAgent: (agentId: string, tabId?: string) => void;
   agentWaits?: Record<string, SidebarAgentWait> | undefined;
+  teammateThreads?: TeammateThreads | undefined;
   agentTakeoverTabIds?: Record<string, string> | undefined;
   takeoverTabIds?: readonly string[] | undefined;
   onUpdateAgent: (agentId: string, updates: Omit<UpdateAgentInput, "agentId">) => Promise<void>;
@@ -250,7 +252,7 @@ export interface ConversationProps {
   onMarkRead: () => Promise<void>;
   onMarkUnread?: ((messageId: string) => Promise<void>) | undefined;
   onDeleteMessage?: ((messageId: string) => Promise<void>) | undefined;
-  canDeleteMessage?: ((message: AgentMessage) => boolean) | undefined;
+  canDeleteMessage?: ((message: AgentMessage, agentId?: string) => boolean) | undefined;
   retriesOnOtherModel?: boolean | undefined;
   messagePins?: ConversationMessagePins | undefined;
   sendToChannel?:

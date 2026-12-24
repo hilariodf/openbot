@@ -531,6 +531,7 @@ export function createServerConversationState(keepSidePanelFiles = false) {
     splits: {},
     subagents: {},
     threads: {},
+    teammates: {},
   });
   const [sidePanelShown, setSidePanelShown] = createSignal(storedSidePanels.shown);
   if (keepSidePanelFiles) writeSidePanelsOnChange(sidePanels, rightPanels);

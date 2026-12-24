@@ -461,6 +461,7 @@ const PROJECT_SETTINGS = [
   ".devin",
   ".windsurf",
   ".pi",
+  ".omp",
   ".muse",
   ".gemini",
   ".agents",

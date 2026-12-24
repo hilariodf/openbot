@@ -13,7 +13,7 @@ const READ_TRIES = 3;
 
 const RETURN_READ_TIMEOUT_MS = 35_000;
 
-const RESET_GRACE_MS = 30_000;
+export const RESET_GRACE_MS = 30_000;
 
 const USAGE_RECHECK_MS = 15 * 60_000;
 

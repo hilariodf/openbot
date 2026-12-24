@@ -645,7 +645,7 @@ function SingleChatActionMarker(
           <Show when={props.marker.kind === "agent-message" && props.marker}>
             {(marker) => <AgentTarget marker={marker()} agents={props.agents} onSelectAgent={props.onSelectAgent} />}
           </Show>
-          <Show when={senderThread(props.marker, props.threadTitle)}>
+          <Show when={senderThread(props.marker, props.threadTitle) ?? recipientThread(props.marker)}>
             {(thread) => (
               <ActionTarget
                 available
@@ -1115,6 +1115,12 @@ function senderThread(
   if (marker.kind !== "agent-message" || marker.direction !== "incoming" || !marker.senderTaskId) return undefined;
   const title = threadTitle?.(marker.senderTaskId);
   return title ? { agentId: marker.sourceAgentId, taskId: marker.senderTaskId, title } : undefined;
+}
+
+function recipientThread(marker: SingleChatActionMarkerModel) {
+  if (marker.kind !== "agent-message" || marker.direction !== "outgoing" || !marker.recipientThread) return undefined;
+  const agentId = marker.targetDeliveries[0]?.agentId;
+  return agentId === undefined ? undefined : { agentId, ...marker.recipientThread };
 }
 
 function instructionsChange(

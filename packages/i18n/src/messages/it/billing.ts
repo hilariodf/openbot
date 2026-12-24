@@ -305,6 +305,9 @@ export const messages = {
   "billing.details.businessMissing": "Inserisci la ragione sociale e l’indirizzo.",
   "billing.details.countryMissing": "Scegli il paese di fatturazione.",
   "billing.details.saveFailed": "Impossibile salvare i dati di fatturazione",
+  "billing.countryPrompt.title": "Prima di pagare",
+  "billing.countryPrompt.description":
+    "Seleziona il tuo paese di fatturazione. OpenBot ne ha bisogno per calcolare l’IVA di questo pagamento.",
   "billing.credits.noTarget": "Nessun risultato per “{query}”",
   "billing.credits.yours": "Account personale",
   "billing.credits.role.owner": "Proprietario",

@@ -24,6 +24,7 @@ import {
 } from "@openbot/ui";
 import { For, Show } from "solid-js";
 import { useText } from "../../text";
+import { BillingCountryPrompt } from "../billing/BillingCountryPrompt";
 import { configuredServerDescription } from "../billing/custom-server";
 import type { SettingsHostedServersStore } from "./stores/hosted-servers-store";
 
@@ -216,6 +217,7 @@ export function SettingsHostedServersTab(props: SettingsHostedServersTabProps) {
           />
         </Field>
       </ConfirmDialog>
+      <BillingCountryPrompt gate={props.store.countryGate} />
     </SettingsSection>
   );
 }

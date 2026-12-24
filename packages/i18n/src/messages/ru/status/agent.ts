@@ -19,6 +19,9 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Лимит использования исчерпан. Переключено на {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Лимит использования исчерпан после начала работы. Работа продолжена на {model} — первой доступной модели в порядке резервных моделей.",
+  "status.agent.modelSwitchedForLowUsage":
+    "У {previous} осталось не более {percent}% лимита использования. Переключено на {model}.",
+  "status.agent.modelReturnedWithoutBackup": "Нет готовой резервной модели. Снова используется {model}.",
   "status.agent.modelReturnedAfterLimit": "Лимит использования обновился. Снова используется {model}.",
   "status.agent.modelTriedAfterLimit":
     "Снова используется {model}, чтобы попробовать ещё раз. Провайдер не показал, обновился ли лимит использования.",

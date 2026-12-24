@@ -3944,6 +3944,7 @@ export async function createApplicationServices({
     githubSkillSource((url, init) => fetch(url, init)),
     () => agentSkillLimit.get().limit,
     fitSkillIcon,
+    () => customAgents.configs(),
   );
   const marketplaceAgents = new AgentMarketplaceService(marketplaceAuth, service, skills);
   const agentTemplates = new AgentTemplateService(

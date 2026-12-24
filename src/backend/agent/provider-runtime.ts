@@ -8,6 +8,7 @@ import { RequestError } from "@agentclientprotocol/sdk";
 import type {
   AccountUsage,
   AccountUsageReadFailedReason,
+  AccountUsageWindow,
   AgentEvent,
   AgentModelId,
   AgentModelOption,
@@ -44,6 +45,7 @@ import {
   isProviderEnvironmentProvider,
   MAX_ENDPOINT_WAIT_AGENTS,
   showsAccountUsage,
+  usageGroupForModel,
   usageQuotaForModel,
   workspaceAccessEnforced,
 } from "@openbot/contracts/ipc";
@@ -2515,6 +2517,25 @@ export class ProviderRuntime implements ProviderPort {
       window ? [window.usedPercent] : [],
     );
     return windows.length ? Math.max(0, Math.min(100, Math.floor(100 - Math.max(...windows)))) : null;
+  }
+
+  keptUsageWindows(provider: AgentProvider, accountId: string | undefined, model: string): AccountUsageWindow[] | null {
+    if (!accountUsageCoversModel(provider, model)) return null;
+    const account = this.#providerAccounts?.account(provider, accountId);
+    const limit = account
+      ? this.#providerAccounts?.keptUsage(account.id)
+      : (accountId && accountId !== DEFAULT_PROVIDER_ACCOUNT_ID) || this.#usageUnreported.has(provider)
+        ? null
+        : this.#lastUsage.get(provider);
+    const quota = limit && usageQuotaForModel(limit, model);
+    if (!limit || !quota) return null;
+    const own = (limit.modelWindows ?? []).filter((group) => usageGroupForModel([group], model) !== undefined);
+    return [
+      quota.primary,
+      quota.secondary,
+      limit.tertiary,
+      ...own.flatMap((group) => [group.primary, group.secondary]),
+    ].flatMap((window) => (window ? [window] : []));
   }
 
   poolStrategy(provider: AgentProvider): ProviderAccountPoolStrategy {

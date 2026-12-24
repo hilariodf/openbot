@@ -451,7 +451,12 @@ export const messages = {
     "عندما يبلغ {model} حد استخدامه قبل أن يبدأ {name} الكتابة، يسألك {name} عن النموذج الذي يستخدمه.",
   "mobile.agent.backupModels.introAutomatic":
     "عندما يبلغ {model} حد الاستخدام أو حد الإنفاق، ينتقل {name} إلى أول نموذج متاح في الترتيب. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
+  "mobile.agent.backupModels.introLowUsage":
+    "عندما يتبقى {percent} أو أقل من أحد حدود استخدام {model}، يبدأ {name} الرسالة التالية بأول نموذج متاح في الترتيب. ويعود إلى {model} بعد إعادة تعيين الحد. وقد ينتقل {name} أيضًا عندما يفشل {model} بخطأ من المزوّد.",
   "mobile.agent.backupModels.ask": "السؤال قبل التبديل",
+  "mobile.agent.backupModels.switchAt": "التبديل عند",
+  "mobile.agent.backupModels.switchAtLimit": "عند بلوغ الحد",
+  "mobile.agent.backupModels.switchAtPercent": "تبقّي {percent}",
   "mobile.agent.backupModels.order": "الترتيب",
   "mobile.agent.backupModels.empty": "لم يُحدَّد ترتيب. يعرض {name} كل نموذج متاح.",
   "mobile.agent.backupModels.add": "إضافة نموذج احتياطي",

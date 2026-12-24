@@ -210,6 +210,7 @@ export interface AgentExchangeSummary {
   deliveries: Array<Pick<QueueDelivery, "id" | "recipientAgentId" | "status" | "position" | "error">>;
   expectsReply?: boolean;
   senderTaskId?: string;
+  recipientThread?: { taskId: string; title: string };
 }
 
 export function openExchangesOutside(
@@ -250,7 +251,11 @@ function isAgentExchangeSummary(value: unknown): value is AgentExchangeSummary {
         (delivery.error === null || isBoundedString(delivery.error, INPUT_LIMITS.messageText)),
     ) &&
     (value.expectsReply === undefined || isBoolean(value.expectsReply)) &&
-    (value.senderTaskId === undefined || isIdentifier(value.senderTaskId))
+    (value.senderTaskId === undefined || isIdentifier(value.senderTaskId)) &&
+    (value.recipientThread === undefined ||
+      (isDynamicRecord(value.recipientThread) &&
+        isIdentifier(value.recipientThread.taskId) &&
+        isBoundedString(value.recipientThread.title, INPUT_LIMITS.agentTaskTitle)))
   );
 }
 

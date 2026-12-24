@@ -31,6 +31,8 @@ export const messages = {
   "status.agent.modelSwitchedForLimit": "Batas penggunaan tercapai. Beralih ke {model}.",
   "status.agent.modelSwitchedForLimitStartedWork":
     "Batas penggunaan tercapai setelah pekerjaan dimulai, jadi pekerjaan dilanjutkan di {model}, model pertama yang tersedia dalam urutan model cadangan.",
+  "status.agent.modelSwitchedForLowUsage": "Sisa penggunaan {previous} {percent}% atau kurang. Beralih ke {model}.",
+  "status.agent.modelReturnedWithoutBackup": "Tidak ada model cadangan yang siap. Beralih kembali ke {model}.",
   "status.agent.modelReturnedAfterLimit": "Batas penggunaan sudah direset. Beralih kembali ke {model}.",
   "status.agent.modelTriedAfterLimit":
     "Beralih kembali ke {model} untuk mencobanya lagi. Penyedia tidak menunjukkan apakah batas penggunaan sudah direset.",

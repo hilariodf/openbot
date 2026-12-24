@@ -312,6 +312,9 @@ export const messages = {
   "billing.details.businessMissing": "Saisissez le nom de l’entreprise et l’adresse.",
   "billing.details.countryMissing": "Choisissez votre pays de facturation.",
   "billing.details.saveFailed": "Impossible d’enregistrer les informations de facturation",
+  "billing.countryPrompt.title": "Avant de payer",
+  "billing.countryPrompt.description":
+    "Sélectionnez votre pays de facturation. OpenBot en a besoin pour calculer la TVA de ce paiement.",
   "billing.credits.noTarget": "Aucun résultat pour « {query} »",
   "billing.credits.yours": "Compte personnel",
   "billing.credits.role.owner": "Propriétaire",

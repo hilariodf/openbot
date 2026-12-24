@@ -335,6 +335,9 @@ export const messages = {
   "billing.details.businessMissing": "Укажите название компании и адрес.",
   "billing.details.countryMissing": "Выберите страну для счёта.",
   "billing.details.saveFailed": "Не удалось сохранить платёжные данные",
+  "billing.countryPrompt.title": "Перед оплатой",
+  "billing.countryPrompt.description":
+    "Выберите страну для счёта. OpenBot нужна она, чтобы рассчитать НДС для этого платежа.",
   "billing.credits.noTarget": "Нет результатов для «{query}»",
   "billing.credits.yours": "Личный счёт",
   "billing.credits.role.owner": "Владелец",

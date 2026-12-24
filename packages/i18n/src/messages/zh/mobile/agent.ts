@@ -413,7 +413,12 @@ export const messages = {
   "mobile.agent.backupModels.intro": "如果 {model} 在 {name} 开始输出之前就用完了额度，{name} 会询问你要用哪个模型。",
   "mobile.agent.backupModels.introAutomatic":
     "如果 {model} 用完了额度或达到支出上限，{name} 会按顺序切换到第一个可用模型。如果 {model} 出现服务商错误，{name} 也可能会切换。",
+  "mobile.agent.backupModels.introLowUsage":
+    "当 {model} 的某个用量上限剩余不超过 {percent} 时，{name} 会用顺序中第一个可用的模型开始下一条消息。重置后会切换回 {model}。如果 {model} 因服务商错误而失败，{name} 也可能会切换。",
   "mobile.agent.backupModels.ask": "切换前询问",
+  "mobile.agent.backupModels.switchAt": "切换时机",
+  "mobile.agent.backupModels.switchAtLimit": "达到上限时",
+  "mobile.agent.backupModels.switchAtPercent": "剩余 {percent}",
   "mobile.agent.backupModels.order": "顺序",
   "mobile.agent.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
   "mobile.agent.backupModels.add": "添加备用模型",

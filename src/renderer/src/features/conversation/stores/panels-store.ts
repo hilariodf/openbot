@@ -93,6 +93,12 @@ export interface SidePanelsState {
   splits: Record<string, readonly SideSplitState[]>;
   subagents: Record<string, string>;
   threads: Record<string, string>;
+  teammates: Record<string, TeammateThreadTarget>;
+}
+
+export interface TeammateThreadTarget {
+  agentId: string;
+  taskId: string;
 }
 
 const FILE_PREVIEW_REFRESH_MS = 750;
@@ -338,6 +344,10 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const agentId = conversationOwnerId(deps.props);
     return agentId ? (panels.subagents[agentId] ?? null) : null;
   };
+  const panelTeammateThread = (): TeammateThreadTarget | null => {
+    const agentId = conversationOwnerId(deps.props);
+    return agentId ? (panels.teammates[agentId] ?? null) : null;
+  };
   const panelThreadId = (): string | null => {
     const agentId = conversationOwnerId(deps.props);
     return agentId ? (panels.threads[agentId] ?? null) : null;
@@ -407,6 +417,15 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       draft.subagents[agentId] = subagentId;
     });
     setActiveRightPanel("subagent", agentId);
+  }
+
+  function openTeammateThread(target: TeammateThreadTarget): void {
+    const agentId = conversationOwnerId(deps.props);
+    if (!agentId) return;
+    setPanels((draft) => {
+      draft.teammates[agentId] = target;
+    });
+    setActiveRightPanel("teammate", agentId);
   }
 
   function openPanelThread(threadId: string): void {
@@ -1031,6 +1050,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     removeSplitPane,
     moveSidePanelPane,
     panelSubagentId,
+    panelTeammateThread,
+    openTeammateThread,
     openMeetTranscript,
     openSubagentPanel,
     panelThreadId,
