@@ -548,6 +548,7 @@ export interface TurnHooks {
   taskReporting(taskId: string): boolean;
   reportBriefs(agentId: string): ReportBriefs;
   keepTurnsRead(agentId: string, turnIds: readonly string[], waitingSince: string | null): void;
+  keepThreadTurnsRead(agentId: string, threadId: string, turnIds: readonly string[], waitingSince: string | null): void;
   taskFailed(taskId: string, message: string): void;
   followUpMessages(agentId: string, messages: readonly ConversationMessage[]): void;
   followUpResults(agentId: string, messages: readonly ConversationMessage[]): void;
@@ -559,6 +560,7 @@ export interface TurnHooks {
     memoryCommitted: boolean,
   ): Effect.Effect<void>;
   turnStopped(agentId: string, taskId: string | null, turnId: string): boolean;
+  userStoppedTask(taskId: string, turnId: string): boolean;
   newChatRequested(agentId: string): boolean;
   hasOpenWait(agentId: string, deliveryIds: readonly string[]): boolean;
   continuesClosedWait(deliveryId: string): boolean;
@@ -1343,6 +1345,10 @@ export class TurnLifecycle {
     );
   }
 
+  #servesTeammateThread(agentId: string, taskId: string | null): boolean {
+    return taskId !== null && this.#mailbox.teammateStarter(agentId, taskId) !== null;
+  }
+
   #taskForThread(agentId: string, externalThreadId: string): string | null {
     const threadId = this.#conversation.publicThreadId(agentId, externalThreadId);
     return this.#conversation.isTaskThread(threadId) ? this.#hooks.taskForThread(threadId) : null;
@@ -1458,7 +1464,12 @@ export class TurnLifecycle {
     return first !== null && origins.every((origin) => origin?.delivery.id === first.delivery.id) ? first : null;
   }
 
-  #keepTeammateWorkRead(agentId: string, turnId: string, resultTurnIds: readonly string[]): void {
+  #keepTeammateWorkRead(
+    agentId: string,
+    turnId: string,
+    resultTurnIds: readonly string[],
+    thread: { taskId: string; threadId: string } | null,
+  ): void {
     const requestTurnId = resultTurnIds[0] ?? turnId;
     try {
       const worksForTeammate = this.#mailbox.turnWorksForTeammate(
@@ -1470,7 +1481,9 @@ export class TurnLifecycle {
       );
       if (!worksForTeammate) return;
       const turnIds = [...this.#mailbox.attemptTurnIds(agentId, requestTurnId), ...resultTurnIds, turnId];
-      this.#hooks.keepTurnsRead(agentId, turnIds, this.#mailbox.oldestWaitingMessageAt(agentId, turnIds));
+      const waitingSince = this.#mailbox.oldestWaitingMessageAt(agentId, turnIds, thread?.taskId);
+      if (thread) this.#hooks.keepThreadTurnsRead(agentId, thread.threadId, turnIds, waitingSince);
+      else this.#hooks.keepTurnsRead(agentId, turnIds, waitingSince);
     } catch (error) {
       logger.warn("The read mark of a teammate's turn did not move.", { agentId, turnId, error });
     }
@@ -5444,7 +5457,12 @@ export class TurnLifecycle {
           this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.delivery.id);
         }
         this.#mailbox.releaseMainLaneAfterFinishCheck(turnId);
-        if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
+        if (
+          !continuation &&
+          (!this.#conversation.isExecutionThread(snapshot.threadId) ||
+            this.#servesTeammateThread(agentId, laneTaskId)) &&
+          terminal === "completed"
+        ) {
           const resultText = quiet ? answerText : latestAssistant?.text;
           const noResultFor = (withoutEvidence: string | null) =>
             noResultNote(
@@ -5493,8 +5511,13 @@ export class TurnLifecycle {
           const evidence = turnEvidence(snapshot.messages, turnId, trace, subagents?.subagents, (text) =>
             redactText(this.#hooks.redactMcp(text)),
           );
+          const stoppedByUser =
+            terminal === "interrupted" &&
+            laneTaskId !== null &&
+            this.#servesTeammateThread(agentId, laneTaskId) &&
+            this.#hooks.userStoppedTask(laneTaskId, turnId);
           for (const { delivery } of deliveries)
-            yield* this.#answerFailedRequest(agentId, delivery.id, temporary, evidence);
+            yield* this.#answerFailedRequest(agentId, delivery.id, temporary, evidence, stoppedByUser);
           yield* this.#relayTaskResults(
             agentId,
             turnId,
@@ -5648,8 +5671,17 @@ export class TurnLifecycle {
         if (answer) reportedTo = yield* this.#hooks.routineAnswered(agentId, routineDelivery, answer, snapshot);
       }
       this.#conversation.emitConversation(snapshot, "turn.completed", { turnId, status: outcome });
-      if (ownLane && !quiet && outcome === "completed" && (deliveries.length > 0 || laterResultOf.length > 0))
-        this.#keepTeammateWorkRead(agentId, turnId, laterResultOf);
+      const teammateThread =
+        laneTaskId !== null && this.#servesTeammateThread(agentId, laneTaskId)
+          ? { taskId: laneTaskId, threadId: publicThreadId }
+          : null;
+      if (
+        (ownLane || teammateThread) &&
+        !quiet &&
+        outcome === "completed" &&
+        (deliveries.length > 0 || laterResultOf.length > 0)
+      )
+        this.#keepTeammateWorkRead(agentId, turnId, laterResultOf, teammateThread);
       if (deliveries.length > 0) {
         try {
           this.#mailboxSync.emitQueue(agentId);
@@ -6262,6 +6294,7 @@ export class TurnLifecycle {
     deliveryId: string,
     temporary: boolean,
     evidence: FailedTurnEvidence,
+    stoppedByUser: boolean,
   ): Effect.Effect<void> {
     return this.#mailbox
       .answerFailedRequest(
@@ -6271,6 +6304,7 @@ export class TurnLifecycle {
         false,
         temporary,
         evidence,
+        stoppedByUser,
       )
       .pipe(
         Effect.match({
@@ -6393,6 +6427,7 @@ export class TurnLifecycle {
   ) {
     const answerTaskId = this.#mailbox.answerTaskId(agentId, messageId, [recipientAgentId]);
     const taskId = answerTaskId && this.#hooks.taskOpen(answerTaskId) ? answerTaskId : undefined;
+    const senderTaskId = this.#mailbox.teammateThreadOfRequest(agentId, messageId);
     const receipt = yield* this.#mailbox
       .enqueue({
         sender: { kind: "agent", agentId },
@@ -6401,6 +6436,7 @@ export class TurnLifecycle {
         text,
         replyToMessageId: messageId,
         ...(taskId ? { taskId } : {}),
+        ...(senderTaskId ? { senderTaskId } : {}),
         expectsReply: false,
         idempotencyKey: `${AUTO_RESULT_KEY_PREFIX}${turnId}:${messageId}`,
       })

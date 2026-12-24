@@ -710,6 +710,8 @@ import {
   PROMPT_CACHE_TTL_CAPABILITY,
   PROMPT_CACHE_TTL_PI_CAPABILITY,
 } from "@openbot/contracts/team-protocol/prompt-cache-ttl-v1";
+import { agentTaskCodec } from "@openbot/contracts/team-protocol/agent-tasks-v1";
+import { addRecipientThreads, TEAMMATE_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/teammate-threads-v1";
 import {
   addPromptAnsweringAgents,
   TEAM_PROMPT_ANSWERED_BY_CAPABILITY,
@@ -1140,6 +1142,7 @@ import { ServerSharedInstructionsPreferenceStore } from "../src/main/server-shar
 import { SidebarPinStore } from "../src/main/sidebar-pin-store";
 import { SkillLearningPreferenceStore } from "../src/main/skill-learning-preference-store";
 import { SkillMarketplaceFailure, SkillMarketplaceService } from "../src/main/skill-marketplace-service";
+import { agentTaskWire } from "../src/main/team-api/route-agent-tasks";
 import type {
   TeamApiAgentAccess,
   TeamApiAgents,
@@ -1182,6 +1185,18 @@ const CLOSED_QUESTIONS_E2E: Record<string, AgentPromptResolution> = {
   "closed-by-person": { status: "cancelled" },
   "answered-by-teammate": ANSWERED_BY_TEAMMATE_E2E,
   "answered-by-person": ANSWERED_BY_PERSON_E2E,
+};
+const RECIPIENT_THREAD_E2E = { taskId: "task-pricing", title: "Competitor pricing" };
+const TEAMMATE_THREAD_EXCHANGE_E2E = {
+  direction: "outgoing" as const,
+  messageId: "request-pricing",
+  senderAgentId: "agent-ada",
+  recipientAgentIds: ["agent-pi"],
+  replyToMessageId: null,
+  deliveries: [
+    { id: "delivery-pricing", recipientAgentId: "agent-pi", status: "running" as const, position: null, error: null },
+  ],
+  recipientThread: RECIPIENT_THREAD_E2E,
 };
 const PROMPT_DETAIL_E2E_TEXT = "Run:\n```sh\necho hello\n```";
 const MIB = 1024 * 1024;
@@ -2721,6 +2736,7 @@ const fakeAgents: TeamApiAgents = {
                       },
                     }
                   : {}),
+                ...(anchor.messageId === "teammate-thread" ? { exchange: TEAMMATE_THREAD_EXCHANGE_E2E } : {}),
               },
             ]
           : [],
@@ -12540,6 +12556,57 @@ try {
           })),
         ),
       readAnswers,
+    );
+    const threadOf = (body: Json | undefined) => field(list(field(body, "messages"))[0], "exchange", "recipientThread");
+    const threadPage = await readClosed("teammate-thread", [TEAMMATE_THREADS_CAPABILITY]);
+    const olderThreadPage = await readClosed("teammate-thread", [TEAM_PROMPT_ANSWERED_BY_CAPABILITY]);
+    const readThread = (wire: Json | undefined) => {
+      const decoded = teamHttpCodec(TEAM_PROTOCOL_V10).decodeResponse(
+        "GET",
+        closedPagePath("teammate-thread"),
+        200,
+        wire,
+      );
+      addRecipientThreads(decoded, wire);
+      return threadOf(parseJson(JSON.stringify(decoded)));
+    };
+    check(
+      "a conversation page names the teammate's thread of a request only with teammate-threads-v1, and the client keeps it",
+      !teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(TEAMMATE_THREADS_CAPABILITY) &&
+        teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).includes(TEAMMATE_THREADS_CAPABILITY) &&
+        isDeepStrictEqual(threadOf(threadPage.body), RECIPIENT_THREAD_E2E) &&
+        isDeepStrictEqual(readThread(threadPage.body), RECIPIENT_THREAD_E2E) &&
+        olderThreadPage.status === 200 &&
+        threadOf(olderThreadPage.body) === undefined &&
+        readThread(olderThreadPage.body) === undefined,
+      [summary(threadPage), summary(olderThreadPage)],
+    );
+    const startedTask = {
+      id: "task-pricing",
+      agentId: "agent-pi",
+      threadId: "thread-pricing",
+      origin: "agent" as const,
+      title: "Competitor pricing",
+      state: "running" as const,
+      outcome: null,
+      hold: null,
+      activeTurnId: null,
+      progress: null,
+      error: null,
+      queuedMessages: [],
+      createdAt: "2026-12-23T10:00:00.000Z",
+      updatedAt: "2026-12-23T10:00:00.000Z",
+      closedAt: null,
+      startedByAgentId: "agent-ada",
+    };
+    const wireStarter = (capabilities: string[]) =>
+      field(
+        parseJson(JSON.stringify(agentTaskCodec(agentTaskWire(startedTask, new Set(capabilities))))),
+        "startedByAgentId",
+      );
+    check(
+      "a thread names the agent that started it only with teammate-threads-v1",
+      wireStarter([TEAMMATE_THREADS_CAPABILITY]) === "agent-ada" && wireStarter([]) === undefined,
     );
   }
 

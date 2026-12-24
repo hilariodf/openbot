@@ -1,4 +1,9 @@
-import { type McpServerConfig, marketplaceSuggestionEvent, mcpSignInEvent } from "@openbot/contracts/ipc";
+import {
+  type ConversationSnapshot,
+  type McpServerConfig,
+  marketplaceSuggestionEvent,
+  mcpSignInEvent,
+} from "@openbot/contracts/ipc";
 import { createEffect, createMemo, createSignal } from "solid-js";
 import { remoteMcpSignIn, serverCanManageMcp } from "../../servers/server-capabilities";
 import { conversationRuntime } from "../conversation-runtime";
@@ -6,6 +11,7 @@ import type { ConversationProps } from "../conversation-types";
 
 export interface McpServersStoreDeps {
   props: ConversationProps;
+  teammateConversation: () => ConversationSnapshot | undefined;
 }
 
 export function createMcpServersStore(deps: McpServersStoreDeps) {
@@ -16,6 +22,7 @@ export function createMcpServersStore(deps: McpServersStoreDeps) {
     return [
       threads?.conversation,
       ...(threads?.side.tabs ?? []).map((tab) => threads?.side.thread(tab.id)?.conversation),
+      deps.teammateConversation(),
     ].flatMap((conversation) => conversation?.messages ?? []);
   });
   const signInCardList = createMemo(() => [

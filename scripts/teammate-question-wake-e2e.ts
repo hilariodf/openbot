@@ -819,6 +819,30 @@ try {
       check("A question to the person wakes no agent", stepInput("u-wake") === null);
     }),
 
+    scenario("thread that the requester started", async (check) => {
+      const [lead, worker] = [await create("Lead14"), await create("Worker14")];
+      const brief = ask(worker.id, "n-ask");
+      plan["n-lead"] = { ...brief, args: { ...brief.args, newThreadTitle: "Wall" } };
+      plan["n-ask"] = question("n-answer");
+      plan["n-answer"] = answerTool(["Blue"]);
+      savePlan();
+      const before = (await runCauseEffect(agents.readConversation(worker.id))).messages.length;
+      await send(lead.id, "Use blue. STEP:n-lead");
+      await waitFor("the wake", () => stepInput("n-answer"));
+      const result = await stepResult("n-ask");
+      check("The thread continues with the requester's answer", result.text.includes("Blue"), result.text);
+      await waitFor("the result of the thread", () =>
+        fromAgent(lead.id, worker.id).some((delivery) => delivery.replyToMessageId !== null),
+      );
+      await idle(lead.id);
+      const own = (await runCauseEffect(agents.readConversation(worker.id))).messages.slice(before);
+      check(
+        "The question does not show in the teammate's own chat",
+        own.length === 0,
+        own.map((message) => message.text).join(" | "),
+      );
+    }),
+
     scenario("side thread", async (check) => {
       const [lead, worker] = [await create("Lead7"), await create("Worker7")];
       plan["t-lead"] = { tool: "start_task", args: { title: "Paint", brief: "Use blue. STEP:t-task" } };

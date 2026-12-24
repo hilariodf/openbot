@@ -14,6 +14,7 @@ import { AGENT_THREAD_NAMING_CAPABILITY } from "@openbot/contracts/team-protocol
 import { AGENT_MEET_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import { QUEUE_HOLD_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/queue-hold-v1";
 import { ROUTINE_CARDS_CAPABILITY, ROUTINE_CARDS_ROUTES } from "@openbot/contracts/team-protocol/routine-cards-v1";
+import { TEAMMATE_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/teammate-threads-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { parseStopRoutineRun } from "../ipc/agent-inputs";
@@ -30,7 +31,7 @@ import {
 } from "./request-helpers";
 
 export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>): AgentTask {
-  const { naming, liveMeeting, routineId, routineThreadOpened, activeRoutineCards, ...rest } = task;
+  const { naming, liveMeeting, startedByAgentId, routineId, routineThreadOpened, activeRoutineCards, ...rest } = task;
   const held = task.hold === "sign-in" && !capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY);
   const named = naming === true && capabilities.has(AGENT_THREAD_NAMING_CAPABILITY);
   const meeting = liveMeeting === true && capabilities.has(AGENT_MEET_RECOVERY_CAPABILITY);
@@ -46,6 +47,7 @@ export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>
     ...(held ? { hold: "agent-busy" } : {}),
     ...(named ? { naming } : {}),
     ...(meeting ? { liveMeeting } : {}),
+    ...(startedByAgentId && capabilities.has(TEAMMATE_THREADS_CAPABILITY) ? { startedByAgentId } : {}),
   };
 }
 

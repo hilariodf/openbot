@@ -120,6 +120,7 @@ export interface AgentMessageMarkerModel {
   replyToMessageId: string | null;
   expectsReply: boolean;
   senderTaskId?: string;
+  recipientThread?: { taskId: string; title: string };
   expanded?: boolean;
 }
 

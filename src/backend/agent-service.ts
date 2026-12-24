@@ -3042,6 +3042,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         turnStopped: (agentId, taskId, turnId) =>
           this.#stoppedTurn(agentId, taskId) === turnId ||
           (taskId === null && this.#requestedNewChats.get(agentId)?.by === "self"),
+        userStoppedTask: (taskId, turnId) => this.#tasks.userStoppedTurn(taskId) === turnId,
         newChatRequested: (agentId) => this.#requestedNewChats.has(agentId),
         hasOpenWait: (agentId, deliveryIds) =>
           this.#waits
@@ -3079,6 +3080,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         taskReporting: (taskId) => this.#tasks.reporting(taskId),
         reportBriefs: (agentId) => this.#tasks.reportBriefs(agentId),
         keepTurnsRead: (agentId, turnIds, waitingSince) => this.#reader.keepTurnsRead(agentId, turnIds, waitingSince),
+        keepThreadTurnsRead: (agentId, threadId, turnIds, waitingSince) =>
+          this.#reader.keepThreadTurnsRead(agentId, threadId, turnIds, waitingSince),
         taskFailed: (taskId, message) => this.#tasks.failed(taskId, this.#mcp.redact(message)),
       },
     });
@@ -9929,13 +9932,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   stopTask(input: AgentTaskInput): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#stopTask(input, true);
+    return this.#stopTask(input, true, true);
   }
 
   readonly #stopTask = Effect.fn("AgentService.stopTask")(function* (
     this: AgentService,
     input: AgentTaskInput,
     byUser: boolean,
+    endedByUser: boolean,
   ): Effect.fn.Return<void, AgentLifecycleFailed> {
     const task = yield* lifecycleStep("find task", () => this.#tasks.require(input.agentId, input.taskId));
     if (byUser) this.#tasks.stoppedByUser(task);
@@ -9948,10 +9952,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .pipe(Effect.mapError(({ cause }) => new AgentLifecycleFailed({ operation: "keep stopped messages", cause })));
     for (const { delivery } of waiting) this.#returnClosedQuestions(task.agentId, delivery.id);
     for (const message of this.#mailbox.queuedTaskMessages(task.agentId, task.taskId, { teammateAnswers: false }))
-      yield* this.cancelQueuedMessage(task.agentId, message.deliveryId);
+      yield* endedByUser
+        ? this.cancelQueuedMessage(task.agentId, message.deliveryId)
+        : this.#cancelQueued(task.agentId, message.deliveryId);
     const turnId = this.#conversation.loadedExecutionSnapshot(task.threadId)?.activeTurnId;
     if (turnId) {
-      this.#tasks.markStopped(task.taskId, turnId, byUser);
+      const tellsStarter = endedByUser && this.#mailbox.teammateStarter(task.agentId, task.taskId) !== null;
+      this.#tasks.markStopped(task.taskId, turnId, byUser || tellsStarter);
       yield* this.#steerAfterFailedStop(
         task.agentId,
         task.taskId,
@@ -9997,7 +10004,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : null;
     });
     yield* this.#returnTaskAnswers(input);
-    yield* this.#stopTask(input, false);
+    yield* this.#stopTask(input, false, byUser);
     if (running) yield* running.pipe(Effect.timeoutOption(TASK_STOP_WAIT_MS));
     yield* this.#returnTaskAnswers(input);
     const task = yield* lifecycleStep("find task", () => {
@@ -10149,7 +10156,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#turn.acknowledgeFailedTurn(agentId, turnId);
   }
 
-  cancelQueuedMessage(agentId: string, deliveryId: string): Effect.Effect<void, AgentLifecycleFailed> {
+  readonly cancelQueuedMessage = Effect.fn("AgentService.cancelQueuedMessage")(function* (
+    this: AgentService,
+    agentId: string,
+    deliveryId: string,
+  ): Effect.fn.Return<void, AgentLifecycleFailed> {
+    yield* this.#cancelQueued(agentId, deliveryId);
+    const messageId = this.#mailbox.getDelivery(deliveryId)?.delivery.messageId;
+    if (!messageId || this.#mailbox.teammateThreadOfRequest(agentId, messageId) === undefined) return;
+    const starterId = yield* this.#mailbox
+      .answerFailedRequest(
+        deliveryId,
+        (taskId) => this.#tasks.threadId(taskId) !== null,
+        (id) => this.#store.has(id),
+        false,
+        false,
+        null,
+        true,
+      )
+      .pipe(Effect.mapError(({ cause }) => new AgentLifecycleFailed({ operation: "answer cancelled request", cause })));
+    if (!starterId) return;
+    this.#mailboxSync.emitQueue(starterId);
+    this.#drain.scheduleDrain(starterId);
+  }).bind(this);
+
+  #cancelQueued(agentId: string, deliveryId: string): Effect.Effect<void, AgentLifecycleFailed> {
     return this.#queue.cancel(agentId, deliveryId).pipe(
       Effect.mapError(
         (failure) => new AgentLifecycleFailed({ operation: "cancelQueuedMessage", cause: failure.cause }),
@@ -11381,6 +11412,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   taskReportShownInMainChat(taskId: string, turnId: string): boolean {
     return this.#tasks.reportShownInMainChat(taskId, turnId);
+  }
+
+  startedByTeammate(taskId: string): boolean {
+    return this.#tasks.startedByTeammate(taskId);
   }
 
   #reportShown(report: ShownTaskReport): Effect.Effect<void> {
