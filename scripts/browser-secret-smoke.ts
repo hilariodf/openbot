@@ -899,6 +899,12 @@ const TRANSLATED_CODE_FIELDS = [
   ["es-email", "Código", "Revisa tu correo. O usa tu aplicación de autenticación.", false],
   ["zh-sms", "验证码", "短信已发送。或使用身份验证器。", false],
   ["ko-email", "코드 입력", "이메일을 확인하세요. 또는 인증 앱을 사용하세요.", false],
+  ["nl-email", "Code", "We hebben een code naar je e-mailadres gestuurd. Of gebruik je authenticatie-app.", false],
+  ["nl-sms", "Code", "Je krijgt een smsje. Of gebruik je authenticatie-app.", false],
+  ["pl-email", "Wpisz kod", "Kod wysłano e-mailem. Lub otwórz aplikację uwierzytelniającą.", false],
+  ["de-mail", "Code", "Wir haben den Code per Mail gesendet. Oder Authentifizierungs-App öffnen.", false],
+  ["fr-mail", "Code", "Code envoyé par mail. Ou utilisez votre application d’authentification.", false],
+  ["tr-mail", "Kodu girin", "Kodu mail adresinize gönderdik. Veya kimlik doğrulama uygulamasını açın.", false],
   ["pt-recovery", "Código de recuperação", "Sem o app de autenticação?", false],
   ["de-recovery", "Wiederherstellung: Sicherheitscode", "Ohne Authentifizierungs-App?", false],
   ["ja-backup", "バックアップコード", "認証アプリを使えない場合", false],
@@ -911,7 +917,7 @@ async function runTranslatedCodeFieldScenario(browser: BrowserHost): Promise<voi
   );
   const fields: Record<string, boolean> = {};
   try {
-    for (const [id] of TRANSLATED_CODE_FIELDS) {
+    for (const [index, [id]] of TRANSLATED_CODE_FIELDS.entries()) {
       const handoff = await runCauseEffect(
         browser.prepareSecret({
           namespace: "openbot_browser",
@@ -923,7 +929,7 @@ async function runTranslatedCodeFieldScenario(browser: BrowserHost): Promise<voi
           arguments: {
             tabId: tab.id,
             method: "authenticator",
-            targets: [{ kind: "css", selector: `#field-${id}` }],
+            targets: [{ kind: "css", selector: `#field-${index}` }],
             submission: "enter",
           },
         }),
@@ -1132,8 +1138,8 @@ export async function runSecretHandoffScenario(
     if (url.pathname === "/translated-codes")
       return new Response(
         `<!doctype html><meta charset="utf-8"><body>${TRANSLATED_CODE_FIELDS.map(
-          ([id, label, text]) =>
-            `<form><p>${text}</p><label>${label}<input id="field-${id}" type="text" autocomplete="off"></label></form>`,
+          ([, label, text], index) =>
+            `<form><p>${text}</p><label>${label}<input id="field-${index}" type="text" autocomplete="off"></label></form>`,
         ).join("")}</body>`,
         { headers: { "Content-Type": "text/html; charset=utf-8" } },
       );

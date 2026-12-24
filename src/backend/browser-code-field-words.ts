@@ -11,25 +11,25 @@ const CODE_FIELD_WORDS: Record<Exclude<AppLanguage, "system" | "en">, CodeFieldW
   ar: {
     code: /رمز|كود/,
     authenticatorApp: /تطبيق (?:ال)?مصادقة/,
-    message: /بريد|رسالة (?:نصية|قصيرة)/,
+    message: /بريد|إيميل|رسالة (?:نصية|قصيرة)/,
     otherField: /استرداد|احتياطي|هاتف|جوال|خصم|دعوة|بطاقة/,
   },
   de: {
     code: /\b(?:sicherheits|bestatigungs|einmal|verifizierungs|authentifizierungs|zugangs)code\b|\btan\b/,
     authenticatorApp: /\bauthentifi(?:zierungs|kator|kations) ?app\b|\bauthentifikator\b|\bauthentisierungs ?app\b/,
-    message: /\btextnachricht/,
+    message: /\btextnachricht|\b(?:per|ihre|deine) mail\b/,
     otherField: /wiederherstell|ersatz|telefon|gutschein|rabatt|einladung|karte/,
   },
   es: {
     code: /\bcodigo\b/,
     authenticatorApp: /\bautenticador|\b(?:app|aplicacion) de autenticacion\b/,
-    message: /\bcorreo\b|\bmensajes? de texto\b/,
+    message: /\bcorreos?\b|\bmensajes? de texto\b/,
     otherField: /recuper|respaldo|telefono|celular|movil|cupon|descuento|invitacion|tarjeta/,
   },
   fr: {
     code: /\bcode\b/,
     authenticatorApp: /\bauthentificat(?:eur|rice)\b|\bappli(?:cation)? d authentification\b/,
-    message: /\bcourriel\b|\bmessage texte\b/,
+    message: /\bcourriels?\b|\bmessage texte\b|\b(?:par|votre) mail\b/,
     otherField: /recuper|secours|reduction|cadeau|parrainage|carte/,
   },
   he: {
@@ -65,13 +65,13 @@ const CODE_FIELD_WORDS: Record<Exclude<AppLanguage, "system" | "en">, CodeFieldW
   nl: {
     code: /\b(?:verificatie|beveiligings|authenticatie|toegangs|bevestigings)code\b/,
     authenticatorApp: /\b(?:authenticatie|verificatie) ?app\b/,
-    message: /\btekstbericht|\bsms ?bericht/,
+    message: /\btekstbericht|\bsms|\be ?mail|\bmailadres/,
     otherField: /herstel|reserve|telefoon|korting|uitnodiging|kaart/,
   },
   pl: {
     code: /\bkod(?:u|em)?\b/,
     authenticatorApp: /\baplikacj\w* (?:do )?uwierzytelnia/,
-    message: /\bwiadomosc\w* tekstow/,
+    message: /\bwiadomosc\w* tekstow|\bmail(?:em|a|u)\b/,
     otherField: /odzysk|zapasow|telefon|rabat|zaprosz|kart|poczt/,
   },
   pt: {
@@ -95,7 +95,7 @@ const CODE_FIELD_WORDS: Record<Exclude<AppLanguage, "system" | "en">, CodeFieldW
   tr: {
     code: /\bkod(?:u|unu)?\b/,
     authenticatorApp: /\bdogrula(?:ma|yıcı) uygulama/,
-    message: /\be ?posta|\bkısa mesaj/,
+    message: /\be ?posta|\bkısa mesaj|\bmail(?:inize| adres)/,
     otherField: /kurtarma|yedek|telefon|indirim|kupon|davet|kart|posta/,
   },
   zh: {
