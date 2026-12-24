@@ -76,13 +76,21 @@ export function createMockChannels(
   const routines = new Map<string, ChannelRoutine[]>();
   const routineRuns = new Map<string, ChannelRoutineRun[]>();
   const changed = (channelId: string, revision: number) => emit({ type: "channels-changed", channelId, revision });
-  const requireChannel = (id: string) => {
+  const requireChannel = (id: string): Channel => {
     const channel = channels.get(id);
     if (!channel) throw new Error("Channel not found.");
     const parent = channel.parentChannelId && channels.get(channel.parentChannelId);
     if (!parent) return channel;
-    const { id: ownId, name, revision, parentChannelId, createdAt, archived } = channel;
-    return { ...parent, id: ownId, name, revision, parentChannelId, createdAt, archived: archived || parent.archived };
+    const { name, revision, createdAt, archived } = channel;
+    return {
+      ...parent,
+      id,
+      name,
+      revision,
+      parentChannelId: parent.id,
+      createdAt,
+      archived: archived || parent.archived,
+    };
   };
   return {
     listChannels: async (): Promise<ChannelSummary[]> =>
