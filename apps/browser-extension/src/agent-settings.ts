@@ -32,7 +32,7 @@ import {
 import type { TeamApiRequest } from "@openbot/team-client/team-api-requests";
 import { currentText } from "@openbot/ui/text";
 
-export const decodeModels = guardedListDecoder(isClientAgentModelOption, "models");
+const decodeModels = guardedListDecoder(isClientAgentModelOption, "models");
 const ignore = () => null;
 
 export function createAgentSettingsApi(request: TeamApiRequest, capabilities: readonly string[]) {

@@ -19,6 +19,7 @@ import {
   type ClientAgentSummary,
   type ConversationMessage,
   type ConversationSnapshot,
+  decodeAgentSteeringModels,
   isClientAgentSummary,
   isConversationReadState,
   isConversationWithReadState,
@@ -46,7 +47,7 @@ import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-t
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
 import { AGENT_THREAD_READS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import { AGENT_WELCOME_CAPABILITY, TEAM_AGENT_CREATE_MODEL_CAPABILITY } from "@openbot/contracts/team-protocol/current";
-import { MODEL_STEERING_CAPABILITY } from "@openbot/contracts/team-protocol/model-steering-v1";
+import { MODEL_STEERING_CAPABILITY, MODEL_STEERING_ROUTES } from "@openbot/contracts/team-protocol/model-steering-v1";
 import { PENDING_APPROVAL_CAPABILITY } from "@openbot/contracts/team-protocol/pending-approval-v1";
 import {
   SIDEBAR_FOLDERS_CAPABILITY,
@@ -94,7 +95,7 @@ import type { FirstAgentDraft } from "@openbot/ui/features/agents/FirstAgentSetu
 import { currentText } from "@openbot/ui/text";
 import { createStore, flush } from "solid-js";
 import { type AgentPicture, createAgentPictures } from "./agent-pictures";
-import { createAgentSettingsApi, decodeModels } from "./agent-settings";
+import { createAgentSettingsApi } from "./agent-settings";
 import { track, withResult } from "./analytics";
 import { createAttachmentMedia, type HostFile } from "./attachment-media";
 
@@ -655,9 +656,12 @@ export function createWorkspace(
       isKnownAgentProvider(agent.provider) && agentProviderDescriptor(agent.provider).steer === "reported";
     const models =
       reported && has(MODEL_STEERING_CAPABILITY)
-        ? await request("GET", TEAM_API_ROUTES.agents.models, decodeModels).catch(() => null)
+        ? await request("POST", MODEL_STEERING_ROUTES.list, decodeAgentSteeringModels, {}).catch(() => null)
         : [];
-    const steers = agentSteersTurns(runtime, models ?? []);
+    const steers = agentSteersTurns(
+      runtime,
+      (models ?? []).map((model) => ({ ...model, steersTurns: true })),
+    );
     if (models) steering.set(key, steers);
     return steers;
   }
