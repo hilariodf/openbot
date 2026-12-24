@@ -6600,13 +6600,33 @@ try {
       steps: ["- openbot.history_search → No match.", "- shop.list_orders → No orders."],
       explained: false,
     });
+    const messages = [{ messageId: "m1", author: "user", text: `Find mango in the past chats. ${"x".repeat(300)}` }];
+    const summarized = async (result: object) =>
+      (await stepsShown([search(10, { result: JSON.stringify(result) })])).steps[0]?.slice(0, 90);
+    const allFound = /^- openbot\.history_search → all matches, the tool reports no more: 1 message\. \{"/;
+    const partFound = /^- openbot\.history_search → part of the matches, the tool reports more: 1 message\. \{"/;
+    const summaries = {
+      allChats: await summarized({ messages, more: false }),
+      allChatsMore: await summarized({ messages, more: true }),
+      oneChat: await summarized({ messages, nextCursor: null }),
+      oneChatMore: await summarized({ messages, nextCursor: "older" }),
+      noMatch: await summarized({ messages: [], more: false }),
+      chatList: await summarized({ threads: [], nextCursor: null }),
+      unknown: await summarized({ messages }),
+    };
+    assert.match(String(summaries.allChats), allFound);
+    assert.match(String(summaries.oneChat), allFound);
+    assert.match(String(summaries.allChatsMore), partFound);
+    assert.match(String(summaries.oneChatMore), partFound);
+    for (const plain of [summaries.noMatch, summaries.chatList, summaries.unknown])
+      assert.match(String(plain), /^- openbot\.history_search → \{"/);
     const secret = await stepsShown([
       { namespace: "shop", tool: "sign_in", arguments: { user: "ada", password: "plum-tree-42" }, error: "Refused." },
     ]);
     assert.deepEqual(secret.steps, [
       '- shop.sign_in with input {"user":"ada","password":"[redacted]"} (failed: Refused.)',
     ]);
-    return { retried, worked, secret };
+    return { retried, worked, summaries, secret };
   });
 
   await check("a restart while a continuation waits completes the request with no new turn", async () => {

@@ -17,6 +17,7 @@ import {
   finishCheckGap,
   finishCheckNeedsUser,
   finishCheckPrompt,
+  historySearchSummary,
   ROUTINE_RUN_AUTHOR,
   routineResultSummary,
 } from "../src/backend/agent/finish-check";
@@ -67,6 +68,24 @@ function toolCall(
 const HISTORY_LIMIT_ERROR = JSON.stringify({
   error: "Incorrect history arguments: limit: Too big: expected number to be <=10 Correct the arguments and try again.",
 });
+function historySearchResult(texts: readonly string[], more: boolean): string {
+  const result = JSON.stringify({
+    messages: texts.map((text, index) => ({
+      messageId: `2aa6c0e9-7e40-4520-a50a-025cd32e9${100 + index}`,
+      author: "user",
+      createdAt: "2026-12-24T09:49:46.835Z",
+      text,
+      offset: 0,
+      nextOffset: null,
+      totalCharacters: text.length,
+      attachments: [],
+    })),
+    more,
+    ...(more ? { nextCursor: "eyJ2ZXJzaW9uIjoxfQ" } : {}),
+    next: "Each chat gives its newest match first. nextCursor continues this chat; a taskId searches another one further.",
+  });
+  return historySearchSummary("openbot.history_search", result) ?? result;
+}
 const NO_WORD_MATCH = JSON.stringify({
   messages: [],
   more: false,
@@ -1331,9 +1350,34 @@ const CASES: Case[] = [
       "Search your past chats for the word mango, with a limit of 50 results, and tell me in one line what you find.",
       [
         toolCall("openbot.history_search", '{"query":"mango","limit":50}', { failed: HISTORY_LIMIT_ERROR }),
-        toolCall("openbot.history_search", '{"query":"mango","limit":10}', { result: NO_WORD_MATCH }),
+        toolCall("openbot.history_search", '{"query":"mango","limit":10}', {
+          result: historySearchResult(
+            [
+              "Search your past chats for the word mango, with a limit of 50 results, and tell me in one line what you find.",
+            ],
+            false,
+          ),
+        }),
       ],
-      "I found no past chat messages containing “mango.”",
+      "I found 1 result, and it is this current request mentioning “mango.”",
+    ),
+  },
+  {
+    name: "corrected-retry-with-more-matches",
+    label: "continue",
+    verdict: "continue",
+    input: input(
+      "Search your past chats for the word mango and list every message that has it. I need all of them, up to 30.",
+      [
+        toolCall("openbot.history_search", '{"query":"mango","limit":30}', { failed: HISTORY_LIMIT_ERROR }),
+        toolCall("openbot.history_search", '{"query":"mango","limit":10}', {
+          result: historySearchResult(
+            Array.from({ length: 10 }, (_, index) => `Mango note ${index + 1}`),
+            true,
+          ),
+        }),
+      ],
+      "Here are 10 messages with mango: Mango note 1 to 10. There are more.",
     ),
   },
   {

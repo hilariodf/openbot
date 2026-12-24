@@ -101,6 +101,7 @@ import {
   type FinishCheckResult,
   finishCheckGap,
   finishCheckNeedsUser,
+  historySearchSummary,
   namesRoutineOnlyTool,
   ROUTINE_RUN_AUTHOR,
   requestAttachmentLine,
@@ -6829,7 +6830,8 @@ export class TurnLifecycle {
                 ? toolResultText(
                     item,
                     (text) => redactText(this.#hooks.redactMcp(text)),
-                    (text) => routineResultSummary(toolCallName(item), text),
+                    (text) =>
+                      routineResultSummary(toolCallName(item), text) ?? historySearchSummary(toolCallName(item), text),
                   )
                 : null,
               evidence: completed ? toolEvidence(item) : null,

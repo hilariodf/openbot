@@ -7,6 +7,7 @@ import {
   type ConversationTraceStep,
   isRoutineFields,
 } from "@openbot/contracts/ipc";
+import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import type { UiBlockSpec } from "@openbot/contracts/ui-blocks";
 import { Schema } from "effect";
 import { isWithin } from "../workspace-paths";
@@ -159,6 +160,23 @@ export function routineResultSummary(tool: string | null, result: string): strin
   const { schedule, nextRunAt } = routine.trigger;
   const nextRun = localTime(nextRunAt, routine.timezone) ?? nextRunAt;
   return `${routine.active ? ACTIVE_ROUTINE : "paused routine:"} schedule ${JSON.stringify(schedule)}, next run ${nextRun} in ${routine.timezone}, name "${oneLine(routine.name)}", task: ${oneLine(routine.instruction)}`;
+}
+
+const HISTORY_SEARCH_TOOL = "openbot.history_search";
+
+export function historySearchSummary(tool: string | null, result: string): string | null {
+  if (tool !== HISTORY_SEARCH_TOOL) return null;
+  let search: unknown;
+  try {
+    search = JSON.parse(result);
+  } catch {
+    return null;
+  }
+  if (!isDynamicRecord(search) || !Array.isArray(search.messages) || search.messages.length === 0) return null;
+  const more = search.more === true || isString(search.nextCursor);
+  if (!more && search.more !== false && search.nextCursor !== null) return null;
+  const found = `${search.messages.length} ${search.messages.length === 1 ? "message" : "messages"}`;
+  return `${more ? "part of the matches, the tool reports more" : "all matches, the tool reports no more"}: ${found}. ${result}`;
 }
 
 const clip = (text: string, limit: number) =>
