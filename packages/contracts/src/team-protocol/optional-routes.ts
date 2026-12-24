@@ -104,6 +104,7 @@ import { FOCUS_USE_CODECS } from "./focus-use-v1";
 import { FOLLOW_UP_CONTROLS_CODECS } from "./follow-up-controls-v1";
 import { FOLLOW_UP_CODECS } from "./follow-ups-v1";
 import { GEMINI_LIVE_VOICE_CODECS } from "./gemini-live-voice-v1";
+import { GIT_WORKTREE_CODECS } from "./git-worktree-v1";
 import { GITHUB_SKILLS_CODECS } from "./github-skills-v1";
 import { GOOGLE_APPS_USAGE_CODECS } from "./google-apps-usage-v1";
 import { HERMES_IMPORT_CODECS } from "./hermes-import-v1";
@@ -532,6 +533,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...ACTION_POLICY_CODECS,
   ...TURN_ROLLBACK_CODECS,
   ...FINOPS_BUDGETS_CODECS,
+  ...GIT_WORKTREE_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

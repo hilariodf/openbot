@@ -188,6 +188,7 @@ import { FOLLOW_UP_CONTROLS_CAPABILITY } from "./follow-up-controls-v1";
 import { FOLLOW_UPS_CAPABILITY } from "./follow-ups-v1";
 import { FRAME_DEFLATE_CAPABILITY } from "./frame-deflate-v1";
 import { GEMINI_LIVE_VOICE_CAPABILITY } from "./gemini-live-voice-v1";
+import { GIT_WORKTREE_CAPABILITY } from "./git-worktree-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "./github-skills-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "./google-apps-usage-v1";
 import { HERMES_IMPORT_CAPABILITY } from "./hermes-import-v1";
@@ -589,6 +590,7 @@ export {
   FEEDBACK_WITHDRAW_CAPABILITY,
   FINOPS_BUDGETS_CAPABILITY,
   FOCUS_USE_CAPABILITY,
+  GIT_WORKTREE_CAPABILITY,
   GITHUB_AGENT_ACCESS_CAPABILITY,
   HOST_ADMIN_CAPABILITY,
   HOST_AGENT_LIMIT_CAPABILITY,
@@ -1274,6 +1276,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [ACTION_POLICY_CAPABILITY, V10],
   [TURN_ROLLBACK_CAPABILITY, V10],
   [FINOPS_BUDGETS_CAPABILITY, V10],
+  [GIT_WORKTREE_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

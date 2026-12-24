@@ -843,6 +843,7 @@ export interface TeamApiOptions {
   actionPolicy?: import("../../backend/agent/action-policy-engine").ActionPolicyEngine | undefined;
   turnSnapshots?: import("../../backend/agent/turn-snapshot-service").TurnSnapshotService | undefined;
   finops?: import("../../backend/agent/budget-enforcement").BudgetEnforcementService | undefined;
+  gitWorktree?: import("./route-git-worktree").GitWorktreeRouteOptions | undefined;
   events?: HostEventsApi | undefined;
   channels?: ChannelService | undefined;
   openbotMcp?: TeamApiOpenBotMcp | undefined;

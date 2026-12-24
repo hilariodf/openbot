@@ -205,6 +205,7 @@ interface HostServiceOptions {
   actionPolicy?: ForwardedApiOptions["actionPolicy"];
   turnSnapshots?: ForwardedApiOptions["turnSnapshots"];
   finops?: ForwardedApiOptions["finops"];
+  gitWorktree?: ForwardedApiOptions["gitWorktree"];
   agentTasks?: ForwardedApiOptions["agentTasks"];
   browserProfiles?: ForwardedApiOptions["browserProfiles"];
   admin?: ForwardedApiOptions["admin"];
@@ -618,6 +619,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.actionPolicy === undefined ? {} : { actionPolicy: options.actionPolicy }),
       ...(options.turnSnapshots === undefined ? {} : { turnSnapshots: options.turnSnapshots }),
       ...(options.finops === undefined ? {} : { finops: options.finops }),
+      ...(options.gitWorktree === undefined ? {} : { gitWorktree: options.gitWorktree }),
       ...(options.agentTasks === undefined ? {} : { agentTasks: options.agentTasks }),
       ...(options.browserProfiles === undefined ? {} : { browserProfiles: options.browserProfiles }),
       admin: {

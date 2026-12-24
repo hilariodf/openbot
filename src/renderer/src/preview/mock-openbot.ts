@@ -4911,6 +4911,31 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       grantOverride: async () => clone(null),
       upsertRouting: async (input) => clone({ ...input, updatedAt: new Date().toISOString() }),
     },
+    gitWorkspace: {
+      create: async (input) =>
+        clone({
+          worktreePath: `/tmp/mock-worktrees/${input.threadId}`,
+          branchName: input.branchName ?? `openbot/thread-${input.threadId}`,
+          baseCommit: "0000000000000000000000000000000000000000",
+          sourceDirty: false,
+        }),
+      remove: async () => clone({ removed: true }),
+      diff: async (input) =>
+        clone({
+          worktreePath: input.worktreePath,
+          branchName: "openbot/thread-mock",
+          baseCommit: "0000000000000000000000000000000000000000",
+          files: [],
+        }),
+      fileAction: async () => clone({ ok: true }),
+      createPr: async (input) =>
+        clone({
+          branchName: "openbot/thread-mock",
+          url: "",
+          branchReady: true,
+          message: `Mock branch ready for ${input.title}.`,
+        }),
+    },
   };
 
   return {

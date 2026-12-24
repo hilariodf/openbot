@@ -504,6 +504,16 @@ import type {
   UpsertBudgetPolicyInput,
   UpsertRoutingPolicyInput,
 } from "./ipc-finops";
+import type {
+  ApplyGitFileActionInput,
+  CreatePullRequestInput,
+  CreatePullRequestResult,
+  CreateThreadWorktreeInput,
+  GitDiffSnapshot,
+  GitWorktreeInfo,
+  ReadWorktreeDiffInput,
+  RemoveThreadWorktreeInput,
+} from "./ipc-git-workspace";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
 import type { GithubSkillSource } from "./ipc-github-skills";
 import type { GlobalShortcutKey, GlobalShortcutStatus } from "./ipc-global-shortcut";
@@ -2630,6 +2640,13 @@ export const IPC_ENDPOINTS = {
     grantOverride: scopedRequest<GrantBudgetOverrideInput, BudgetPolicy | null>()("finops:grant-override"),
     upsertRouting: scopedRequest<UpsertRoutingPolicyInput, RoutingPolicy>()("finops:upsert-routing"),
   },
+  gitWorkspace: {
+    create: scopedRequest<CreateThreadWorktreeInput, GitWorktreeInfo>()("git-workspace:create"),
+    remove: scopedRequest<RemoveThreadWorktreeInput, { removed: boolean }>()("git-workspace:remove"),
+    diff: scopedRequest<ReadWorktreeDiffInput, GitDiffSnapshot>()("git-workspace:diff"),
+    fileAction: scopedRequest<ApplyGitFileActionInput, { ok: boolean }>()("git-workspace:file-action"),
+    createPr: scopedRequest<CreatePullRequestInput, CreatePullRequestResult>()("git-workspace:create-pr"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2710,6 +2727,7 @@ export const IPC_GROUP_PATHS = {
   actionPolicy: "actionPolicy",
   turnSnapshots: "turnSnapshots",
   finops: "finops",
+  gitWorkspace: "gitWorkspace",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

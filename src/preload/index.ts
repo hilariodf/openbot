@@ -51,6 +51,7 @@ import {
   decodeCompanySignInScimToken,
   decodeCompanySignInSettings,
   decodeContextCompactionSizes,
+  decodeCreatePullRequestResult,
   decodeCreditsAskMuted,
   decodeCreditsHoldResult,
   decodeDashboardPageList,
@@ -58,6 +59,8 @@ import {
   decodeDashboardSnapshot,
   decodeFinOpsSnapshot,
   decodeFoundWorkspacePath,
+  decodeGitDiffSnapshot,
+  decodeGitWorktreeInfo,
   decodeHermesImportPreview,
   decodeHermesImportResult,
   decodeHostAgentLimit,
@@ -2139,6 +2142,23 @@ const openbotApi: OpenBotDesktopApi = {
     },
     grantOverride: (value: unknown) => (value === null ? null : decodeBudgetPolicy(value)),
     upsertRouting: decodeRoutingPolicy,
+  }),
+  gitWorkspace: bridgeGroup(IPC_ENDPOINTS.gitWorkspace, {
+    create: decodeGitWorktreeInfo,
+    remove: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("removed" in value) || typeof value.removed !== "boolean") {
+        throw new Error("Invalid remove worktree response.");
+      }
+      return { removed: value.removed };
+    },
+    diff: decodeGitDiffSnapshot,
+    fileAction: (value: unknown) => {
+      if (typeof value !== "object" || value === null || !("ok" in value) || typeof value.ok !== "boolean") {
+        throw new Error("Invalid git file action response.");
+      }
+      return { ok: value.ok };
+    },
+    createPr: decodeCreatePullRequestResult,
   }),
 };
 

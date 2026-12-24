@@ -113,6 +113,7 @@ import { emailIpcHandlers } from "./ipc/email-handlers";
 import { emailLinkIpcHandlers } from "./ipc/email-link-handlers";
 import { eventsIpcHandlers } from "./ipc/events-handlers";
 import { finopsIpcHandlers } from "./ipc/finops-handlers";
+import { gitWorkspaceIpcHandlers } from "./ipc/git-workspace-handlers";
 import { githubConnectorIpcHandlers } from "./ipc/github-connector-handlers";
 import { hostAdminIpcHandlers } from "./ipc/host-admin-handlers";
 import { hostedServerIpcHandlers } from "./ipc/hosted-server-handlers";
@@ -1299,6 +1300,9 @@ function registerIpcHandlers({
     }),
     ...finopsIpcHandlers({
       finops,
+      remoteServers,
+    }),
+    ...gitWorkspaceIpcHandlers({
       remoteServers,
     }),
     ...providerAdminIpcHandlers({

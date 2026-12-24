@@ -723,6 +723,7 @@ import { routeFinOps } from "./team-api/route-finops";
 import { routeFocusUse } from "./team-api/route-focus-use";
 import { routeFollowUps } from "./team-api/route-follow-ups";
 import { geminiLiveVoiceWireEvent, routeGeminiLiveVoice } from "./team-api/route-gemini-live-voice";
+import { routeGitWorktree } from "./team-api/route-git-worktree";
 import { routeGithubSkills } from "./team-api/route-github-skills";
 import { routeGoogleAppsUsage } from "./team-api/route-google-apps-usage";
 import { routeHermesImport } from "./team-api/route-hermes-import";
@@ -1976,6 +1977,7 @@ export class TeamApiServer {
       if ((await routeActionPolicy(context, this.#options.actionPolicy)) === "handled") return;
       if ((await routeTurnRollback(context, this.#options.turnSnapshots)) === "handled") return;
       if ((await routeFinOps(context, this.#options.finops)) === "handled") return;
+      if ((await routeGitWorktree(context, this.#options.gitWorktree ?? { enabled: true })) === "handled") return;
       if ((await routeAgentFolders(context, this.#options.admin, hidden)) === "handled") return;
       if ((await routeChannelFolders(context, this.#options.admin)) === "handled") return;
       if ((await routeAgentInstructions(context, this.#options.admin, hidden)) === "handled") return;
