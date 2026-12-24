@@ -43,6 +43,7 @@ import { z } from "zod";
 import { runCauseEffect } from "./effect-boundary";
 
 import {
+  GoogleBrokerRefused,
   type GoogleSignIn,
   grantableScope,
   isGoogleSignInApp,
@@ -182,7 +183,7 @@ export const mcpOAuthRecordSchema = z.object({
 
 export type McpOAuthRecord = z.infer<typeof mcpOAuthRecordSchema>;
 type McpOAuthApp = NonNullable<McpOAuthRecord["app"]>;
-type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "limited" | "unusable" | "unreached" | "pending";
+type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "answered" | "unusable" | "unreached" | "pending";
 const KEPT: McpRefreshOutcome = "kept";
 const UNREACHED: McpRefreshOutcome = "unreached";
 const PENDING: McpRefreshOutcome = "pending";
@@ -1598,6 +1599,12 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     ).pipe(Effect.catch(() => Effect.succeed(undefined)));
     const selected = yield* mcpCall(() => selectResourceURL(this.#options.resource, this, resourceMetadata));
     const resource = selected && resourceMetadata ? resourceMetadata.resource : selected;
+    let answerStatus = 0;
+    const tokenFetch: FetchLike = async (input, init) => {
+      const answer = await fetchFn(input, init);
+      answerStatus = answer.status;
+      return answer;
+    };
     const result = yield* Effect.result(
       mcpCall(() =>
         refreshAuthorization(issuer, {
@@ -1605,7 +1612,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
           clientInformation: client,
           refreshToken,
           ...(resource ? { resource } : {}),
-          fetchFn,
+          fetchFn: tokenFetch,
         }),
       ),
     );
@@ -1620,9 +1627,12 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     }
     const cause = result.failure.cause;
     const clientRefused = cause instanceof InvalidClientError || cause instanceof UnauthorizedClientError;
-    if (cause instanceof TooManyRequestsError) return "limited";
-    if (!clientRefused && !(cause instanceof InvalidGrantError))
-      return signInServerUnreached(cause) ? "unreached" : refreshCanPass(cause) ? "kept" : "unusable";
+    if (!clientRefused && !(cause instanceof InvalidGrantError)) {
+      if (signInServerUnreached(cause)) return "unreached";
+      if (!refreshCanPass(cause)) return "unusable";
+      const refused = answerStatus >= 400 && answerStatus < 500;
+      return refused || cause instanceof GoogleBrokerRefused ? "answered" : "kept";
+    }
     const current = this.#record();
     if (current.tokens?.refresh_token !== refreshToken) return "kept";
     const {

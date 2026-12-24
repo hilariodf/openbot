@@ -60,6 +60,7 @@ type TokenMode =
   | "unsupported_grant_type"
   | "server_error"
   | "limited"
+  | "limited_page"
   | "drop"
   | "lose_answer";
 
@@ -128,6 +129,10 @@ async function startAuthorizationServer() {
           return request.socket.destroy();
         }
         if (Date.now() - answerLostAt > REPLAY_GRACE_MS) return json(response, 400, { error: "invalid_grant" });
+      }
+      if (tokenMode === "limited_page") {
+        response.writeHead(429, { "content-type": "text/html" });
+        return response.end("<h1>Too many requests</h1>");
       }
       if (tokenMode === "limited") return json(response, 429, { error: "too_many_requests" });
       if (tokenMode === "invalid_grant") return json(response, 400, { error: "invalid_grant" });
@@ -609,6 +614,7 @@ async function main() {
     ["invalid_client", 1],
     ["unsupported_grant_type", 1],
     ["limited", 1],
+    ["limited_page", 1],
   ] as const) {
     auth.setTokenMode(mode);
     repeatLimits[mode] = await withOAuth(
