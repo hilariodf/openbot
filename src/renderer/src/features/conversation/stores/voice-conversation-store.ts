@@ -886,6 +886,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     if (!current) return;
     turn = undefined;
     clearSilentMicrophone();
+    setState((draft) => {
+      draft.levels = quietLevels();
+    });
     stopCapture(current);
     if (current.recorder.state !== "inactive") current.recorder.stop();
   }
