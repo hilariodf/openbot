@@ -273,6 +273,24 @@ async function commandsOfTwoTurns(): Promise<Seen[]> {
   return own.seen;
 }
 
+async function teammateTurnDuringCommand(): Promise<Seen[]> {
+  const own = await openHeld("teammate-turn");
+  await own.turns(1);
+  await startTurn(own.client, own.thread, false, "teammate");
+  await own.turns(2);
+  assert.equal((await own.entries("answered")).length, 1, "An earlier command must not hold a teammate's turn.");
+  assert.equal(await waits(own.client, own.thread), true);
+  await own.signal("end");
+  await own.turns(3);
+  assert.deepEqual(finalAnswers(own.seen), [
+    "The report is ready.",
+    "Answer to teammate.",
+    "The command finished by itself.",
+  ]);
+  assert.equal(await waits(own.client, own.thread), false);
+  return own.seen;
+}
+
 async function steerOfHeldPrompt(): Promise<Seen[]> {
   const own = await openHeld("steer");
   await steer(own, "steer");
@@ -305,6 +323,7 @@ try {
     failedTurn: failedTurnDuringCommand,
     failedFollowUp,
     commandsOfTwoTurns,
+    teammateTurn: teammateTurnDuringCommand,
   };
   report.openPrompt = Object.fromEntries(
     await Promise.all(Object.entries(cases).map(async ([name, run]) => [name, await run()])),

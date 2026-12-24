@@ -4616,7 +4616,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #noteReplyEnd(thread: AcpThread, turn: AcpTurn): void {
-    if (!thread.wakesAfterCommands || turn.openPrompt === null) return;
+    if (turn.openPrompt === null) return;
     const end = Symbol("reply end");
     turn.replyEnd = end;
     const settle = Effect.sync(() => {
@@ -4641,7 +4641,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.waitingOnUser > 0 || turn.openbotToolCalls > 0 || turn.textToolCallAt !== null) return false;
     if (awaitsCompaction(turn) || this.#selfWakesStarted(turn) > 0 || !this.#waitsForCommands(turn)) return false;
     if ([...turn.toolItems.values()].some((item) => item.toolKind !== "execute")) return false;
-    return this.#backgroundCommandIds(turn).length > 0 || this.#earlierCommandRuns(thread);
+    if (this.#backgroundCommandIds(turn).length > 0) return thread.wakesAfterCommands;
+    return this.#earlierCommandRuns(thread);
   }
 
   readonly #sendPrompt = Effect.fn("AcpAgentClient.sendPrompt")(function* (
@@ -7245,6 +7246,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     turn.beforeWakeEcho = null;
     turn.awaitingCommands = true;
     turn.awaitedOwnReply = true;
+    thread.wakesAfterCommands = true;
     turn.task = Effect.runSync(
       Effect.forkIn(this.#followOwnReply(thread, turn), this.#scope, { startImmediately: true }),
     );

@@ -2360,7 +2360,8 @@ true (`#onlyCommandsHoldPrompt`):
 - The agent wrote text, and a `usage_update` ended that response `ACP_OWN_REPLY_SETTLE_MS` (3 s) ago, with
   no text, thought, plan, step or step result after it.
 - Only commands are open, and at least one is not a daemon. A command of an earlier turn also counts while
-  the chat waits for it.
+  the chat waits for it. A later turn in the same session that started no command of its own, such as a
+  teammate request, also ends in this way: its result is complete.
 - No question, OpenBot tool call, subagent, compaction, earlier prompt or steer message without a reply is
   open, and no error came.
 
